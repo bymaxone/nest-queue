@@ -24,9 +24,9 @@ describe('deferredJobReport', () => {
           event: 'QUEUE_JOB_DEFERRED_GUARD_REFUSED',
           message: 'The prototype guard refused before a job ran; it went back to the delayed set',
           queue: 'email',
-          deferred: count,
-        },
-      ]),
+          deferred: count
+        }
+      ])
     )
     expect(logger.log).not.toHaveBeenCalled()
     expect(logger.error).not.toHaveBeenCalled()

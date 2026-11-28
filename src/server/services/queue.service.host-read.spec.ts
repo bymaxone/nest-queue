@@ -25,18 +25,18 @@ jest.mock('bullmq', () => ({
     const queue = Object.assign(new EventEmitter(), {
       addBulk: jest.fn().mockResolvedValue([]),
       upsertJobScheduler: jest.fn().mockResolvedValue(undefined),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(queue)
     return queue
-  }),
+  })
 }))
 
 /** A service over a stub connection. */
 function makeService(): QueueService {
   const connection = {
     getClient: jest.fn().mockReturnValue({}),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options = {
     connection: { url: 'redis://localhost:6379' },
@@ -48,7 +48,7 @@ function makeService(): QueueService {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   } as ResolvedQueueOptions
   return new QueueService(connection, options)
 }
@@ -72,7 +72,7 @@ async function refusalOf(run: () => Promise<unknown>): Promise<{ code: string; c
 describe('QueueService.enqueueBulk — the list is the host’s', () => {
   const jobs: BulkJob[] = [
     { name: 'a', data: 1 },
-    { name: 'b', data: 2 },
+    { name: 'b', data: 2 }
   ]
 
   it('sends every job when the list is an Array subclass whose map returns nothing', async () => {
@@ -88,7 +88,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
 
     expect(queues[0]?.addBulk).toHaveBeenCalledWith([
       { name: 'a', data: 1 },
-      { name: 'b', data: 2 },
+      { name: 'b', data: 2 }
     ])
   })
 
@@ -101,7 +101,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
           return lengthReads === 1 ? 2 : 1
         }
         return Reflect.get(target, key, receiver) as unknown
-      },
+      }
     })
 
     await makeService().enqueueBulk('q', list)
@@ -109,7 +109,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
     expect(lengthReads).toBe(1)
     expect(queues[0]?.addBulk).toHaveBeenCalledWith([
       { name: 'a', data: 1 },
-      { name: 'b', data: 2 },
+      { name: 'b', data: 2 }
     ])
   })
 
@@ -120,7 +120,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
       get data(): unknown {
         reads += 1
         return reads === 1 ? 'checked' : 'changed'
-      },
+      }
     }
 
     await makeService().enqueueBulk('q', [job])
@@ -135,7 +135,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
       name: 'a',
       get data(): unknown {
         throw boom
-      },
+      }
     }
 
     const refusal = await refusalOf(() => makeService().enqueueBulk('q', [job]))
@@ -147,7 +147,7 @@ describe('QueueService.enqueueBulk — the list is the host’s', () => {
   it.each([
     ['null', [null]],
     ['undefined', [undefined]],
-    ['a string', ['x']],
+    ['a string', ['x']]
   ])('refuses a list holding %s instead of a job, with the library code', async (_label, list) => {
     const refusal = await refusalOf(() => makeService().enqueueBulk('q', list as never))
 
@@ -168,7 +168,7 @@ describe('QueueService.upsertJobScheduler — the schedule is the host’s', () 
       get every(): number {
         reads += 1
         return reads === 1 ? 1000 : -5
-      },
+      }
     } as unknown as JobSchedulerRepeatOptions
     const service = makeService()
 
@@ -188,7 +188,7 @@ describe('QueueService.upsertJobScheduler — the schedule is the host’s', () 
       get opts(): { attempts: number } {
         reads += 1
         return { attempts: reads === 1 ? 2 : 99 }
-      },
+      }
     }
 
     await makeService().upsertJobScheduler('q', 'tick', { every: 1000 }, template)
@@ -205,7 +205,7 @@ describe('QueueService.upsertJobScheduler — the schedule is the host’s', () 
     const repeat = {
       get every(): number {
         throw boom
-      },
+      }
     } as unknown as JobSchedulerRepeatOptions
 
     const refusal = await refusalOf(() => makeService().upsertJobScheduler('q', 'tick', repeat))
@@ -218,11 +218,11 @@ describe('QueueService.upsertJobScheduler — the schedule is the host’s', () 
     const repeat = {
       get every(): number {
         throw new Error('host getter')
-      },
+      }
     } as unknown as JobSchedulerRepeatOptions
 
     await expect(makeService().upsertJobScheduler('q', 'tick', repeat)).rejects.toMatchObject({
-      response: { error: { details: { reason: 'the schedule could not be read' } } },
+      response: { error: { details: { reason: 'the schedule could not be read' } } }
     })
   })
 
@@ -278,7 +278,7 @@ describe('the schedule options that are getters on a class prototype', () => {
     ['count', 2, { every: 1000 }],
     ['offset', 10, { every: 1000 }],
     ['prevMillis', 5, { every: 1000 }],
-    ['jobId', 'j', { every: 1000 }],
+    ['jobId', 'j', { every: 1000 }]
   ])('sends %s as the getter answers it', async (name, value, own) => {
     await makeService().upsertJobScheduler('q', 'tick', scheduleWith(name, value, own))
 

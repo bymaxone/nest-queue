@@ -23,7 +23,7 @@ import {
   QueueEventsRegistry,
   QueueException,
   QueueService,
-  WorkerRegistry,
+  WorkerRegistry
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
@@ -71,9 +71,9 @@ async function boot(): Promise<INestApplicationContext> {
   app = await NestFactory.createApplicationContext(
     {
       module: RootModule,
-      imports: [BymaxQueueModule.forRoot({ connection: { url: redis.url } })],
+      imports: [BymaxQueueModule.forRoot({ connection: { url: redis.url } })]
     },
-    { logger: false },
+    { logger: false }
   )
   return app
 }
@@ -122,7 +122,7 @@ describe('E2E — a polluted Object.prototype is refused', () => {
     expect(body.error.code).toBe('queue.invalid_options')
     expect(body.error.details).toEqual({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count: 1,
+      count: 1
     })
     expect(JSON.stringify(error)).not.toContain('planted-value')
     Reflect.deleteProperty(Object.prototype, 'zzPlanted')
@@ -147,7 +147,7 @@ describe('E2E — a polluted Object.prototype is refused', () => {
     registry.register({
       queueName: QUEUE,
       handler: () => Promise.resolve(),
-      options: { autorun: false },
+      options: { autorun: false }
     })
     const connection = registry.getConnections().get(QUEUE)!
     const unix = await listenOnUnixSocket()
@@ -253,7 +253,7 @@ async function waitForState(
   queue: Queue,
   jobId: string,
   wanted: string,
-  timeoutMs = 10_000,
+  timeoutMs = 10_000
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs
   let seen = 'gone'

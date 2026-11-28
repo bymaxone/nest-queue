@@ -14,7 +14,7 @@ describe('snapshotWorkerOptions', () => {
       enumerable: true,
       get: () => {
         throw boom
-      },
+      }
     })
     let thrown: QueueException | undefined
     try {

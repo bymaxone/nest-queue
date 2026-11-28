@@ -15,7 +15,7 @@ import { types } from 'node:util'
 import {
   assertPrototypeClean,
   NativePromise,
-  refuseForeignPromise,
+  refuseForeignPromise
 } from '../connection/prototype-guard'
 
 /** The built-ins the wait runs on, taken when this module loaded. */
@@ -42,7 +42,7 @@ function ownConstructor(promise: Promise<unknown>): void {
       __proto__: null,
       value: NativePromise,
       configurable: false,
-      writable: false,
+      writable: false
     } as PropertyDescriptor)
   } catch {
     // A promise that cannot take the property keeps reading the one on its prototype.
@@ -176,7 +176,7 @@ function verdict<T>(state: 'done' | 'failed' | 'expired', v: unknown): WaitOutco
 export function startWait<T>(
   work: Promise<T>,
   timeoutMs: number,
-  options: BoundedWaitOptions = {},
+  options: BoundedWaitOptions = {}
 ): BoundedWait<T> {
   hear(work)
   let settle: (outcome: WaitOutcome<T>) => void
@@ -209,7 +209,7 @@ export function startWait<T>(
     release: () => {
       clearTimeout(timer)
       signal?.removeEventListener('abort', expire)
-    },
+    }
   }
 }
 
@@ -258,7 +258,7 @@ export function outcomeOf<T>(call: () => Promise<T>): Promise<Ended<T>> {
 export async function relayOutcome<T>(
   call: () => Promise<T>,
   settled: () => void,
-  abandoned?: () => boolean,
+  abandoned?: () => boolean
 ): Promise<T> {
   const outcome = await own(outcomeOf(call))
   if (abandoned?.() === true) await own(new NativePromise<never>(() => undefined))

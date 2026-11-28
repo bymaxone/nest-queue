@@ -20,7 +20,7 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
     built.push(args)
     return Object.assign(new EventEmitter(), { close: jest.fn().mockResolvedValue(undefined) })
-  }),
+  })
 }))
 
 const duplicate = jest.fn()
@@ -31,10 +31,10 @@ function makeRegistry(): WorkerRegistry {
     status: 'ready',
     on: jest.fn(),
     disconnect: jest.fn(),
-    quit: jest.fn().mockResolvedValue('OK'),
+    quit: jest.fn().mockResolvedValue('OK')
   }))
   const connection = {
-    getClient: jest.fn().mockReturnValue({ duplicate }),
+    getClient: jest.fn().mockReturnValue({ duplicate })
   } as unknown as ConnectionResolver
   const options = {
     connection: { url: 'redis://localhost:6379' },
@@ -46,7 +46,7 @@ function makeRegistry(): WorkerRegistry {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   } as ResolvedQueueOptions
   return new WorkerRegistry(connection, options)
 }
@@ -85,7 +85,7 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
       get: () => {
         reads[name] = (reads[name] ?? 0) + 1
         return reads[name] === 1 ? first : later
-      },
+      }
     })
     const options = Object.defineProperties(
       {},
@@ -94,8 +94,8 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
         lockDuration: counted('lockDuration', 5000, 1),
         stalledInterval: counted('stalledInterval', 6000, 1),
         autorun: counted('autorun', false, true),
-        jobTimeoutMs: counted('jobTimeoutMs', 4000, 1),
-      },
+        jobTimeoutMs: counted('jobTimeoutMs', 4000, 1)
+      }
     ) as WorkerOptions
 
     makeRegistry().register({ queueName: 'q', handler: () => Promise.resolve(), options })
@@ -105,13 +105,13 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
       lockDuration: 1,
       stalledInterval: 1,
       autorun: 1,
-      jobTimeoutMs: 1,
+      jobTimeoutMs: 1
     })
     expect(builtOptions()).toMatchObject({
       concurrency: 3,
       lockDuration: 5000,
       stalledInterval: 6000,
-      autorun: false,
+      autorun: false
     })
   })
 
@@ -122,13 +122,13 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
         reads += 1
         return reads === 1 ? 5 : 500
       },
-      duration: 1000,
+      duration: 1000
     }
 
     makeRegistry().register({
       queueName: 'q',
       handler: () => Promise.resolve(),
-      options: { limiter },
+      options: { limiter }
     })
 
     expect(reads).toBe(1)
@@ -142,11 +142,11 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
       enumerable: true,
       get: () => {
         throw boom
-      },
+      }
     })
 
     const refusal = refusalOf(() =>
-      makeRegistry().register({ queueName: 'q', handler: () => Promise.resolve(), options }),
+      makeRegistry().register({ queueName: 'q', handler: () => Promise.resolve(), options })
     )
 
     expect(refusal.code).toBe(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED)
@@ -158,14 +158,14 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
     ['the string "false"', 'false', 'a string'],
     ['the number 0', 0, 'a number'],
     ['null', null, 'null'],
-    ['an object', {}, 'an object'],
+    ['an object', {}, 'an object']
   ])('refuses an autorun that is %s, naming the option and the type', (_label, value, type) => {
     const refusal = refusalOf(() =>
       makeRegistry().register({
         queueName: 'q',
         handler: () => Promise.resolve(),
-        options: { autorun: value } as never,
-      }),
+        options: { autorun: value } as never
+      })
     )
 
     expect(refusal.code).toBe(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED)

@@ -45,7 +45,7 @@ describe('barrels', () => {
       'QueueException',
       'QueueObserverRegistry',
       'QueueService',
-      'WorkerRegistry',
+      'WorkerRegistry'
     ])
   })
 
@@ -61,7 +61,7 @@ describe('barrels', () => {
       'QUEUE_HEALTH_INDICATOR_NAME',
       'QueueHealthIndicator',
       'QueueMetricsContributor',
-      'QueueTracingObserver',
+      'QueueTracingObserver'
     ])
   })
 
@@ -74,7 +74,7 @@ describe('barrels', () => {
       'DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS',
       'DEFAULT_WORKER_CONCURRENCY',
       'QUEUE_ERROR_CODES',
-      'QUEUE_ERROR_MESSAGES',
+      'QUEUE_ERROR_MESSAGES'
     ])
   })
 })

@@ -29,11 +29,11 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn(),
       addBulk: jest.fn(),
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
     producerInstances.push(instance)
     return instance
-  }),
+  })
 }))
 
 const fakeClient = { id: 'flow-client' }
@@ -79,7 +79,7 @@ describe('FlowService — enabled', () => {
     const service = new FlowService(makeConnection(), true, 'bull')
     const flows = [
       { name: 'a', queueName: 'q', data: {} },
-      { name: 'b', queueName: 'q', data: {} },
+      { name: 'b', queueName: 'q', data: {} }
     ] as FlowJob[]
     const nodes = [{ job: { id: '1' } }, { job: { id: '2' } }] as unknown as JobNode[]
     producerInstances[0]?.add.mockResolvedValueOnce(nodes[0]).mockResolvedValueOnce(nodes[1])
@@ -154,7 +154,7 @@ describe('FlowService — disabled', () => {
         },
         (err: unknown) => {
           expect(codeOf(err)).toBe(QUEUE_ERROR_CODES.INVALID_OPTIONS)
-        },
+        }
       )
     } finally {
       void Reflect.deleteProperty(Object.prototype, 'polluted')
@@ -220,7 +220,7 @@ describe('FlowService — close', () => {
         message: 'FlowProducer for queue "*" emitted an error',
         kind: 'FlowProducer',
         queue: '*',
-        err: new Error('Connection is closed'),
+        err: new Error('Connection is closed')
       })
     } finally {
       logSpy.mockRestore()

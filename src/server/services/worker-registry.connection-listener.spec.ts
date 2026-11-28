@@ -23,7 +23,7 @@ const INFO = 'redis_version:7.4.0\r\nmaxmemory_policy:noeviction\r\n'
 /** A processor that exists on disk; with `autorun: false` it is never loaded. */
 const processorFile = join(
   __dirname,
-  '../../../test/e2e/fixtures/processors/sandboxed-timer.processor.cjs',
+  '../../../test/e2e/fixtures/processors/sandboxed-timer.processor.cjs'
 )
 
 const sockets = new Set<Socket>()
@@ -70,7 +70,7 @@ function registries(): { workers: WorkerRegistry; events: QueueEventsRegistry } 
   const options = { prefix: 'bull' } as unknown as ResolvedQueueOptions
   return {
     workers: new WorkerRegistry(connection, options),
-    events: new QueueEventsRegistry(connection, options),
+    events: new QueueEventsRegistry(connection, options)
   }
 }
 
@@ -85,7 +85,7 @@ beforeEach(async () => {
     host: '127.0.0.1',
     protocol: 2,
     retryStrategy: () => 20,
-    disconnectTimeout: 1,
+    disconnectTimeout: 1
   })
   client.on('error', () => undefined)
 })
@@ -103,14 +103,14 @@ describe('the connection of a closed worker', () => {
         workers.register({
           queueName: 'q',
           handler: () => Promise.resolve(),
-          options: { autorun: false },
-        }),
+          options: { autorun: false }
+        })
     ],
     [
       'registerSandboxed',
       (workers: WorkerRegistry) =>
-        workers.registerSandboxed({ queueName: 'q', processorFile, options: { autorun: false } }),
-    ],
+        workers.registerSandboxed({ queueName: 'q', processorFile, options: { autorun: false } })
+    ]
   ])('logs a later fault when the worker came from %s', async (_name, start) => {
     const { workers } = registries()
     const worker = start(workers)
@@ -134,12 +134,12 @@ describe('the connection of a closed worker', () => {
     const worker = workers.register({
       queueName: 'q',
       handler: () => Promise.resolve(),
-      options: { autorun: false },
+      options: { autorun: false }
     })
     const sandboxed = workers.registerSandboxed({
       queueName: 's',
       processorFile,
-      options: { autorun: false },
+      options: { autorun: false }
     })
     const queueEvents = events.getOrCreate('e')
     const duplicates = [...workers.getConnections().values(), ...events.getConnections().values()]
@@ -161,7 +161,7 @@ describe('the blocking connection of a released worker', () => {
     workers.register({
       queueName: 'q',
       handler: () => Promise.resolve(),
-      options: { autorun: false },
+      options: { autorun: false }
     })
     return duplicated.mock.results.at(-1)!.value as Redis
   }
@@ -176,7 +176,7 @@ describe('the blocking connection of a released worker', () => {
       none as QueueService,
       none as FlowService,
       none as ConnectionResolver,
-      resolved,
+      resolved
     )
   }
 
@@ -185,8 +185,8 @@ describe('the blocking connection of a released worker', () => {
     [
       'the shutdown',
       ({ workers, events }: ReturnType<typeof registries>) =>
-        lifecycleOf(workers, events).onModuleDestroy(),
-    ],
+        lifecycleOf(workers, events).onModuleDestroy()
+    ]
   ])('stays closed after %s, whatever still asks it to connect', async (_name, release) => {
     const made = registries()
     const blocking = blockingOf(made.workers)

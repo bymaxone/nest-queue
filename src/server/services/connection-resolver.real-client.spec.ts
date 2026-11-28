@@ -23,7 +23,7 @@ const unreachable: RedisOptions = {
   host: '127.0.0.1',
   port: 1,
   maxRetriesPerRequest: 3,
-  retryStrategy: () => null,
+  retryStrategy: () => null
 }
 
 /** A real client that keeps the duplicates it hands out, honouring the override like ioredis does. */
@@ -70,7 +70,7 @@ async function settle(redis: Redis | undefined): Promise<string | undefined> {
   if (redis.status !== 'end') {
     await Promise.race([
       new Promise((resolve) => redis.once('end', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
+      new Promise((resolve) => setTimeout(resolve, 2000))
     ])
   }
   return redis.status
@@ -121,7 +121,7 @@ describe('ConnectionResolver Mode A probe, with real ioredis', () => {
     if (rejected === undefined) throw new Error('init opened no probe')
 
     expect(
-      () => new Worker('probe', () => Promise.resolve(), { connection: rejected, autorun: false }),
+      () => new Worker('probe', () => Promise.resolve(), { connection: rejected, autorun: false })
     ).toThrow('maxRetriesPerRequest must be null')
   })
 })
@@ -152,19 +152,19 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     enableReadyCheck: false,
     protocol: 2 as const,
     disableClientInfo: true,
-    retryStrategy: () => 100,
+    retryStrategy: () => 100
   }
 
   it('closes the client it opened when the budget ends, so nothing keeps reconnecting', async () => {
     const port = await freePort()
     const resolver = new ConnectionResolver({
       connection: { url: `redis://:s3cr3t@127.0.0.1:${String(port)}`, options: ownedOptions },
-      connectionReadyTimeoutMs: 500,
+      connectionReadyTimeoutMs: 500
     })
 
     const failure = await resolver.init().then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
 
     expect(failure).toBeInstanceOf(QueueException)
@@ -206,12 +206,12 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     })
     const resolver = new ConnectionResolver({
       connection: { url: `redis://:s3cr3t@127.0.0.1:${String(port)}`, options: ownedOptions },
-      connectionReadyTimeoutMs: 20_000,
+      connectionReadyTimeoutMs: 20_000
     })
 
     const failure = (await resolver.init().then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )) as QueueException
 
     expect(failure.getStatus()).toBe(500)
@@ -219,8 +219,8 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
       error: {
         code: QUEUE_ERROR_CODES.CONNECTION_INVALID,
         message: 'Invalid Redis connection configuration',
-        details: {},
-      },
+        details: {}
+      }
     })
     expect(JSON.stringify(failure.getResponse())).not.toMatch(/WRONGPASS|s3cr3t|username/)
     expect(failure.cause).toMatchObject({ name: 'RedisCommandError', code: 'WRONGPASS' })
@@ -229,7 +229,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
   // Only the reply code may remain in the exception and in the log, whatever the reply text says.
   it.each([
     ['refuses the password', '-WRONGPASS invalid username-password pair\r\n', 'WRONGPASS'],
-    ['echoes the arguments', "-ERR unknown command, with args: 's3cr3t'\r\n", 'ERR'],
+    ['echoes the arguments', "-ERR unknown command, with args: 's3cr3t'\r\n", 'ERR']
   ])('reports a server that %s by the reply code alone', async (_l, answer, code) => {
     const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const server = createServer((socket) => {
@@ -244,12 +244,12 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     })
     const resolver = new ConnectionResolver({
       connection: { url: `redis://:s3cr3t@127.0.0.1:${String(port)}`, options: ownedOptions },
-      connectionReadyTimeoutMs: 20_000,
+      connectionReadyTimeoutMs: 20_000
     })
 
     const failure = (await resolver.init().then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )) as QueueException
 
     expect(failure.cause).toMatchObject({ name: 'RedisCommandError', code })
@@ -271,7 +271,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     })
     const resolver = new ConnectionResolver({
       connection: { url: `redis://127.0.0.1:${String(port)}`, options: ownedOptions },
-      commandTimeoutMs: 300,
+      commandTimeoutMs: 300
     })
     await resolver.init()
 
@@ -282,7 +282,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
       .get('k')
       .then(
         () => undefined,
-        (err: unknown) => err,
+        (err: unknown) => err
       )
 
     expect((failure as Error).message).toContain('timed out')
@@ -302,8 +302,8 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: `redis://127.0.0.1:${String(port)}`,
-        options: { ...ownedOptions, retryStrategy: () => 5000 },
-      },
+        options: { ...ownedOptions, retryStrategy: () => 5000 }
+      }
     })
     await resolver.init()
     server.close()
@@ -316,7 +316,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     // sentinel is a macrotask (`setImmediate`), so it cannot tie with a microtask rejection.
     const call = client.get('k').then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     const settledFirst = await Promise.race([
       call.then(() => true),
@@ -324,7 +324,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
         setImmediate(() => {
           done(false)
         })
-      }),
+      })
     ])
 
     expect(settledFirst).toBe(true)
@@ -336,12 +336,12 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     const port = await freePort()
     const resolver = new ConnectionResolver({
       connection: { url: `redis://127.0.0.1:${String(port)}`, options: ownedOptions },
-      connectionReadyTimeoutMs: 3000,
+      connectionReadyTimeoutMs: 3000
     })
     const server = createServer((socket) => socket.on('error', () => undefined))
     servers.push(server)
     const listening = new Promise<void>((resolve) =>
-      setTimeout(() => server.listen(port, '127.0.0.1', resolve), 1000),
+      setTimeout(() => server.listen(port, '127.0.0.1', resolve), 1000)
     )
 
     await resolver.init()

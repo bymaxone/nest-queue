@@ -304,7 +304,7 @@ export default defineConfig([
     target: 'node24',
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   {
     entry: { 'shared/index': 'src/shared/index.ts' },
@@ -316,8 +316,8 @@ export default defineConfig([
     target: 'node24',
     splitting: false,
     treeshake: true,
-    sourcemap: false,
-  },
+    sourcemap: false
+  }
 ])
 ```
 
@@ -437,7 +437,7 @@ export const JOB_STATUS = {
   COMPLETED: 'completed',
   FAILED: 'failed',
   DELAYED: 'delayed',
-  PAUSED: 'paused',
+  PAUSED: 'paused'
 } as const
 ```
 
@@ -460,7 +460,7 @@ export const QUEUE_ERROR_CODES = {
   BULK_ENQUEUE_FAILED: 'queue.bulk_enqueue_failed',
   WORKER_REGISTRATION_FAILED: 'queue.worker_registration_failed',
   INVALID_OPTIONS: 'queue.invalid_options',
-  INVALID_JOB_ID: 'queue.invalid_job_id',
+  INVALID_JOB_ID: 'queue.invalid_job_id'
 } as const
 
 export type QueueErrorCode = (typeof QUEUE_ERROR_CODES)[keyof typeof QUEUE_ERROR_CODES]
@@ -669,13 +669,13 @@ export type { WorkerOptions } from './worker-options.interface'
 export type {
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from './processor-metadata.interface'
 export type { BulkJob } from './queue-job-data.interface'
 export type {
   BymaxQueueModuleOptions,
   BymaxQueueModuleAsyncOptions,
-  BymaxQueueOptionsFactory,
+  BymaxQueueOptionsFactory
 } from './queue-module-options.interface'
 ```
 
@@ -734,7 +734,7 @@ export const DEFAULT_JOB_OPTIONS = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 2000 },
   removeOnComplete: { age: 24 * 3600, count: 1000 }, // 24h, 1000 entries
-  removeOnFail: { age: 7 * 24 * 3600 }, // 7d
+  removeOnFail: { age: 7 * 24 * 3600 } // 7d
 } as const satisfies JobsOptions
 
 export const DEFAULT_CONNECTION_READY_TIMEOUT_MS = 10_000 as const
@@ -751,7 +751,7 @@ export type { QueueErrorCode } from '../../shared/constants/error-codes'
 /** Human-readable messages keyed by error code. */
 export const QUEUE_ERROR_MESSAGES: Record<string, string> = {
   'queue.connection_invalid': 'Invalid Redis connection configuration',
-  'queue.connection_requires_null_retries': 'Redis client must have maxRetriesPerRequest=null',
+  'queue.connection_requires_null_retries': 'Redis client must have maxRetriesPerRequest=null'
   // ... (full list mirrors spec §12.2)
 }
 ```
@@ -811,7 +811,7 @@ export function assertBlockingConnection(client: Redis): void {
   if (actual !== null) {
     throw new QueueException(QUEUE_ERROR_CODES.CONNECTION_REQUIRES_NULL_RETRIES, 500, {
       actualValue: actual,
-      expectedValue: null,
+      expectedValue: null
     })
   }
 }
@@ -850,17 +850,17 @@ export class QueueException extends HttpException {
   constructor(
     code: string,
     statusCode: HttpStatus = HttpStatus.INTERNAL_SERVER_ERROR,
-    details?: Record<string, unknown>,
+    details?: Record<string, unknown>
   ) {
     super(
       {
         error: {
           code,
           message: QUEUE_ERROR_MESSAGES[code] ?? 'Queue error',
-          details: details ?? null,
-        },
+          details: details ?? null
+        }
       },
-      statusCode,
+      statusCode
     )
   }
 }
@@ -899,7 +899,7 @@ export class ConnectionResolver implements OnModuleDestroy {
       this.client = cfg.client
       if (!isClientUsable(this.client)) {
         throw new QueueException(QUEUE_ERROR_CODES.CONNECTION_INVALID, 500, {
-          status: this.client.status,
+          status: this.client.status
         })
       }
       const probe = duplicateConnection(this.client)
@@ -1022,7 +1022,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 export function validateOptions(opts: BymaxQueueModuleOptions): void {
   if (!opts.connection) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, 500, {
-      reason: 'connection is required',
+      reason: 'connection is required'
     })
   }
   // Mutually-exclusive: cannot pass both `client` AND `url`/`options`.
@@ -1032,24 +1032,24 @@ export function validateOptions(opts: BymaxQueueModuleOptions): void {
   const hasOptionsOnly = !hasClient && !hasUrl && 'options' in cfg
   if (!hasClient && !hasUrl && !hasOptionsOnly) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, 500, {
-      reason: 'connection must specify client | url | options',
+      reason: 'connection must specify client | url | options'
     })
   }
   if (hasClient && (hasUrl || ('options' in cfg && !hasOptionsOnly))) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, 500, {
-      reason: 'connection.client is mutually exclusive with url/options',
+      reason: 'connection.client is mutually exclusive with url/options'
     })
   }
   const drainTimeout = opts.shutdown?.drainTimeoutMs
   if (drainTimeout !== undefined && drainTimeout <= 0) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, 500, {
-      reason: 'shutdown.drainTimeoutMs must be > 0',
+      reason: 'shutdown.drainTimeoutMs must be > 0'
     })
   }
   const cacheTtl = opts.metrics?.cacheTtlMs
   if (cacheTtl !== undefined && cacheTtl < 0) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, 500, {
-      reason: 'metrics.cacheTtlMs must be >= 0',
+      reason: 'metrics.cacheTtlMs must be >= 0'
     })
   }
 }
@@ -1063,7 +1063,7 @@ import {
   DEFAULT_JOB_OPTIONS,
   DEFAULT_METRICS_CACHE_TTL_MS,
   DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-  DEFAULT_CONNECTION_READY_TIMEOUT_MS,
+  DEFAULT_CONNECTION_READY_TIMEOUT_MS
 } from '../constants/default-options'
 
 /** Fully-resolved options with defaults applied — every optional field is filled. */
@@ -1089,14 +1089,14 @@ export function applyDefaults(opts: BymaxQueueModuleOptions): Readonly<ResolvedQ
     flows: { enabled: opts.flows?.enabled ?? false },
     metrics: {
       enabled: opts.metrics?.enabled ?? false,
-      cacheTtlMs: opts.metrics?.cacheTtlMs ?? DEFAULT_METRICS_CACHE_TTL_MS,
+      cacheTtlMs: opts.metrics?.cacheTtlMs ?? DEFAULT_METRICS_CACHE_TTL_MS
     },
     shutdown: {
       drainTimeoutMs: opts.shutdown?.drainTimeoutMs ?? DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-      drainOnShutdown: opts.shutdown?.drainOnShutdown ?? false,
+      drainOnShutdown: opts.shutdown?.drainOnShutdown ?? false
     },
     telemetry: opts.telemetry,
-    connectionReadyTimeoutMs: opts.connectionReadyTimeoutMs ?? DEFAULT_CONNECTION_READY_TIMEOUT_MS,
+    connectionReadyTimeoutMs: opts.connectionReadyTimeoutMs ?? DEFAULT_CONNECTION_READY_TIMEOUT_MS
   })
 }
 ```
@@ -1147,7 +1147,7 @@ export class QueueService implements OnModuleDestroy {
 
   constructor(
     private readonly connection: ConnectionResolver,
-    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions,
+    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions
   ) {}
 
   /**
@@ -1156,7 +1156,7 @@ export class QueueService implements OnModuleDestroy {
    */
   getOrCreateQueue<TData = unknown, TResult = unknown>(
     queueName: string,
-    overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>,
+    overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
   ): Queue<TData, TResult> {
     const existing = this.queues.get(queueName)
     if (existing) return existing as Queue<TData, TResult>
@@ -1166,7 +1166,7 @@ export class QueueService implements OnModuleDestroy {
       prefix: this.options.prefix,
       defaultJobOptions: this.options.defaultJobOptions,
       ...this.options.queueOptions,
-      ...overrides,
+      ...overrides
     })
     this.queues.set(queueName, queue as Queue)
     return queue
@@ -1181,7 +1181,7 @@ export class QueueService implements OnModuleDestroy {
     queueName: string,
     jobName: string,
     data: TData,
-    options?: JobsOptions,
+    options?: JobsOptions
   ): Promise<Job<TData, TResult, string>> {
     const queue = this.getOrCreateQueue<TData, TResult>(queueName)
     return queue.add(jobName, data, options)
@@ -1189,21 +1189,21 @@ export class QueueService implements OnModuleDestroy {
 
   async enqueueBulk<TData = unknown, TResult = unknown>(
     queueName: string,
-    jobs: ReadonlyArray<BulkJob<TData>>,
+    jobs: ReadonlyArray<BulkJob<TData>>
   ): Promise<Array<Job<TData, TResult, string>>> {
     const queue = this.getOrCreateQueue<TData, TResult>(queueName)
     try {
       return await queue.addBulk(jobs as Array<BulkJob<TData>>)
     } catch (err) {
       throw new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, 500, {
-        cause: (err as Error).message,
+        cause: (err as Error).message
       })
     }
   }
 
   async getJob<TData = unknown, TResult = unknown>(
     queueName: string,
-    jobId: string,
+    jobId: string
   ): Promise<Job<TData, TResult, string> | null> {
     const queue = this.getOrCreateQueue<TData, TResult>(queueName)
     return (await queue.getJob(jobId)) ?? null
@@ -1213,7 +1213,7 @@ export class QueueService implements OnModuleDestroy {
     queueName: string,
     status: JobStatus,
     start = 0,
-    end = 50,
+    end = 50
   ): Promise<Array<Job<TData, TResult, string>>> {
     const queue = this.getOrCreateQueue<TData, TResult>(queueName)
     return queue.getJobs([status], start, end) as Promise<Array<Job<TData, TResult, string>>>
@@ -1228,12 +1228,12 @@ export class QueueService implements OnModuleDestroy {
       'completed',
       'failed',
       'delayed',
-      'paused',
+      'paused'
     )
     return {
       queue: queueName,
       counts: counts as QueueMetrics['counts'],
-      collectedAt: new Date().toISOString(),
+      collectedAt: new Date().toISOString()
     }
   }
 
@@ -1254,7 +1254,7 @@ export class QueueService implements OnModuleDestroy {
     queueName: string,
     gracePeriodMs: number,
     limit: number,
-    status?: 'completed' | 'failed' | 'delayed' | 'wait' | 'active' | 'paused',
+    status?: 'completed' | 'failed' | 'delayed' | 'wait' | 'active' | 'paused'
   ): Promise<string[]> {
     return this.getOrCreateQueue(queueName).clean(gracePeriodMs, limit, status)
   }
@@ -1336,7 +1336,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN, OPTIONS_TYPE, ASYN
     .setClassMethodName('forRoot')
     .setExtras({ isGlobal: true }, (definition, extras) => ({
       ...definition,
-      global: extras.isGlobal,
+      global: extras.isGlobal
     }))
     .build()
 
@@ -1370,20 +1370,15 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
           await resolver.init()
           return resolver
         },
-        inject: [BYMAX_QUEUE_OPTIONS],
+        inject: [BYMAX_QUEUE_OPTIONS]
       },
-      QueueService,
+      QueueService
     ]
 
     return {
       ...base,
       providers,
-      exports: [
-        QueueService,
-        ConnectionResolver,
-        BYMAX_QUEUE_OPTIONS,
-        BYMAX_QUEUE_RESOLVED_OPTIONS,
-      ],
+      exports: [QueueService, ConnectionResolver, BYMAX_QUEUE_OPTIONS, BYMAX_QUEUE_RESOLVED_OPTIONS]
     }
   }
 }
@@ -1400,7 +1395,7 @@ export {
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
   BYMAX_QUEUE_CONNECTION_MODE,
-  BYMAX_QUEUE_RESOLVED_OPTIONS,
+  BYMAX_QUEUE_RESOLVED_OPTIONS
 } from './bymax-queue.constants'
 
 // Services
@@ -1418,7 +1413,7 @@ export type {
   BulkJob,
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from './interfaces'
 
 // Errors + constants
@@ -1428,7 +1423,7 @@ export {
   DEFAULT_JOB_OPTIONS,
   DEFAULT_METRICS_CACHE_TTL_MS,
   DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-  QUEUE_ERROR_CODES,
+  QUEUE_ERROR_CODES
 } from './constants'
 
 // BullMQ re-exports for convenience
@@ -1482,9 +1477,9 @@ import { BymaxQueueModule, QueueService } from './dist/server/index.mjs'
 @Module({
   imports: [
     BymaxQueueModule.forRoot({
-      connection: { url: 'redis://localhost:6379' },
-    }),
-  ],
+      connection: { url: 'redis://localhost:6379' }
+    })
+  ]
 })
 class AppModule {}
 
@@ -1576,7 +1571,7 @@ export function Processor(queueName: string, workerOptions: WorkerOptions = {}):
   return (target) => {
     const metadata: ProcessorMetadata = {
       queueName,
-      workerOptions: { concurrency: DEFAULT_WORKER_CONCURRENCY, autorun: true, ...workerOptions },
+      workerOptions: { concurrency: DEFAULT_WORKER_CONCURRENCY, autorun: true, ...workerOptions }
     }
     Reflect.defineMetadata(PROCESSOR_METADATA_KEY, metadata, target)
   }
@@ -1635,7 +1630,7 @@ export function OnWorkerEvent(eventName: WorkerEventName): MethodDecorator {
     Reflect.defineMetadata(
       WORKER_EVENT_LISTENERS_METADATA_KEY,
       [...existing, entry],
-      target.constructor,
+      target.constructor
     )
   }
 }
@@ -1670,7 +1665,7 @@ export function OnQueueEvent(eventName: QueueEventName): MethodDecorator {
     Reflect.defineMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
       [...existing, entry],
-      target.constructor,
+      target.constructor
     )
   }
 }
@@ -1738,11 +1733,11 @@ export class WorkerRegistry implements OnModuleDestroy {
 
   /** Register a worker programmatically. */
   async register<TData = unknown, TResult = unknown>(
-    config: ProgrammaticWorkerConfig<TData, TResult>,
+    config: ProgrammaticWorkerConfig<TData, TResult>
   ): Promise<Worker<TData, TResult>> {
     if (this.workers.has(config.queueName)) {
       throw new QueueException(QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR, 500, {
-        queueName: config.queueName,
+        queueName: config.queueName
       })
     }
 
@@ -1760,7 +1755,7 @@ export class WorkerRegistry implements OnModuleDestroy {
         : {}),
       ...(config.options?.autorun !== undefined
         ? { autorun: config.options.autorun }
-        : { autorun: true }),
+        : { autorun: true })
     }
 
     try {
@@ -1769,7 +1764,7 @@ export class WorkerRegistry implements OnModuleDestroy {
       return worker
     } catch (err) {
       throw new QueueException(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED, 500, {
-        cause: (err as Error).message,
+        cause: (err as Error).message
       })
     }
   }
@@ -1786,7 +1781,7 @@ export class WorkerRegistry implements OnModuleDestroy {
   }): Promise<Worker> {
     if (this.workers.has(config.queueName)) {
       throw new QueueException(QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR, 500, {
-        queueName: config.queueName,
+        queueName: config.queueName
       })
     }
     this.validateOptions(config.options)
@@ -1795,7 +1790,7 @@ export class WorkerRegistry implements OnModuleDestroy {
       concurrency: config.options?.concurrency ?? DEFAULT_WORKER_CONCURRENCY,
       ...(config.options?.useWorkerThreads !== undefined
         ? { useWorkerThreads: config.options.useWorkerThreads }
-        : {}),
+        : {})
     }
     try {
       // BullMQ treats a file path/URL (not a function) as a sandboxed processor.
@@ -1804,7 +1799,7 @@ export class WorkerRegistry implements OnModuleDestroy {
       return worker
     } catch (err) {
       throw new QueueException(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED, 500, {
-        cause: (err as Error).message,
+        cause: (err as Error).message
       })
     }
   }
@@ -1838,12 +1833,12 @@ export class WorkerRegistry implements OnModuleDestroy {
     if (!opts) return
     if (opts.concurrency !== undefined && opts.concurrency < 1) {
       throw new QueueException(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED, 500, {
-        reason: 'concurrency must be >= 1',
+        reason: 'concurrency must be >= 1'
       })
     }
     if (opts.limiter && (opts.limiter.max < 1 || opts.limiter.duration < 1)) {
       throw new QueueException(QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED, 500, {
-        reason: 'limiter.max and limiter.duration must be >= 1',
+        reason: 'limiter.max and limiter.duration must be >= 1'
       })
     }
   }
@@ -1907,7 +1902,7 @@ export class QueueEventsRegistry implements OnModuleDestroy {
     const existing = this.events.get(queueName)
     if (existing) return existing
     const qe = new QueueEvents(queueName, {
-      connection: duplicateConnection(this.connection.getClient()),
+      connection: duplicateConnection(this.connection.getClient())
     })
     this.events.set(queueName, qe)
     return qe
@@ -1941,12 +1936,12 @@ import {
   PROCESSOR_METADATA_KEY,
   PROCESS_HANDLERS_METADATA_KEY,
   WORKER_EVENT_LISTENERS_METADATA_KEY,
-  QUEUE_EVENT_LISTENERS_METADATA_KEY,
+  QUEUE_EVENT_LISTENERS_METADATA_KEY
 } from '../decorators/metadata-keys.constants'
 import type {
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from '../interfaces/processor-metadata.interface'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
@@ -1960,7 +1955,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
     private readonly workers: WorkerRegistry,
-    private readonly events: QueueEventsRegistry,
+    private readonly events: QueueEventsRegistry
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -1971,13 +1966,13 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       const target = instance.constructor
       const processorMeta: ProcessorMetadata | undefined = Reflect.getMetadata(
         PROCESSOR_METADATA_KEY,
-        target,
+        target
       )
       if (!processorMeta) continue
 
       if (this.registeredQueues.has(processorMeta.queueName)) {
         throw new QueueException(QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR, 500, {
-          queueName: processorMeta.queueName,
+          queueName: processorMeta.queueName
         })
       }
       this.registeredQueues.add(processorMeta.queueName)
@@ -1992,13 +1987,13 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       // Build dispatcher: jobName-specific first, then catch-all.
       const dispatcher = this.buildDispatcher(
         instance as Record<string | symbol, unknown>,
-        handlers,
+        handlers
       )
 
       const worker = await this.workers.register({
         queueName: processorMeta.queueName,
         handler: dispatcher,
-        options: processorMeta.workerOptions,
+        options: processorMeta.workerOptions
       })
 
       // Worker-local listeners (@OnWorkerEvent) bind to the Worker — full Job, no extra connection.
@@ -2008,7 +2003,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
         if (typeof fn === 'function') {
           worker.on(
             eventName as never,
-            (fn as (...args: unknown[]) => unknown).bind(instance) as never,
+            (fn as (...args: unknown[]) => unknown).bind(instance) as never
           )
         }
       }
@@ -2028,7 +2023,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
 
   private buildDispatcher(
     instance: Record<string | symbol, unknown>,
-    handlers: ProcessHandlerMetadata[],
+    handlers: ProcessHandlerMetadata[]
   ): (job: Job) => Promise<unknown> {
     const byName = new Map<string, ProcessHandlerMetadata>()
     let catchAll: ProcessHandlerMetadata | undefined
@@ -2098,13 +2093,13 @@ return {
     ...providers, // existing providers assembled above
     WorkerRegistry,
     QueueEventsRegistry,
-    ProcessorDiscoveryService,
+    ProcessorDiscoveryService
   ],
   exports: [
     // ...existing exports
     WorkerRegistry,
-    QueueEventsRegistry,
-  ],
+    QueueEventsRegistry
+  ]
 }
 ```
 
@@ -2198,7 +2193,7 @@ import {
   QueueService,
   Processor,
   Process,
-  OnQueueEvent,
+  OnQueueEvent
 } from './dist/server/index.mjs'
 
 @Injectable()
@@ -2216,7 +2211,7 @@ class DemoProcessor {
 
 @Module({
   imports: [BymaxQueueModule.forRoot({ connection: { url: 'redis://localhost:6379' } })],
-  providers: [DemoProcessor],
+  providers: [DemoProcessor]
 })
 class App {}
 
@@ -2315,7 +2310,7 @@ export class FlowService implements OnModuleDestroy {
 providers.push({
   provide: FlowService,
   useFactory: (conn: ConnectionResolver) => new FlowService(conn, resolved.flows.enabled),
-  inject: [ConnectionResolver],
+  inject: [ConnectionResolver]
 })
 ```
 
@@ -2366,7 +2361,7 @@ export function validateRepeatOptions(repeat: JobSchedulerRepeatOptions): void {
   const hasEvery = 'every' in repeat
   if (hasPattern === hasEvery) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, 400, {
-      reason: 'exactly one of pattern | every is required',
+      reason: 'exactly one of pattern | every is required'
     })
   }
   if (hasPattern) {
@@ -2374,18 +2369,18 @@ export function validateRepeatOptions(repeat: JobSchedulerRepeatOptions): void {
       CronExpressionParser.parse(repeat.pattern, repeat.tz ? { tz: repeat.tz } : {})
     } catch {
       throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, 400, {
-        reason: 'pattern must be a valid cron expression (5- or 6-field)',
+        reason: 'pattern must be a valid cron expression (5- or 6-field)'
       })
     }
   } else if (repeat.every <= 0) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, 400, {
-      reason: 'every must be > 0',
+      reason: 'every must be > 0'
     })
   }
   // BullMQ itself rejects a past endDate — surface it early when present.
   if (repeat.endDate !== undefined && new Date(repeat.endDate).getTime() <= Date.now()) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, 400, {
-      reason: 'endDate must be in the future',
+      reason: 'endDate must be in the future'
     })
   }
 }
@@ -2488,7 +2483,7 @@ export class MetricsService {
   constructor(
     private readonly queueService: QueueService,
     private readonly enabled: boolean,
-    private readonly ttlMs: number,
+    private readonly ttlMs: number
   ) {}
 
   /** Returns cached metrics or fetches fresh (and caches) on miss/expiry. */
@@ -2528,7 +2523,7 @@ providers.push({
   provide: MetricsService,
   useFactory: (qs: QueueService) =>
     new MetricsService(qs, resolved.metrics.enabled, resolved.metrics.cacheTtlMs),
-  inject: [QueueService],
+  inject: [QueueService]
 })
 exports.push(MetricsService)
 ```
@@ -2612,7 +2607,7 @@ await queue.upsertJobScheduler(
   'cleanup',
   'nightly',
   { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-  { name: 'cleanup', data: { mode: 'soft' } },
+  { name: 'cleanup', data: { mode: 'soft' } }
 )
 const metrics = await ctx.get(MetricsService).get('cleanup')
 console.log(metrics)
@@ -2775,7 +2770,7 @@ export class QueueLifecycle implements OnModuleDestroy {
     private readonly queues: QueueService,
     private readonly flow: FlowService,
     private readonly connection: ConnectionResolver,
-    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly resolved: ResolvedQueueOptions,
+    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly resolved: ResolvedQueueOptions
   ) {}
 
   async onModuleDestroy(): Promise<void> {
@@ -2790,7 +2785,7 @@ export class QueueLifecycle implements OnModuleDestroy {
         drained++
       } catch (err) {
         this.logger.warn(
-          `Worker "${name}" did not close within ${drainTimeoutMs}ms — forcing close`,
+          `Worker "${name}" did not close within ${drainTimeoutMs}ms — forcing close`
         )
         await worker.close(true).catch(() => undefined)
       }
@@ -2819,7 +2814,7 @@ export class QueueLifecycle implements OnModuleDestroy {
     await this.connection.onModuleDestroy().catch(() => undefined)
 
     this.logger.log(
-      `Queue shutdown complete in ${Date.now() - start}ms (drained ${drained} worker(s))`,
+      `Queue shutdown complete in ${Date.now() - start}ms (drained ${drained} worker(s))`
     )
   }
 
@@ -2827,8 +2822,8 @@ export class QueueLifecycle implements OnModuleDestroy {
     await Promise.race([
       worker.close(),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('drain timeout')), timeoutMs),
-      ),
+        setTimeout(() => reject(new Error('drain timeout')), timeoutMs)
+      )
     ])
   }
 }

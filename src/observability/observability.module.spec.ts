@@ -26,14 +26,14 @@ describe('BymaxQueueObservabilityModule', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         BymaxQueueModule.forRoot({ connection: { url: 'redis://localhost:6379' } }),
-        BymaxQueueObservabilityModule,
-      ],
+        BymaxQueueObservabilityModule
+      ]
     })
       .overrideProvider(ConnectionResolver)
       .useValue({
         getClient: jest.fn(),
         getMode: jest.fn(),
-        teardown: jest.fn().mockResolvedValue(undefined),
+        teardown: jest.fn().mockResolvedValue(undefined)
       })
       .compile()
 

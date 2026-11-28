@@ -31,11 +31,11 @@ beforeAll(async () => {
       imports: [
         BymaxQueueModule.forRoot({
           connection: { url: redis.url },
-          flows: { enabled: true },
-        }),
-      ],
+          flows: { enabled: true }
+        })
+      ]
     },
-    { logger: false },
+    { logger: false }
   )
 }, 60_000)
 
@@ -68,7 +68,7 @@ describe('E2E — a job id that is one of the queue keys', () => {
 
     // A refused id leaves the queue's own structures intact, so its metrics stay readable.
     await expect(queues.getMetrics('healthy')).resolves.toMatchObject({
-      counts: { waiting: 0, active: 0 },
+      counts: { waiting: 0, active: 0 }
     })
     await queues.enqueue('healthy', 'j', {}, { jobId: 'ordinary' })
     await expect(queues.getMetrics('healthy')).resolves.toMatchObject({ counts: { waiting: 1 } })
@@ -87,7 +87,7 @@ describe('E2E — a job id that is one of the queue keys', () => {
       name,
       'j',
       {},
-      { jobId: 'job-dedup', deduplication: { id: 'k', ttl: 60_000 } },
+      { jobId: 'job-dedup', deduplication: { id: 'k', ttl: 60_000 } }
     )
     await queues.upsertJobScheduler(name, 'sched', { every: 60_000 }, { name: 'tick' })
     await queues.pauseQueue(name)

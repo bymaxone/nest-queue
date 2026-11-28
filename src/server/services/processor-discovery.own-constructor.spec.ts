@@ -29,7 +29,7 @@ function discover(...instances: object[]): jest.Mock {
   new ProcessorDiscoveryService(
     discovery as unknown as DiscoveryService,
     { register } as unknown as WorkerRegistry,
-    {} as QueueEventsRegistry,
+    {} as QueueEventsRegistry
   ).onModuleInit()
   return register
 }
@@ -78,8 +78,8 @@ describe('ProcessorDiscoveryService — a value naming a @Processor class as its
         ProcessorDiscoveryService,
         { provide: WorkerRegistry, useValue: { register } },
         { provide: QueueEventsRegistry, useValue: {} },
-        { provide: 'BUILT', useFactory: () => Object.create(NamedProcessor.prototype) as object },
-      ],
+        { provide: 'BUILT', useFactory: () => Object.create(NamedProcessor.prototype) as object }
+      ]
     }).compile()
     await moduleRef.init()
     expect(register).toHaveBeenCalledTimes(1)
@@ -88,7 +88,7 @@ describe('ProcessorDiscoveryService — a value naming a @Processor class as its
 
   it.each([
     ['Object.prototype.isPrototypeOf', Object.prototype, 'isPrototypeOf'],
-    ['Reflect.apply', Reflect, 'apply'],
+    ['Reflect.apply', Reflect, 'apply']
   ])('keeps its answer when %s is replaced after load', (_name, holder, key) => {
     const original = Object.getOwnPropertyDescriptor(holder, key)!
     Object.defineProperty(holder, key, { ...original, value: () => true })

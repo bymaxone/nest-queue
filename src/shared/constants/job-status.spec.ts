@@ -13,7 +13,7 @@ describe('JOB_STATUS', () => {
       ACTIVE: 'active',
       COMPLETED: 'completed',
       FAILED: 'failed',
-      DELAYED: 'delayed',
+      DELAYED: 'delayed'
     })
   })
 })

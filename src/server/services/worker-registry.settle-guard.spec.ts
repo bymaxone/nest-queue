@@ -25,9 +25,9 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
-  }),
+  })
 }))
 
 const options = {
@@ -40,13 +40,13 @@ const options = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as unknown as ResolvedQueueOptions
 
 /** A connection stub whose client can be duplicated for a worker. */
 function connection(): ConnectionResolver {
   const redis = {
-    duplicate: jest.fn().mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
+    duplicate: jest.fn().mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
   } as unknown as Redis
   return { getClient: jest.fn().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -85,7 +85,7 @@ async function stillPending(promise: Promise<unknown>): Promise<boolean> {
     },
     () => {
       settled = true
-    },
+    }
   )
   await new Promise((resolve) => setTimeout(resolve, 20))
   return !settled
@@ -170,7 +170,7 @@ describe('a worker abandoned before the handler settles', () => {
               if (how === 'resolves') resolve('late')
               else reject(new Error('late'))
             }
-          }),
+          })
       )
 
       const running = processor(jobWithOptions({}))
@@ -178,7 +178,7 @@ describe('a worker abandoned before the handler settles', () => {
       settle()
 
       expect(await stillPending(running)).toBe(true)
-    },
+    }
   )
 
   it.each(['resolves', 'rejects'] as const)(
@@ -192,7 +192,7 @@ describe('a worker abandoned before the handler settles', () => {
               if (how === 'resolves') resolve('late')
               else reject(new Error('late'))
             }
-          }),
+          })
       )
 
       const running = processor(jobWithOptions({}))
@@ -205,6 +205,6 @@ describe('a worker abandoned before the handler settles', () => {
       } finally {
         Reflect.deleteProperty(Object.prototype, 'zzAbandoned')
       }
-    },
+    }
   )
 })

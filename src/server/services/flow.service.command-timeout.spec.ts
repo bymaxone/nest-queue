@@ -25,11 +25,11 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn(),
       addBulk: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
-  }),
+  })
 }))
 
 const flow = { name: 'parent', queueName: 'q', data: {} } as FlowJob
@@ -38,7 +38,7 @@ const flow = { name: 'parent', queueName: 'q', data: {} } as FlowJob
 function makeFlow(commandTimeout?: number): { service: FlowService; producer: MockFlowProducer } {
   const client = { options: commandTimeout === undefined ? {} : { commandTimeout } }
   const connection = {
-    getClient: jest.fn().mockReturnValue(client),
+    getClient: jest.fn().mockReturnValue(client)
   } as unknown as ConnectionResolver
   const service = new FlowService(connection, true, 'bull')
   const producer = producers.at(-1)
@@ -70,10 +70,10 @@ describe('FlowService — a command timeout is reported as CONNECTION_TIMEOUT', 
 
       expect(describeException(err)).toMatchObject({
         code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-        details: { operation, timeoutMs: 5000 },
+        details: { operation, timeoutMs: 5000 }
       })
       expect((err as QueueException).cause).toBe(cause)
-    },
+    }
   )
 
   it('addFlowBulk names itself and the connection deadline, and reports the timed-out trees as unknown', async () => {
@@ -94,13 +94,13 @@ describe('FlowService — a command timeout is reported as CONNECTION_TIMEOUT', 
         landed: [],
         failed: [],
         notStarted: [],
-        unknown: [0, 1],
-      },
+        unknown: [0, 1]
+      }
     })
     expect(((err as QueueException).cause as QueueException).cause).toBe(cause)
     // The first tree's own error names the call it came from.
     expect(describeException((err as QueueException).cause).details).toMatchObject({
-      operation: 'addFlowBulk',
+      operation: 'addFlowBulk'
     })
   })
 
@@ -115,7 +115,7 @@ describe('FlowService — a command timeout is reported as CONNECTION_TIMEOUT', 
 
     expect(describeException(timedOut).details).toStrictEqual({
       operation: 'addFlow',
-      timeoutMs: 0,
+      timeoutMs: 0
     })
     // A failure that is not a timeout ends a bulk as BULK_ENQUEUE_FAILED, the failure kept as its cause.
     expect(describeException(other).code).toBe(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED)

@@ -46,38 +46,38 @@ const EXEMPT: readonly Exemption[] = [
     file: 'observability/queue-metrics.contributor.ts',
     count: 1,
     reason:
-      'Absorbs a failed metrics read into an empty list; the list is reported, not decided on.',
+      'Absorbs a failed metrics read into an empty list; the list is reported, not decided on.'
   },
   {
     file: 'server/lifecycle/queue-lifecycle.service.ts',
     count: 6,
     reason:
-      'Each `catch` absorbs the failure of one close or quit during shutdown. The joins that decide how many workers were stopped, and the pause-then-close of a worker, are owned awaits.',
+      'Each `catch` absorbs the failure of one close or quit during shutdown. The joins that decide how many workers were stopped, and the pause-then-close of a worker, are owned awaits.'
   },
   {
     file: 'server/observability/queue-observer.ts',
     count: 2,
     reason:
-      "Absorbs the rejection of a host's `jobFinished` hook so it reaches no one; the event is told after the job ended and nothing reads the value.",
+      "Absorbs the rejection of a host's `jobFinished` hook so it reaches no one; the event is told after the job ended and nothing reads the value."
   },
   {
     file: 'server/services/connection-resolver.service.ts',
     count: 1,
     reason:
-      'The absorbed rejection of a sentinel connect; nothing reads its value or feeds a verdict from it.',
+      'The absorbed rejection of a sentinel connect; nothing reads its value or feeds a verdict from it.'
   },
   {
     file: 'server/services/metrics.service.ts',
     count: 1,
     reason:
-      'Joins per-queue metric reads into one list of numbers; no verdict is read from the join.',
+      'Joins per-queue metric reads into one list of numbers; no verdict is read from the join.'
   },
   {
     file: 'server/services/processor-discovery.service.ts',
     count: 3,
     reason:
-      'Adapts a host handler into a promise and reports its failure; the handler runs the host work.',
-  },
+      'Adapts a host handler into a promise and reports its failure; the handler runs the host work.'
+  }
 ]
 
 /** Every source file of the library that is not a spec. */
@@ -114,7 +114,7 @@ function newPromiseSites(): string[] {
     codeOf(file)
       .split('\n')
       .filter((line) => NEW_PROMISE.test(line))
-      .map((line) => `${relative(SRC, file)}: ${line.trim()}`),
+      .map((line) => `${relative(SRC, file)}: ${line.trim()}`)
   )
 }
 
@@ -133,7 +133,7 @@ describe('the promise operations of the library', () => {
       'await new Promise(f)',
       'const P = globalThis.Promise',
       'const P = Promise',
-      'use(Promise)',
+      'use(Promise)'
     ]) {
       expect(NEW_PROMISE.test(code)).toBe(true)
     }
@@ -169,7 +169,7 @@ describe('the promise operations of the library', () => {
       'work.then (f)',
       'work.catch(f)',
       'work.finally(f)',
-      'then.call(work, f)',
+      'then.call(work, f)'
     ]
     for (const code of reached) expect(code.match(SITE)).not.toBeNull()
     expect('const p: Promise<string> = await work'.match(SITE)).toBeNull()

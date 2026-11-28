@@ -20,7 +20,7 @@ import { OnQueueEvent } from '../decorators/on-queue-event.decorator'
 import {
   PROCESSOR_METADATA_KEY,
   WORKER_EVENT_LISTENERS_METADATA_KEY,
-  QUEUE_EVENT_LISTENERS_METADATA_KEY,
+  QUEUE_EVENT_LISTENERS_METADATA_KEY
 } from '../decorators/metadata-keys.constants'
 import type { ProcessorMetadata } from '../interfaces/processor-metadata.interface'
 import { QueueException } from '../errors/queue-exception'
@@ -44,21 +44,21 @@ function makeWrapper(instance: object): InstanceWrapper {
 /** Build a DiscoveryService stub returning the given wrappers. */
 function mockDiscovery(wrappers: InstanceWrapper[]): DiscoveryService {
   return {
-    getProviders: jest.fn<InstanceWrapper[], []>().mockReturnValue(wrappers),
+    getProviders: jest.fn<InstanceWrapper[], []>().mockReturnValue(wrappers)
   } as unknown as DiscoveryService
 }
 
 /** Create a WorkerRegistry stub whose register() returns a mock Worker. */
 function mockRegistry(worker: MockWorker): WorkerRegistry {
   return {
-    register: jest.fn<Worker, [unknown]>().mockReturnValue(worker as unknown as Worker),
+    register: jest.fn<Worker, [unknown]>().mockReturnValue(worker as unknown as Worker)
   } as unknown as WorkerRegistry
 }
 
 /** Create a QueueEventsRegistry stub whose getOrCreate() returns a mock QueueEvents. */
 function mockEventsRegistry(qe: MockQueueEvents): QueueEventsRegistry {
   return {
-    getOrCreate: jest.fn<MockQueueEvents, [string]>().mockReturnValue(qe),
+    getOrCreate: jest.fn<MockQueueEvents, [string]>().mockReturnValue(qe)
   } as unknown as QueueEventsRegistry
 }
 
@@ -116,7 +116,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     expect(workers.register).toHaveBeenCalledWith(expect.objectContaining({ queueName: 'email' }))
@@ -145,7 +145,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new ProcessorA()), makeWrapper(new ProcessorB())]),
       workers,
-      eventsReg,
+      eventsReg
     )
     expect(() => {
       svc.onModuleInit()
@@ -178,7 +178,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance), makeWrapper(instance)]),
       workers,
-      mockEventsRegistry({ on: jest.fn() }),
+      mockEventsRegistry({ on: jest.fn() })
     )
 
     svc.onModuleInit()
@@ -202,7 +202,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new TwiceProcessor()), makeWrapper(new TwiceProcessor())]),
       workers,
-      mockEventsRegistry({ on: jest.fn() }),
+      mockEventsRegistry({ on: jest.fn() })
     )
 
     expect(() => {
@@ -230,7 +230,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     const [defaulted] = loggedEvents(loggerWarnSpy)
@@ -238,7 +238,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     expect(defaulted).toMatchObject({
       event: 'QUEUE_CONCURRENCY_DEFAULTED',
       queue: 'email',
-      concurrency: 2,
+      concurrency: 2
     })
     expect(defaulted?.message).toContain('email')
     // The warning must state the fallback value and the production-tuning advice.
@@ -265,7 +265,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     expect(loggerWarnSpy).not.toHaveBeenCalled()
@@ -297,7 +297,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
 
@@ -328,7 +328,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new EmailProcessor())]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     expect(eventsReg.getOrCreate).not.toHaveBeenCalled()
@@ -353,7 +353,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new EmailProcessor())]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     expect(eventsReg.getOrCreate).toHaveBeenCalledWith('email')
@@ -373,7 +373,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new EmptyProcessor())]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     expect(workers.register).toHaveBeenCalledWith(expect.objectContaining({ queueName: 'empty' }))
@@ -393,7 +393,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(new BareProcessor())]),
       workers,
-      mockEventsRegistry({ on: jest.fn() }),
+      mockEventsRegistry({ on: jest.fn() })
     )
     svc.onModuleInit()
     const { handler } = jest.mocked(workers.register).mock.calls[0]![0]
@@ -408,7 +408,7 @@ describe('ProcessorDiscoveryService.buildDispatcher', () => {
     return new ProcessorDiscoveryService(
       mockDiscovery([]),
       mockRegistry({ on: jest.fn() }),
-      mockEventsRegistry({ on: jest.fn() }),
+      mockEventsRegistry({ on: jest.fn() })
     )
   }
 
@@ -430,7 +430,7 @@ describe('ProcessorDiscoveryService.buildDispatcher', () => {
     const instance: Record<string | symbol, unknown> = { named: namedSpy, fallback: defaultSpy }
     const dispatcher = bareService().buildDispatcher(instance, [
       { jobName: 'a', methodKey: 'named' },
-      { methodKey: 'fallback' },
+      { methodKey: 'fallback' }
     ])
     const signal = new AbortController().signal
 
@@ -447,11 +447,11 @@ describe('ProcessorDiscoveryService.buildDispatcher', () => {
     const sendSpy = jest.fn<Promise<void>, [Job]>().mockResolvedValue(undefined)
     const instance: Record<string | symbol, unknown> = {
       handleDefault: defaultSpy,
-      sendEmail: sendSpy,
+      sendEmail: sendSpy
     }
     const handlers = [
       { jobName: 'send-email', methodKey: 'sendEmail' },
-      { methodKey: 'handleDefault' },
+      { methodKey: 'handleDefault' }
     ]
     const dispatcher = bareService().buildDispatcher(instance, handlers)
     const job = { name: 'unknown-type' } as unknown as Job
@@ -480,7 +480,7 @@ describe('ProcessorDiscoveryService.buildDispatcher', () => {
 
     // The rejection message must guide the developer to add a matching/catch-all handler.
     await expect(dispatcher(job)).rejects.toThrow(
-      /add a matching @Process\("name"\) or a catch-all/,
+      /add a matching @Process\("name"\) or a catch-all/
     )
     expect(namedSpy).not.toHaveBeenCalled()
   })
@@ -524,7 +524,7 @@ describe('ProcessorDiscoveryService — @OnWorkerEvent receives full Job (not se
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
 
@@ -538,7 +538,7 @@ describe('ProcessorDiscoveryService — @OnWorkerEvent receives full Job (not se
       name: 'send',
       data: { recipient: 'user@example.com', subject: 'Hello' },
       returnvalue: 'sent',
-      attemptsMade: 1,
+      attemptsMade: 1
     } as unknown as Job
 
     completedListener?.(fullJob, 'sent', 'active')
@@ -568,7 +568,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     Reflect.defineMetadata(
       WORKER_EVENT_LISTENERS_METADATA_KEY,
       [{ eventName: 'completed', methodKey: 'notAFunction' }],
-      EmailProcessor,
+      EmailProcessor
     )
 
     const instance = new EmailProcessor()
@@ -578,7 +578,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     // on() must NOT be called because the property is not a function.
@@ -602,7 +602,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     Reflect.defineMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
       [{ eventName: 'completed', methodKey: 'notAFunction' }],
-      EmailProcessor,
+      EmailProcessor
     )
 
     const instance = new EmailProcessor()
@@ -612,7 +612,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     const svc = new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(instance)]),
       workers,
-      eventsReg,
+      eventsReg
     )
     svc.onModuleInit()
     // getOrCreate was called (queue has QueueEvent metadata) but on() was skipped.
@@ -630,7 +630,7 @@ describe('ProcessorDiscoveryService — PROCESSOR_METADATA_KEY written on constr
     const instance = new VerifyProcessor()
     const meta = Reflect.getMetadata(
       PROCESSOR_METADATA_KEY,
-      (instance as { constructor: object }).constructor,
+      (instance as { constructor: object }).constructor
     ) as ProcessorMetadata | undefined
     expect(meta).toBeDefined()
     expect(meta?.queueName).toBe('verify')
@@ -654,7 +654,7 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
     new ProcessorDiscoveryService(
       mockDiscovery([makeWrapper(processor)]),
       mockRegistry(worker),
-      mockEventsRegistry(qe),
+      mockEventsRegistry(qe)
     ).onModuleInit()
     return { worker, qe }
   }
@@ -699,15 +699,15 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
         message: `@OnWorkerEvent("completed") handler FailingProcessor.onCompleted failed (queue.event_handler_failed)`,
         decorator: '@OnWorkerEvent',
         eventName: 'completed',
-        err: expect.anything() as unknown,
+        err: expect.anything() as unknown
       },
       {
         event: 'QUEUE_EVENT_HANDLER_FAILED',
         message: `@OnQueueEvent("completed") handler FailingProcessor.onQueueCompleted failed (queue.event_handler_failed)`,
         decorator: '@OnQueueEvent',
         eventName: 'completed',
-        err: expect.anything() as unknown,
-      },
+        err: expect.anything() as unknown
+      }
     ]
   }
 
@@ -717,9 +717,9 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
       'throws synchronously',
       () => {
         throw new Error('boom')
-      },
+      }
     ],
-    ['rejects with a null-prototype value', () => rejectLater(Object.create(null))],
+    ['rejects with a null-prototype value', () => rejectLater(Object.create(null))]
   ])('logs a handler that %s instead of raising an unhandled rejection', async (_label, body) => {
     // The listener is bound straight onto an EventEmitter, which neither awaits it nor catches a
     // throw: a rejected promise is an unhandledRejection (the Node default ends the process) and a

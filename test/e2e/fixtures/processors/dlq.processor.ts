@@ -61,9 +61,9 @@ export class DlqProcessor {
         original: job.data,
         failedReason: error.message,
         attemptsMade: job.attemptsMade,
-        jobId: job.id,
+        jobId: job.id
       },
-      { jobId: `dlq-${job.id ?? 'unknown'}` },
+      { jobId: `dlq-${job.id ?? 'unknown'}` }
     )
   }
 }

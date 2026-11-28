@@ -24,11 +24,11 @@ const createdWorkers: MockWorkerInstance[] = []
 jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     }) as MockWorkerInstance
     createdWorkers.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A fake Redis whose `duplicate()` returns a stub with `quit`/`disconnect`. */
@@ -38,15 +38,15 @@ function fakeRedis(): Redis {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
 }
 
 /** Build a `ConnectionResolver` stub with a controllable `getClient`. */
 function fakeConnection(redis?: Redis): ConnectionResolver {
   return {
-    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis()),
+    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis())
   } as unknown as ConnectionResolver
 }
 
@@ -62,7 +62,7 @@ function makeOptions(): ResolvedQueueOptions {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -95,7 +95,7 @@ describe('WorkerRegistry.unregister', () => {
       status: 'ready',
       on: jest.fn(),
       quit: jest.fn<Promise<string>, []>().mockRejectedValue(new Error('quit failed')),
-      disconnect: jest.fn(),
+      disconnect: jest.fn()
     }
     const redis = { duplicate: jest.fn().mockReturnValue(failingConn) } as unknown as Redis
     const registry = new WorkerRegistry(fakeConnection(redis), makeOptions())

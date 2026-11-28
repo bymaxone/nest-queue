@@ -33,7 +33,7 @@ const REPLACEMENTS: readonly Replacement[] = [
     'Array.prototype[Symbol.iterator]',
     Array.prototype,
     Symbol.iterator,
-    () => ({ next: () => ({ done: true }) }),
+    () => ({ next: () => ({ done: true }) })
   ],
   ['Set.prototype.has', Set.prototype, 'has', everything],
   ['Set.prototype.add', Set.prototype, 'add', none],
@@ -41,7 +41,7 @@ const REPLACEMENTS: readonly Replacement[] = [
   ['Function.prototype.call', Function.prototype, 'call', none],
   ['Function.prototype.apply', Function.prototype, 'apply', none],
   ['RegExp.prototype.test', RegExp.prototype, 'test', () => false],
-  ['String.prototype.indexOf', String.prototype, 'indexOf', () => -1],
+  ['String.prototype.indexOf', String.prototype, 'indexOf', () => -1]
 ]
 
 /** What the guard did while `name` of `owner` held `instead` and a key was planted. */
@@ -49,7 +49,7 @@ function outcomeBlinded(
   owner: object,
   name: PropertyKey,
   instead: unknown,
-  planted: boolean,
+  planted: boolean
 ): unknown {
   const original = Object.getOwnPropertyDescriptor(owner, name)
   Object.defineProperty(owner, name, { ...original, value: instead })
@@ -73,7 +73,7 @@ describe('the guard keeps refusing when a built-in is replaced after the import'
       const outcome = outcomeBlinded(owner, name, instead, true)
 
       expect(outcome).toBeInstanceOf(QueueException)
-    },
+    }
   )
 
   it.each(REPLACEMENTS)(
@@ -81,7 +81,7 @@ describe('the guard keeps refusing when a built-in is replaced after the import'
     (_label, owner, name, instead) => {
       // The options and job paths call these built-ins, so a replaced one is refused on its own.
       expect(outcomeBlinded(owner, name, instead, false)).toBeInstanceOf(QueueException)
-    },
+    }
   )
 
   it('refuses a replaced standard method while the descriptor lookup is also replaced', () => {

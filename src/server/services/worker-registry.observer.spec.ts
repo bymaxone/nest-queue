@@ -25,9 +25,9 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
-  }),
+  })
 }))
 
 /** A connection stub whose duplicates can be quit or disconnected. */
@@ -37,8 +37,8 @@ function fakeConnection(): ConnectionResolver {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
   return { getClient: jest.fn<Redis, []>().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -54,7 +54,7 @@ const options: ResolvedQueueOptions = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 }
 
 /** The part of BullMQ's move this reads: it finishes the job when no attempt is left. */
@@ -81,14 +81,14 @@ function jobWith(metadata: string | undefined, attemptsMade = 0, attempts = 2): 
     data: {},
     attemptsMade,
     opts: { attempts, ...(metadata === undefined ? {} : { telemetry: { metadata } }) },
-    moveToFailed,
+    moveToFailed
   } as unknown as Job
 }
 
 /** Register a handler on `queue`, with an observer registry when one is given. */
 function registered(
   handler: (job: Job) => Promise<unknown>,
-  observers?: QueueObserverRegistry,
+  observers?: QueueObserverRegistry
 ): Processor {
   const registry =
     observers === undefined
@@ -114,7 +114,7 @@ describe('WorkerRegistry — observed attempts', () => {
         seen.push({ info, carrier })
         return run()
       },
-      jobFinished: (event) => finished.push(event),
+      jobFinished: (event) => finished.push(event)
     })
     const processor = registered(() => Promise.resolve('sent'), observers)
 
@@ -122,7 +122,7 @@ describe('WorkerRegistry — observed attempts', () => {
 
     expect(result).toBe('sent')
     expect(seen).toEqual([
-      { info: { queue: 'email', job: 'send' }, carrier: { traceparent: 'tp' } },
+      { info: { queue: 'email', job: 'send' }, carrier: { traceparent: 'tp' } }
     ])
     expect(finished).toMatchObject([{ queue: 'email', outcome: 'completed' }])
   })
@@ -167,7 +167,7 @@ describe('WorkerRegistry — observed attempts', () => {
 
     try {
       await expect(attempt(processor, jobWith(undefined, 0, 1))).rejects.toBeInstanceOf(
-        QueueException,
+        QueueException
       )
     } finally {
       Reflect.deleteProperty(Object.prototype, 'zzPlantedInTheHandler')
@@ -187,7 +187,7 @@ describe('WorkerRegistry — observed attempts', () => {
 
     try {
       await expect(attempt(processor, jobWith(undefined, 0, 1))).rejects.toBeInstanceOf(
-        QueueException,
+        QueueException
       )
     } finally {
       Reflect.deleteProperty(Object.prototype, 'zzPlantedBeforeRejecting')
@@ -211,7 +211,7 @@ describe('WorkerRegistry — observed attempts', () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 10))
         moved = true
         return next
-      },
+      }
     }) as unknown as Job
     let result: unknown
     let movedWhenAnswered: boolean | undefined

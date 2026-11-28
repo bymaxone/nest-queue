@@ -19,7 +19,7 @@ import {
   ConnectionResolver,
   Process,
   Processor,
-  QueueService,
+  QueueService
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
@@ -78,11 +78,11 @@ describe('E2E — the README Mode A wiring', () => {
         BymaxQueueModule.forRootAsync({
           inject: [ConnectionManager],
           useFactory: (cache: ConnectionManager) => ({
-            connection: { client: cache.getClient() as Redis },
-          }),
-        }),
+            connection: { client: cache.getClient() as Redis }
+          })
+        })
       ],
-      providers: [ModeAProcessor],
+      providers: [ModeAProcessor]
     })
     class ModeAModule {}
 

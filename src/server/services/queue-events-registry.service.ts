@@ -41,7 +41,7 @@ export class QueueEventsRegistry {
 
   constructor(
     @Inject(ConnectionResolver) private readonly connection: ConnectionResolver,
-    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions,
+    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions
   ) {}
 
   /**
@@ -58,7 +58,7 @@ export class QueueEventsRegistry {
     const conn = duplicateConnection(
       this.connection.getClient(),
       this.logger,
-      `queue events: ${queueName}`,
+      `queue events: ${queueName}`
     )
     let qe: QueueEvents
     try {

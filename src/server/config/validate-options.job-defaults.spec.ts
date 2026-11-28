@@ -19,7 +19,7 @@ import { validateOptions } from './validate-options'
 function optionsWith(defaultJobOptions: unknown): BymaxQueueModuleOptions {
   return {
     connection: { url: 'redis://localhost:6379' },
-    defaultJobOptions,
+    defaultJobOptions
   } as BymaxQueueModuleOptions
 }
 
@@ -57,7 +57,7 @@ const NOT_WHOLE: [string, unknown, string][] = [
   ['a function', Object.assign(() => SENTINEL, { secret: SENTINEL }), 'a function'],
   ['an object', { secret: SENTINEL }, 'an object'],
   ['an array', [SENTINEL], 'an array'],
-  ['a bigint', 10n, 'a bigint'],
+  ['a bigint', 10n, 'a bigint']
 ]
 const WHOLE = [0, 1, 3, 1_000_000]
 
@@ -73,14 +73,14 @@ const WHOLE_NUMBER_OPTIONS: [string, (value: unknown) => unknown][] = [
   ['defaultJobOptions.removeOnComplete.count', (value) => ({ removeOnComplete: { count: value } })],
   ['defaultJobOptions.removeOnFail', (value) => ({ removeOnFail: value })],
   ['defaultJobOptions.removeOnFail.age', (value) => ({ removeOnFail: { age: value } })],
-  ['defaultJobOptions.removeOnFail.count', (value) => ({ removeOnFail: { count: value } })],
+  ['defaultJobOptions.removeOnFail.count', (value) => ({ removeOnFail: { count: value } })]
 ]
 
 /** The options that take an object as well as a number. */
 const OBJECT_OPTIONS = [
   'defaultJobOptions.backoff',
   'defaultJobOptions.removeOnComplete',
-  'defaultJobOptions.removeOnFail',
+  'defaultJobOptions.removeOnFail'
 ]
 
 describe('validateOptions — defaultJobOptions', () => {
@@ -91,8 +91,8 @@ describe('validateOptions — defaultJobOptions', () => {
     const isGroupKey = path.split('.').length === 2
     it.each(
       NOT_WHOLE.filter(
-        ([label]) => !(takesObject && label === 'an object') && !(isGroupKey && label === 'null'),
-      ),
+        ([label]) => !(takesObject && label === 'an object') && !(isGroupKey && label === 'null')
+      )
     )('refuses %s, naming the option and what it received', (_label, value, got) => {
       const reason = refusal(build(value))
 
@@ -135,7 +135,7 @@ describe('validateOptions — defaultJobOptions', () => {
       const reason = refusal({ backoff: { type: 'exponential', delay: 1000, jitter } })
 
       expect(reason).toContain('defaultJobOptions.backoff.jitter')
-    },
+    }
   )
 
   it('accepts options that set none of them, and the library defaults', () => {
@@ -147,8 +147,8 @@ describe('validateOptions — defaultJobOptions', () => {
         attempts: 3,
         backoff: { type: 'exponential', delay: 2000, jitter: 0.5 },
         removeOnComplete: { age: 86_400, count: 1000 },
-        removeOnFail: { age: 604_800, count: 5000 },
-      }),
+        removeOnFail: { age: 604_800, count: 5000 }
+      })
     ).toBeUndefined()
   })
 

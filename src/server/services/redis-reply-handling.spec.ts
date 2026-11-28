@@ -32,14 +32,14 @@ function refusal(): Error {
 
 jest.mock('bullmq', () => {
   const { EventEmitter: Emitter } = jest.requireActual<{ EventEmitter: typeof EventEmitter }>(
-    'node:events',
+    'node:events'
   )
   const refused = (): Promise<never> => Promise.reject(mockState.refusal())
   const instance = (methods: string[]): object =>
     Object.assign(
       new Emitter(),
       Object.fromEntries(methods.map((method) => [method, refused])),
-      method('close'),
+      method('close')
     )
   const method = (name: string): object => ({ [name]: () => Promise.resolve() })
   return {
@@ -48,15 +48,15 @@ jest.mock('bullmq', () => {
     Queue: jest
       .fn()
       .mockImplementation(() =>
-        instance(['add', 'upsertJobScheduler', 'getJobCounts', 'getJob', 'addBulk']),
+        instance(['add', 'upsertJobScheduler', 'getJobCounts', 'getJob', 'addBulk'])
       ),
     Job: { fromId: refused },
     FlowProducer: jest.fn().mockImplementation(() => instance(['add'])),
     Worker: jest
       .fn()
       .mockImplementation(() =>
-        Object.assign(new Emitter(), { close: () => Promise.reject(mockState.refusal()) }),
-      ),
+        Object.assign(new Emitter(), { close: () => Promise.reject(mockState.refusal()) })
+      )
   }
 })
 
@@ -73,7 +73,7 @@ const options: ResolvedQueueOptions = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 }
 
 /** The producer connection the services read. */
@@ -82,11 +82,11 @@ function connection(): ConnectionResolver {
     status: 'ready',
     options: {},
     quit: () => Promise.resolve('OK'),
-    disconnect: () => undefined,
+    disconnect: () => undefined
   }) as unknown as Redis
   return {
     getClient: () => ({ options: { commandTimeout: 5000 }, duplicate: () => duplicate }),
-    awaitReady: () => Promise.resolve(),
+    awaitReady: () => Promise.resolve()
   } as unknown as ConnectionResolver
 }
 
@@ -99,7 +99,7 @@ function recording(): { observers: QueueObserverRegistry; seen: unknown[] } {
       run().catch((error: unknown) => {
         seen.push(error)
         throw error
-      }),
+      })
   })
   return { observers, seen }
 }
@@ -114,12 +114,12 @@ function visible(value: unknown): string {
 async function expectReplaced(work: Promise<unknown>): Promise<void> {
   const rejected = await work.then(
     () => undefined,
-    (error: unknown) => error,
+    (error: unknown) => error
   )
   expect(rejected).toMatchObject({
     name: 'RedisCommandError',
     message: REDIS_FAILURE_MESSAGE,
-    code: 'NOPERM',
+    code: 'NOPERM'
   })
   expect(visible(rejected)).not.toContain(SECRET)
 }
@@ -131,10 +131,10 @@ describe('a call Redis refuses', () => {
     ['enqueue', (service) => service.enqueue('email', 'send', { token: SECRET })],
     [
       'upsertJobScheduler',
-      (service) => service.upsertJobScheduler('email', 'nightly', { every: 1000 }),
+      (service) => service.upsertJobScheduler('email', 'nightly', { every: 1000 })
     ],
     ['getJob', (service) => service.getJob('email', '1')],
-    ['getMetrics', (service) => service.getMetrics('email')],
+    ['getMetrics', (service) => service.getMetrics('email')]
   ])('%s rejects with the reply code alone', async (_label, call) => {
     await expectReplaced(call(new QueueService(connection(), options)))
   })
@@ -158,14 +158,13 @@ describe('a call Redis refuses', () => {
   it.each<[string, (observers: QueueObserverRegistry) => Promise<unknown>]>([
     [
       'enqueue',
-      (observers) =>
-        new QueueService(connection(), options, observers).enqueue('email', 'send', {}),
+      (observers) => new QueueService(connection(), options, observers).enqueue('email', 'send', {})
     ],
     [
       'FlowService.add',
       (observers) =>
-        new FlowService(connection(), true, 'bull', undefined, 3000, observers).add(tree),
-    ],
+        new FlowService(connection(), true, 'bull', undefined, 3000, observers).add(tree)
+    ]
   ])('shows an observer of %s the reply code alone, and does not blame it', async (_l, call) => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const { observers, seen } = recording()
@@ -203,20 +202,20 @@ describe('an error event Redis caused', () => {
       'a client the library opened',
       (emitter, logger) => {
         attachClientErrorListener(emitter, logger, 'owned')
-      },
+      }
     ],
     [
       'a queue on a client of the host',
       (emitter, logger) => {
         attachDefaultErrorListener(emitter, logger, 'Queue', 'email')
-      },
+      }
     ],
     [
       'a worker whose finishing move was refused',
       (emitter, logger) => {
         attachDefaultErrorListener(emitter, logger, 'Worker', 'email')
-      },
-    ],
+      }
+    ]
   ])('is logged by its code alone for %s', (_label, attach) => {
     const err = logged(attach)
 

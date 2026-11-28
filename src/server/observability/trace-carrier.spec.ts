@@ -25,14 +25,14 @@ describe('withTraceMetadata', () => {
 
     expect(stamped).toEqual({
       attempts: 2,
-      telemetry: { omitContext: true, metadata: JSON.stringify({ traceparent }) },
+      telemetry: { omitContext: true, metadata: JSON.stringify({ traceparent }) }
     })
     expect(options).toEqual({ attempts: 2, telemetry: { omitContext: true } })
   })
 
   it('creates the options of a job that gave none', () => {
     expect(withTraceMetadata(undefined, { traceparent })).toEqual({
-      telemetry: { metadata: JSON.stringify({ traceparent }) },
+      telemetry: { metadata: JSON.stringify({ traceparent }) }
     })
   })
 
@@ -59,7 +59,7 @@ describe('readTraceMetadata', () => {
     ['an array', '[1]'],
     ['an object that merely prints as JSON', { toString: () => JSON.stringify({ traceparent }) }],
     ['an array of headers', JSON.stringify([{ traceparent }])],
-    ['an object without the headers', '{"other":"x"}'],
+    ['an object without the headers', '{"other":"x"}']
   ])('reads nothing from %s', (_label, metadata) => {
     expect(readTraceMetadata(metadata)).toEqual({})
   })
@@ -68,7 +68,7 @@ describe('readTraceMetadata', () => {
     const metadata = JSON.stringify({
       traceparent: 5,
       tracestate: 'x'.repeat(513),
-      baggage: 'k=v',
+      baggage: 'k=v'
     })
 
     expect(readTraceMetadata(metadata)).toEqual({})
@@ -103,7 +103,7 @@ describe('stampFlow', () => {
     const flow = asFlow({
       name: 'r',
       queueName: 'q',
-      children: [{ name: 'c1', queueName: 'q', children: [own] }, own],
+      children: [{ name: 'c1', queueName: 'q', children: [own] }, own]
     })
 
     stampFlow(flow, carrier)
@@ -118,7 +118,7 @@ describe('stampFlow', () => {
     const flow: FlowJob = {
       name: 'r',
       queueName: 'q',
-      children: Array.from({ length: 150_000 }, () => child),
+      children: Array.from({ length: 150_000 }, () => child)
     }
 
     expect(() => {
@@ -135,8 +135,8 @@ describe('stampFlow', () => {
       queueName: 'q',
       children: [
         { name: 'a', queueName: 'q', children: [shared] },
-        { name: 'b', queueName: 'q', children: [shared] },
-      ],
+        { name: 'b', queueName: 'q', children: [shared] }
+      ]
     }
     Object.defineProperty(shared, 'opts', {
       configurable: true,
@@ -144,7 +144,7 @@ describe('stampFlow', () => {
         reads += 1
         return undefined
       },
-      set: () => undefined,
+      set: () => undefined
     })
 
     stampFlow(flow, carrier)

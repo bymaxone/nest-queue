@@ -13,7 +13,7 @@ import {
   ConfigurableModuleBuilder,
   type DynamicModule,
   Module,
-  type Provider,
+  type Provider
 } from '@nestjs/common'
 import { DiscoveryModule } from '@nestjs/core'
 import type { Redis } from 'ioredis'
@@ -27,7 +27,7 @@ import {
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_RESOLVED_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
-  BYMAX_QUEUE_CONNECTION_MODE,
+  BYMAX_QUEUE_CONNECTION_MODE
 } from './bymax-queue.constants'
 import { ConnectionResolver } from './services/connection-resolver.service'
 import { QueueService } from './services/queue.service'
@@ -49,7 +49,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN, OPTIONS_TYPE, ASYN
     .setFactoryMethodName('createQueueOptions')
     .setExtras({ isGlobal: true }, (definition, extras) => ({
       ...definition,
-      global: extras.isGlobal,
+      global: extras.isGlobal
     }))
     .build()
 
@@ -72,7 +72,7 @@ const REGISTRATION_FIELDS = [
   'provideInjectionTokensFrom',
   'useClass',
   'useExisting',
-  'useFactory',
+  'useFactory'
 ] as const
 
 /**
@@ -82,7 +82,7 @@ const REGISTRATION_FIELDS = [
  */
 function readRegistrationOptions(options: typeof ASYNC_OPTIONS_TYPE): typeof ASYNC_OPTIONS_TYPE {
   const read = guarded('the registration options', () =>
-    splitField(options, 'isGlobal', REGISTRATION_FIELDS),
+    splitField(options, 'isGlobal', REGISTRATION_FIELDS)
   )
   const isGlobal = read.value as boolean | undefined
   checkFlag('isGlobal', isGlobal)
@@ -105,7 +105,7 @@ function asyncOptionsProvider(): Provider {
       validateOptions(snapshot)
       return snapshot
     },
-    inject: [MODULE_OPTIONS_TOKEN],
+    inject: [MODULE_OPTIONS_TOKEN]
   }
 }
 
@@ -153,9 +153,9 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
               resolved.prefix,
               resolved.telemetry,
               resolved.enqueueTimeoutMs,
-              observers,
+              observers
             ),
-          inject: [ConnectionResolver, QueueObserverRegistry],
+          inject: [ConnectionResolver, QueueObserverRegistry]
         },
         {
           provide: MetricsService,
@@ -164,16 +164,16 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
               qs,
               resolved.metrics.enabled,
               resolved.metrics.cacheTtlMs,
-              resolved.metrics.collectTimeoutMs,
+              resolved.metrics.collectTimeoutMs
             ),
-          inject: [QueueService],
+          inject: [QueueService]
         },
         ...BymaxQueueModule.buildCoreProviders({
           provide: BYMAX_QUEUE_OPTIONS,
-          useExisting: MODULE_OPTIONS_TOKEN,
-        }),
+          useExisting: MODULE_OPTIONS_TOKEN
+        })
       ],
-      exports: BymaxQueueModule.buildExports(),
+      exports: BymaxQueueModule.buildExports()
     }
   }
 
@@ -200,14 +200,14 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
           provide: BYMAX_QUEUE_RESOLVED_OPTIONS,
           useFactory: (snapshot: BymaxQueueModuleOptions): Readonly<ResolvedQueueOptions> =>
             applyDefaults(snapshot),
-          inject: [BYMAX_QUEUE_OPTIONS],
+          inject: [BYMAX_QUEUE_OPTIONS]
         },
         {
           provide: FlowService,
           useFactory: (
             conn: ConnectionResolver,
             resolved: ResolvedQueueOptions,
-            observers: QueueObserverRegistry,
+            observers: QueueObserverRegistry
           ): FlowService =>
             new FlowService(
               conn,
@@ -215,9 +215,9 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
               resolved.prefix,
               resolved.telemetry,
               resolved.enqueueTimeoutMs,
-              observers,
+              observers
             ),
-          inject: [ConnectionResolver, BYMAX_QUEUE_RESOLVED_OPTIONS, QueueObserverRegistry],
+          inject: [ConnectionResolver, BYMAX_QUEUE_RESOLVED_OPTIONS, QueueObserverRegistry]
         },
         {
           provide: MetricsService,
@@ -226,13 +226,13 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
               qs,
               resolved.metrics.enabled,
               resolved.metrics.cacheTtlMs,
-              resolved.metrics.collectTimeoutMs,
+              resolved.metrics.collectTimeoutMs
             ),
-          inject: [QueueService, BYMAX_QUEUE_RESOLVED_OPTIONS],
+          inject: [QueueService, BYMAX_QUEUE_RESOLVED_OPTIONS]
         },
-        ...BymaxQueueModule.buildCoreProviders(asyncOptionsProvider()),
+        ...BymaxQueueModule.buildCoreProviders(asyncOptionsProvider())
       ],
-      exports: BymaxQueueModule.buildExports(),
+      exports: BymaxQueueModule.buildExports()
     }
   }
 
@@ -255,24 +255,24 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
           await resolver.init()
           return resolver
         },
-        inject: [BYMAX_QUEUE_OPTIONS],
+        inject: [BYMAX_QUEUE_OPTIONS]
       },
       {
         provide: BYMAX_QUEUE_REDIS_CLIENT,
         useFactory: (resolver: ConnectionResolver): Redis => resolver.getClient(),
-        inject: [ConnectionResolver],
+        inject: [ConnectionResolver]
       },
       {
         provide: BYMAX_QUEUE_CONNECTION_MODE,
         useFactory: (resolver: ConnectionResolver): QueueConnectionMode => resolver.getMode(),
-        inject: [ConnectionResolver],
+        inject: [ConnectionResolver]
       },
       QueueObserverRegistry,
       QueueService,
       WorkerRegistry,
       QueueEventsRegistry,
       ProcessorDiscoveryService,
-      QueueLifecycle,
+      QueueLifecycle
     ]
   }
 
@@ -293,7 +293,7 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
       BYMAX_QUEUE_OPTIONS,
       BYMAX_QUEUE_RESOLVED_OPTIONS,
       BYMAX_QUEUE_REDIS_CLIENT,
-      BYMAX_QUEUE_CONNECTION_MODE,
+      BYMAX_QUEUE_CONNECTION_MODE
     ]
   }
 }

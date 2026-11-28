@@ -36,7 +36,7 @@ interface ErrorEmitter {
 export function attachClientErrorListener(
   client: ErrorEmitter,
   logger: Logger,
-  role: string,
+  role: string
 ): void {
   // `emit('error', value)` accepts any value, so the listener must not assume an `Error`: a throw
   // inside it escapes `emit` to the client's caller.
@@ -48,8 +48,8 @@ export function attachClientErrorListener(
         QUEUE_LOG_EVENTS.CLIENT_ERROR,
         `Redis connection (${role}) emitted an error`,
         err,
-        { role },
-      ),
+        { role }
+      )
     )
   })
 }

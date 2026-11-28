@@ -30,7 +30,7 @@ const registered = Symbol.for
 const apply = Reflect.apply
 const capturedIsEnumerable: unknown = Object.getOwnPropertyDescriptor(
   Object.prototype,
-  'propertyIsEnumerable',
+  'propertyIsEnumerable'
 )?.value
 /** The engine's method, or one that reports every key enumerable when it was removed or replaced before load. */
 const isEnumerable: (this: object, key: PropertyKey) => boolean =
@@ -41,11 +41,11 @@ const isProxy = types.isProxy
 const objectPrototype = Object.prototype
 const min = Math.min
 const nativeToString = Object.getOwnPropertyDescriptor(Function.prototype, 'toString')?.value as (
-  this: unknown,
+  this: unknown
 ) => string
 const regExpTest = Object.getOwnPropertyDescriptor(RegExp.prototype, 'test')?.value as (
   this: RegExp,
-  text: string,
+  text: string
 ) => boolean
 const NATIVE_CODE = /\{\s*\[native code\]\s*\}\s*$/
 
@@ -62,7 +62,7 @@ const STANDARD_NAMES: readonly string[] = [
   'propertyIsEnumerable',
   'toLocaleString',
   'toString',
-  'valueOf',
+  'valueOf'
 ]
 
 /**
@@ -226,7 +226,7 @@ const BASELINE_GLOBALS = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt',
+  'BigInt'
 ] as const
 
 /** One entry of the baseline: an object, one of its keys, and what the key held when this module loaded. */
@@ -268,7 +268,7 @@ const REFLECT_KEYS: readonly PropertyKey[] = [
   'preventExtensions',
   'set',
   'setPrototypeOf',
-  Symbol.toStringTag,
+  Symbol.toStringTag
 ]
 
 /** The keys of `owner` the baseline covers: every own key, except on `Reflect`, where only the language's. */
@@ -322,7 +322,7 @@ const BASELINE: readonly BaselineEntry[] = (() => {
     [][Symbol.iterator](),
     new Set()[Symbol.iterator](),
     new Map()[Symbol.iterator](),
-    ''[Symbol.iterator](),
+    ''[Symbol.iterator]()
   ]
   position = 0
   while (position < samples.length) {
@@ -384,7 +384,7 @@ function sameFields(was: DescriptorFields, now: DescriptorFields | undefined): b
 const NATIVE_PROMISE_PROTOTYPE: object = getPrototypeOf(
   (async (): Promise<void> => {
     // Nothing to await: only the intrinsic promise this returns is wanted.
-  })(),
+  })()
 ) as object
 
 /** The source of `Promise` in a fresh realm, which no host code has had a chance to replace. */
@@ -447,12 +447,12 @@ const REFUSALS: readonly QueueException[] = ((): readonly QueueException[] => {
   for (let count = 1; count <= MOST_COUNTED; count += 1) {
     const details = Object.freeze({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count,
+      count
     })
     const refusal = new QueueException(
       QUEUE_ERROR_CODES.INVALID_OPTIONS,
       HttpStatus.INTERNAL_SERVER_ERROR,
-      details,
+      details
     )
     Object.freeze(refusal)
     built.push(refusal)

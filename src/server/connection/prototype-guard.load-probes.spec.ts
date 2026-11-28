@@ -18,7 +18,7 @@ function distinctIterator(): { iterator: object; proto: { next: () => { done: bo
   const proto = {
     next(): { done: boolean } {
       return { done: true }
-    },
+    }
   }
   return { iterator: Object.create(proto) as object, proto }
 }
@@ -74,7 +74,7 @@ describe('the probes the guard takes at load', () => {
    */
   it.each([
     ['an array', Array.prototype, (subject: unknown) => (subject as unknown[]).length === 0],
-    ['a string', String.prototype, (subject: unknown) => String(subject).length === 0],
+    ['a string', String.prototype, (subject: unknown) => String(subject).length === 0]
   ] as const)('takes the iterator prototype of %s from an empty one', (_name, owner, isEmpty) => {
     const forEmpty = distinctIterator()
     const real = Reflect.get(owner, Symbol.iterator) as (this: unknown) => unknown

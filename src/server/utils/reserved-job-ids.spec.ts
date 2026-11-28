@@ -44,7 +44,7 @@ describe('isReservedJobId', () => {
     'lets %j through',
     (id) => {
       expect(isReservedJobId(id)).toBe(false)
-    },
+    }
   )
 })
 
@@ -63,8 +63,8 @@ describe('assertJobIdAllowed', () => {
       error: {
         code: QUEUE_ERROR_CODES.INVALID_JOB_ID,
         message: expect.any(String) as unknown,
-        details: { field: 'jobId' },
-      },
+        details: { field: 'jobId' }
+      }
     })
     expect(JSON.stringify(exception.getResponse())).not.toContain(`"${id}"`)
   })

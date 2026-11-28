@@ -34,9 +34,9 @@ describe('attachDefaultErrorListener', () => {
       {
         toString(): string {
           throw new Error('toString failed')
-        },
-      },
-    ],
+        }
+      }
+    ]
   ])('carries %s as the error, without throwing out of emit', (_label, value) => {
     // A listener that throws makes `emit('error')` throw to the emitter's caller.
     const emitter = new EventEmitter()
@@ -51,7 +51,7 @@ describe('attachDefaultErrorListener', () => {
       event: 'QUEUE_EMITTER_ERROR',
       message: 'Worker for queue "email" emitted an error',
       kind: 'Worker',
-      queue: 'email',
+      queue: 'email'
     })
     expect(logged?.err).toBe(value)
   })

@@ -19,8 +19,8 @@ afterEach(async () => {
           server.close(() => {
             resolve()
           })
-        }),
-    ),
+        })
+    )
   )
 })
 
@@ -47,10 +47,10 @@ async function resolverOnSilent(): Promise<ConnectionResolver> {
         enableReadyCheck: false,
         protocol: 2,
         disableClientInfo: true,
-        retryStrategy: () => null,
-      },
+        retryStrategy: () => null
+      }
     },
-    commandTimeoutMs: 60_000,
+    commandTimeoutMs: 60_000
   })
   await resolver.init()
   return resolver

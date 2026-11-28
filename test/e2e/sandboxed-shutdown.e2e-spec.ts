@@ -41,7 +41,7 @@ async function runHost(env: Record<string, string>): Promise<{
 }> {
   const child = spawn(process.execPath, [resolve(__dirname, 'fixtures/sandboxed-host.child.mjs')], {
     env: { ...process.env, REDIS_URL: redis.url, ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe']
   })
   let stdout = ''
   let stderr = ''
@@ -88,7 +88,7 @@ describe('E2E — a sandboxed job that outlasts the drain budget', () => {
     const host = await runHost({
       QUEUE_NAME: 'late-thread',
       JOB_MS: '60000',
-      USE_THREADS: 'true',
+      USE_THREADS: 'true'
     })
 
     expect(host.closed).toBe(true)
@@ -99,7 +99,7 @@ describe('E2E — a sandboxed job that outlasts the drain budget', () => {
     const successor = new Worker('late-thread', () => Promise.resolve('retried'), {
       connection,
       lockDuration: 2000,
-      stalledInterval: 500,
+      stalledInterval: 500
     })
     try {
       const waitUntil = Date.now() + 20_000
@@ -115,7 +115,7 @@ describe('E2E — a sandboxed job that outlasts the drain budget', () => {
     const host = await runHost({
       QUEUE_NAME: 'in-time',
       JOB_MS: '1500',
-      DRAIN_TIMEOUT_MS: '15000',
+      DRAIN_TIMEOUT_MS: '15000'
     })
 
     expect(host.killedByHarness).toBe(false)

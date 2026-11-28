@@ -18,7 +18,7 @@ const GUARDED_SITES: Readonly<Record<string, string>> = {
   'server/observability/queue-observer.ts': 'catch',
   'server/services/queue.service.ts': 'guarded(',
   'server/utils/read-bulk-jobs.ts': 'guarded(',
-  'server/utils/snapshot-worker-options.ts': 'guarded(',
+  'server/utils/snapshot-worker-options.ts': 'guarded('
 }
 
 /** The files that define the reads themselves. */
@@ -46,7 +46,7 @@ describe('the reads of a host object', () => {
     .map((file) => ({ name: relative(SRC, file), code: codeOf(file) }))
     .filter(
       ({ name, code }) =>
-        !DEFINITIONS.has(name) && /\b(readByName|readKeysOf|splitField)\(/.test(code),
+        !DEFINITIONS.has(name) && /\b(readByName|readKeysOf|splitField)\(/.test(code)
     )
 
   it('are made only in files that name their guard', () => {

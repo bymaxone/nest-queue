@@ -26,7 +26,7 @@ function clientError(role: string, err: unknown): object {
     event: 'QUEUE_CLIENT_ERROR',
     message: `Redis connection (${role}) emitted an error`,
     role,
-    err,
+    err
   }
 }
 
@@ -44,7 +44,7 @@ describe('attachClientErrorListener', () => {
 
     expect(lines()).toStrictEqual([
       clientError('worker: email', first),
-      clientError('worker: email', second),
+      clientError('worker: email', second)
     ])
     expect(client.listenerCount('error')).toBe(1)
   })
@@ -55,7 +55,7 @@ describe('attachClientErrorListener', () => {
     const { logger, lines } = makeLogger()
     attachClientErrorListener(client, logger, 'owned')
     const refused = Object.assign(new AggregateError([new Error('connect ECONNREFUSED ::1:1')]), {
-      code: 'ECONNREFUSED',
+      code: 'ECONNREFUSED'
     })
 
     client.emit('error', refused)
@@ -86,9 +86,9 @@ describe('attachClientErrorListener', () => {
         message: '',
         get name(): string {
           throw new Error('name failed')
-        },
-      },
-    ],
+        }
+      }
+    ]
   ])('carries %s as the error, without throwing out of emit', (_label, value) => {
     // A throw inside the listener escapes `emit` to the client's caller.
     const client = new EventEmitter()

@@ -28,7 +28,7 @@ function countProblem(
   name: string,
   value: number,
   min: number,
-  max: number,
+  max: number
 ): OptionProblem | undefined {
   if (!Number.isInteger(value)) return { reason: `${name} must be a whole number`, actual: value }
   if (value < min) return { reason: `${name} must be >= ${String(min)}`, actual: value }
@@ -51,7 +51,7 @@ function timerProblem(name: string, value: number | undefined): OptionProblem | 
   }
   return {
     reason: `${name} must be a whole number from ${String(WORKER_TIMER_MIN_MS)} to ${String(MAX_TIMER_DELAY_MS)}`,
-    actual: value,
+    actual: value
   }
 }
 

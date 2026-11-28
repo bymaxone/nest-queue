@@ -19,7 +19,7 @@ async function resolverWith(ping: () => Promise<unknown>): Promise<ConnectionRes
     status: 'ready',
     options: { maxRetriesPerRequest: null },
     on: jest.fn(),
-    disconnect: jest.fn(),
+    disconnect: jest.fn()
   }
   const client = {
     status: 'ready',
@@ -27,7 +27,7 @@ async function resolverWith(ping: () => Promise<unknown>): Promise<ConnectionRes
     duplicate: () => probe,
     on: jest.fn(),
     off: jest.fn(),
-    ping,
+    ping
   } as unknown as Redis
   const resolver = new ConnectionResolver({ connection: { client } })
   await resolver.init()
@@ -46,7 +46,7 @@ describe('ConnectionResolver.ping', () => {
 
     await expect(resolver.ping(2000)).resolves.toEqual({
       status: 'up',
-      details: { mode: 'mode-a-byo' },
+      details: { mode: 'mode-a-byo' }
     })
   })
 
@@ -61,7 +61,7 @@ describe('ConnectionResolver.ping', () => {
 
   it('is down when the ping fails, and says nothing of the error', async () => {
     const resolver = await resolverWith(() =>
-      Promise.reject(new Error('connect ECONNREFUSED redis://user:SENTINEL@host:6379')),
+      Promise.reject(new Error('connect ECONNREFUSED redis://user:SENTINEL@host:6379'))
     )
 
     const result = await resolver.ping(2000)
@@ -83,7 +83,7 @@ describe('ConnectionResolver.ping', () => {
           setTimeout(() => {
             resolve('PONG')
           }, 1999)
-        }),
+        })
     )
     const inside = late.ping(2000)
     await jest.advanceTimersByTimeAsync(1999)
@@ -147,7 +147,7 @@ describe('ConnectionResolver.ping', () => {
     expect(result.status).toBe('down')
     expect(ping).not.toHaveBeenCalled()
     expect(loggedEvents(error)).toMatchObject([
-      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'health' },
+      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'health' }
     ])
   })
 
@@ -177,7 +177,7 @@ describe('ConnectionResolver.ping', () => {
 
     expect(result.status).toBe('down')
     expect(loggedEvents(error)).toMatchObject([
-      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'health' },
+      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'health' }
     ])
   })
 })

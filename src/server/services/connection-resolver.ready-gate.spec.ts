@@ -11,7 +11,7 @@ import { ConnectionResolver } from './connection-resolver.service'
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn(),
+  Redis: jest.fn()
 }))
 
 /** A scripted client: a status and the events ioredis emits. */
@@ -29,7 +29,7 @@ class FakeRedis extends EventEmitter {
 
 /** A resolver over a bring-your-own client in the given status, initialised past the probe. */
 async function resolverFor(
-  status: string,
+  status: string
 ): Promise<{ resolver: ConnectionResolver; client: FakeRedis }> {
   const probe = new FakeRedis('ready')
   probe.options.maxRetriesPerRequest = null
@@ -70,7 +70,7 @@ describe('ConnectionResolver.awaitReady', () => {
       await wait
 
       expect(settled).toBe(true)
-    },
+    }
   )
 
   // A health check that polls through a long outage must not add a listener set per poll.

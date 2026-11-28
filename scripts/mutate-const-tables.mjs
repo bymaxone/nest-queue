@@ -81,7 +81,7 @@ function parseArguments(argv) {
     root: resolve(option(options, '--root', process.cwd())),
     src: option(options, '--src', 'src'),
     only: option(options, '--only', ''),
-    command,
+    command
   }
 }
 
@@ -94,7 +94,7 @@ function loadTypeScript(root) {
 function candidateFiles(root, src, only) {
   const listing = execFileSync('git', ['ls-files', '-z', '--', src], {
     cwd: root,
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
   return listing
     .split('\0')
@@ -216,7 +216,7 @@ function runCommand(root, command, file) {
     running = spawn(program, args, {
       cwd: root,
       env: { ...process.env, MUTATED_FILE: file },
-      stdio: 'ignore',
+      stdio: 'ignore'
     })
     running.once('error', () => done({ status: null, signal: null }))
     running.once('close', (status, signal) => {
@@ -269,7 +269,7 @@ async function survivorsOf(ts, root, files, command) {
         if (outcome.signal !== null)
           throw new Error(`The test command was stopped by ${outcome.signal}.`)
         process.stderr.write(
-          `${passed(outcome) ? 'SURVIVED' : 'killed  '} ${mutant.kind} ${mutant.label}\n`,
+          `${passed(outcome) ? 'SURVIVED' : 'killed  '} ${mutant.kind} ${mutant.label}\n`
         )
         if (passed(outcome)) survivors.push(mutant)
       }
@@ -285,7 +285,7 @@ async function main() {
   const { root, src, only, command } = parseArguments(process.argv.slice(2))
   if (command.length === 0) {
     process.stderr.write(
-      'Usage: node scripts/mutate-const-tables.mjs [options] -- <command> [args...]\n',
+      'Usage: node scripts/mutate-const-tables.mjs [options] -- <command> [args...]\n'
     )
     process.exit(EXIT_USAGE)
   }

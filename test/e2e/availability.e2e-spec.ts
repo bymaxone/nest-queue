@@ -16,7 +16,7 @@ import {
   BymaxQueueModule,
   ConnectionResolver,
   QueueException,
-  QueueService,
+  QueueService
 } from '@bymax-one/nest-queue'
 
 /** The same pinned image the other end-to-end suites use. */
@@ -41,13 +41,13 @@ function settlesBeforeNextMacrotask(call: Promise<unknown>): Promise<boolean> {
   return Promise.race([
     call.then(
       () => true,
-      () => true,
+      () => true
     ),
     new Promise<boolean>((done) => {
       setImmediate(() => {
         done(false)
       })
-    }),
+    })
   ])
 }
 
@@ -69,9 +69,9 @@ async function outcome(call: Promise<unknown>): Promise<{ code?: string; details
     BymaxQueueModule.forRoot({
       connection: { url: URL },
       enqueueTimeoutMs: ENQUEUE_TIMEOUT_MS,
-      shutdown: { drainTimeoutMs: 1000 },
-    }),
-  ],
+      shutdown: { drainTimeoutMs: 1000 }
+    })
+  ]
 })
 class Host {}
 
@@ -107,7 +107,7 @@ function coldQueueCalls(): [string, () => Promise<unknown>][] {
     ['resumeQueue', () => queues.resumeQueue(`${cold}-7`)],
     ['cleanQueue', () => queues.cleanQueue(`${cold}-8`, 1000, 10)],
     ['enqueue', () => queues.enqueue(`${cold}-9`, 'job', {})],
-    ['enqueueBulk', () => queues.enqueueBulk(`${cold}-10`, [{ name: 'job', data: {} }])],
+    ['enqueueBulk', () => queues.enqueueBulk(`${cold}-10`, [{ name: 'job', data: {} }])]
   ]
 }
 
@@ -124,7 +124,7 @@ describe('E2E — a Redis that goes away and comes back', () => {
     expect(await settlesBeforeNextMacrotask(warmCall)).toBe(true)
     expect(await warmCall).toStrictEqual({
       code: 'queue.connection_timeout',
-      details: { operation: 'getMetrics', reason: 'offline' },
+      details: { operation: 'getMetrics', reason: 'offline' }
     })
 
     // A queue name never used: bounded by the per-call deadline, for every call that can wait.
@@ -134,13 +134,13 @@ describe('E2E — a Redis that goes away and comes back', () => {
     coldCalls.forEach(([operation], index) => {
       expect(results[index]).toStrictEqual({
         code: 'queue.connection_timeout',
-        details: { operation, timeoutMs: ENQUEUE_TIMEOUT_MS },
+        details: { operation, timeoutMs: ENQUEUE_TIMEOUT_MS }
       })
     })
 
     // Fifty more cold calls on fifty more names, polled the way a health check would.
     const polls = await Promise.all(
-      Array.from({ length: 50 }, (_, index) => outcome(queues.getMetrics(`poll-${String(index)}`))),
+      Array.from({ length: 50 }, (_, index) => outcome(queues.getMetrics(`poll-${String(index)}`)))
     )
     expect(polls.every((result) => result.code === 'queue.connection_timeout')).toBe(true)
     expect(client.listenerCount('ready')).toBeLessThanOrEqual(baseline + 1)
@@ -150,7 +150,7 @@ describe('E2E — a Redis that goes away and comes back', () => {
     expect(client.status).toBe('ready')
     expect(client.listenerCount('ready')).toBe(baseline)
     await expect(queues.getMetrics('after-recovery')).resolves.toMatchObject({
-      queue: 'after-recovery',
+      queue: 'after-recovery'
     })
   }, 120_000)
 })
@@ -172,9 +172,9 @@ describe('E2E — the process after app.close() with a handler that outlasts the
       env: {
         ...process.env,
         REDIS_URL: URL,
-        HANDLER_SETTLES_MS: String(handlerSettlesMs),
+        HANDLER_SETTLES_MS: String(handlerSettlesMs)
       },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe']
     })
     let stdout = ''
     let stderr = ''

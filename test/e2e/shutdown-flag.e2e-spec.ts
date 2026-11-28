@@ -45,9 +45,9 @@ async function seedWaitingJobs(): Promise<void> {
   const seeding = await NestFactory.createApplicationContext(
     {
       module: RootModule,
-      imports: [BymaxQueueModule.forRoot({ connection: { url: redis.url } })],
+      imports: [BymaxQueueModule.forRoot({ connection: { url: redis.url } })]
     },
-    { logger: false },
+    { logger: false }
   )
   const queues = seeding.get(QueueService)
   for (let i = 0; i < WAITING_JOBS; i += 1)
@@ -68,11 +68,11 @@ async function runShutdownWith(value: unknown, key = 'drainOnShutdown'): Promise
         imports: [
           BymaxQueueModule.forRoot({
             connection: { url: redis.url },
-            shutdown: { [key]: value },
-          }),
-        ],
+            shutdown: { [key]: value }
+          })
+        ]
       },
-      { logger: false },
+      { logger: false }
     )
     await app.get(QueueService).getMetrics(QUEUE)
     await app.close()
@@ -101,7 +101,7 @@ describe('E2E — drainOnShutdown through the shutdown path', () => {
     ['an object', {}, 'an object'],
     ['an array', [], 'an array'],
     ['a boxed false', new Boolean(false), 'an object'],
-    ['null', null, 'null'],
+    ['null', null, 'null']
   ])(
     'refuses %s at setup, naming the option and the type, and the waiting jobs survive',
     async (_label, value, type) => {
@@ -113,7 +113,7 @@ describe('E2E — drainOnShutdown through the shutdown path', () => {
       expect(thrown).toBeInstanceOf(QueueException)
       expect(reasonOf(thrown)).toBe(`shutdown.drainOnShutdown must be a boolean, received ${type}`)
     },
-    30_000,
+    30_000
   )
 
   it('keeps the waiting jobs when the flag is false', async () => {

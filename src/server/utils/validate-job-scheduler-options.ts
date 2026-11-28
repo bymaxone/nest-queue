@@ -19,7 +19,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
  */
 function invalid(reason: string): never {
   throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, HttpStatus.BAD_REQUEST, {
-    reason,
+    reason
   })
 }
 

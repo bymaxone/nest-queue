@@ -24,7 +24,7 @@ function jobWith(metadata: string | undefined, attemptsMade = 0, attempts = 1): 
     name: 'send',
     attemptsMade,
     opts: { attempts, ...(metadata === undefined ? {} : { telemetry: { metadata } }) },
-    moveToFailed,
+    moveToFailed
   } as unknown as Job
 }
 
@@ -42,7 +42,7 @@ function recording(): {
       seen.push({ info, carrier })
       return run()
     },
-    jobFinished: (event) => finished.push(event),
+    jobFinished: (event) => finished.push(event)
   })
   return { registry, finished, seen }
 }
@@ -53,12 +53,12 @@ describe('observeAttempt', () => {
     const metadata = JSON.stringify({ traceparent: 'tp' })
 
     const result = await observeAttempt(registry, 'email', jobWith(metadata), () =>
-      Promise.resolve('sent'),
+      Promise.resolve('sent')
     )
 
     expect(result).toBe('sent')
     expect(seen).toEqual([
-      { info: { queue: 'email', job: 'send' }, carrier: { traceparent: 'tp' } },
+      { info: { queue: 'email', job: 'send' }, carrier: { traceparent: 'tp' } }
     ])
     expect(finished).toHaveLength(1)
     expect(finished[0]).toMatchObject({ queue: 'email', outcome: 'completed' })
@@ -95,7 +95,7 @@ describe('observeAttempt', () => {
     const job = jobWith(undefined, 0, 3)
 
     await expect(observeAttempt(registry, 'email', job, () => Promise.reject(error))).rejects.toBe(
-      error,
+      error
     )
     await job.moveToFailed(error, 'token')
 
@@ -121,7 +121,7 @@ describe('observeAttempt', () => {
 
     try {
       await observeAttempt(registry, 'email', job, () => Promise.reject(error)).catch(
-        () => undefined,
+        () => undefined
       )
       expect(finished).toEqual([])
       await job.moveToFailed(error, 'token')
@@ -137,7 +137,7 @@ describe('observeAttempt', () => {
     const delayed = Object.assign(new Error('moved'), { name: 'DelayedError' })
 
     await expect(
-      observeAttempt(registry, 'email', jobWith(undefined), () => Promise.reject(delayed)),
+      observeAttempt(registry, 'email', jobWith(undefined), () => Promise.reject(delayed))
     ).rejects.toBe(delayed)
 
     expect(finished).toEqual([])
@@ -147,12 +147,12 @@ describe('observeAttempt', () => {
     ['DelayedError', new DelayedError()],
     ['WaitingChildrenError', new WaitingChildrenError()],
     ['RateLimitError', new RateLimitError()],
-    ['WaitingError', new WaitingError()],
+    ['WaitingError', new WaitingError()]
   ])('counts nothing when the processor hands the job back with %s', async (_name, error) => {
     const { registry, finished } = recording()
 
     await expect(
-      observeAttempt(registry, 'email', jobWith(undefined, 2, 3), () => Promise.reject(error)),
+      observeAttempt(registry, 'email', jobWith(undefined, 2, 3), () => Promise.reject(error))
     ).rejects.toBe(error)
 
     expect(finished).toEqual([])
@@ -163,10 +163,10 @@ describe('observeAttempt', () => {
     const bare = { name: 'send', attemptsMade: 0, moveToFailed } as unknown as Job
 
     await expect(
-      observeAttempt(registry, 'email', bare, () => Promise.resolve('ok')),
+      observeAttempt(registry, 'email', bare, () => Promise.resolve('ok'))
     ).resolves.toBe('ok')
     await expect(
-      observeAttempt(registry, 'email', bare, () => Promise.reject(new Error('boom'))),
+      observeAttempt(registry, 'email', bare, () => Promise.reject(new Error('boom')))
     ).rejects.toThrow('boom')
     await bare.moveToFailed(new Error('boom'), 'token')
 

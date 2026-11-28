@@ -14,7 +14,7 @@ import { isTimerDelayMs, MAX_TIMER_DELAY_MS } from '../utils/timer-delay'
 /** Throw a well-formed INVALID_OPTIONS exception carrying the failing reason. */
 function invalid(reason: string): never {
   throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.INTERNAL_SERVER_ERROR, {
-    reason,
+    reason
   })
 }
 

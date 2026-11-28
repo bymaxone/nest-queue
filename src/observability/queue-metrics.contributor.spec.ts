@@ -18,7 +18,7 @@ function snapshot(queue: string, counts: Partial<QueueMetrics['counts']> = {}): 
   return {
     queue,
     counts: { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0, ...counts },
-    collectedAt: '2026-01-01T00:00:00.000Z',
+    collectedAt: '2026-01-01T00:00:00.000Z'
   }
 }
 
@@ -30,7 +30,7 @@ function setup(getAll: () => Promise<readonly QueueMetrics[]>): {
   const observers = new QueueObserverRegistry()
   const registry = new Registry()
   new QueueMetricsContributor(observers, {
-    getAllWithinBound: getAll,
+    getAllWithinBound: getAll
   } as unknown as MetricsService).registerMetrics(registry)
   return { observers, registry }
 }
@@ -43,7 +43,7 @@ async function samples(registry: Registry, name: string): Promise<string[]> {
 describe('QueueMetricsContributor', () => {
   it('is marked so @bymax-one/nest-core finds it', () => {
     expect(Reflect.getMetadata(BYMAX_METRICS_CONTRIBUTOR_METADATA, QueueMetricsContributor)).toBe(
-      true,
+      true
     )
   })
 
@@ -58,7 +58,7 @@ describe('QueueMetricsContributor', () => {
     expect(await samples(registry, 'bymax_queue_jobs_total')).toEqual([
       'bymax_queue_jobs_total{queue="email",outcome="completed"} 2',
       'bymax_queue_jobs_total{queue="email",outcome="retried"} 1',
-      'bymax_queue_jobs_total{queue="billing",outcome="failed"} 1',
+      'bymax_queue_jobs_total{queue="billing",outcome="failed"} 1'
     ])
   })
 
@@ -78,15 +78,15 @@ describe('QueueMetricsContributor', () => {
   it('reports the depth of each queue by state from the cached snapshot, and only those states', async () => {
     const { registry } = setup(() =>
       Promise.resolve([
-        snapshot('email', { waiting: 4, active: 1, delayed: 2, failed: 3, completed: 99 }),
-      ]),
+        snapshot('email', { waiting: 4, active: 1, delayed: 2, failed: 3, completed: 99 })
+      ])
     )
 
     expect(await samples(registry, 'bymax_queue_depth{')).toEqual([
       'bymax_queue_depth{queue="email",state="waiting"} 4',
       'bymax_queue_depth{queue="email",state="active"} 1',
       'bymax_queue_depth{queue="email",state="delayed"} 2',
-      'bymax_queue_depth{queue="email",state="failed"} 3',
+      'bymax_queue_depth{queue="email",state="failed"} 3'
     ])
   })
 
@@ -135,7 +135,7 @@ describe('QueueMetricsContributor', () => {
 
   it('has labels only from closed sets, and never an id, a name or an error', async () => {
     const { observers, registry } = setup(() =>
-      Promise.resolve([snapshot('email', { waiting: 1 })]),
+      Promise.resolve([snapshot('email', { waiting: 1 })])
     )
     for (const outcome of ['completed', 'failed', 'retried'] as const) {
       observers.jobFinished({ queue: 'email', outcome, durationSeconds: 0.1 })
@@ -144,8 +144,8 @@ describe('QueueMetricsContributor', () => {
     const text = await registry.metrics()
     const labelNames = new Set(
       [...text.matchAll(/\{([^}]*)\}/g)].flatMap(([, labels = '']) =>
-        labels.split(',').map((pair) => pair.split('=')[0] ?? ''),
-      ),
+        labels.split(',').map((pair) => pair.split('=')[0] ?? '')
+      )
     )
     expect([...labelNames].sort()).toEqual(['le', 'outcome', 'queue', 'state'])
     const outcomes = [...text.matchAll(/outcome="([^"]*)"/g)].map(([, value]) => value)

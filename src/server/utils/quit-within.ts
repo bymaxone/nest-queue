@@ -25,7 +25,7 @@ import { reportRefusal } from './log-event'
 export async function quitWithin(
   client: Redis,
   timeoutMs: number,
-  logger: Pick<Logger, 'log' | 'warn' | 'error'>,
+  logger: Pick<Logger, 'log' | 'warn' | 'error'>
 ): Promise<void> {
   let answered = false
   try {

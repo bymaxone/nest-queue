@@ -32,8 +32,8 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
         {
           [trap]: () => {
             throw boom
-          },
-        },
+          }
+        }
       )
 
       let thrown: unknown
@@ -47,7 +47,7 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
       const body = (thrown as QueueException).getResponse() as { error: { code: string } }
       expect(body.error.code).toBe(QUEUE_ERROR_CODES.INVALID_OPTIONS)
       expect((thrown as QueueException).cause).toBe(boom)
-    },
+    }
   )
 
   it('names the registration options in the refusal', () => {
@@ -56,12 +56,12 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
       {
         ownKeys: () => {
           throw new Error('host')
-        },
-      },
+        }
+      }
     )
 
     expect(reasonOf(() => BymaxQueueModule.forRootAsync(options as never))).toBe(
-      'the registration options could not be read',
+      'the registration options could not be read'
     )
   })
 
@@ -69,7 +69,7 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
     const options = { useFactory: () => baseOptions, isGlobal: 'false' }
 
     expect(reasonOf(() => BymaxQueueModule.forRootAsync(options as never))).toBe(
-      'isGlobal must be a boolean, received a string',
+      'isGlobal must be a boolean, received a string'
     )
   })
 })

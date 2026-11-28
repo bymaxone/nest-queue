@@ -78,7 +78,7 @@ async function planted<T>(name: string, value: unknown, run: () => Promise<T>): 
     value,
     configurable: true,
     writable: true,
-    enumerable: true,
+    enumerable: true
   })
   try {
     return await run()
@@ -94,7 +94,7 @@ async function planted<T>(name: string, value: unknown, run: () => Promise<T>): 
 async function settle(connector: GuardedConnector): Promise<{ stream?: Socket; error?: unknown }> {
   const outcome = connector.connect().then(
     (stream): { stream?: Socket; error?: unknown } => ({ stream }),
-    (error: unknown): { stream?: Socket; error?: unknown } => ({ error }),
+    (error: unknown): { stream?: Socket; error?: unknown } => ({ error })
   )
   const turn = new Promise<'still pending'>((resolve) => setImmediate(resolve, 'still pending'))
   const first = await Promise.race([outcome, turn])
@@ -259,7 +259,7 @@ describe('the connector, run by hand', () => {
     await new Promise<void>((resolve) =>
       free.close(() => {
         resolve()
-      }),
+      })
     )
     const connector = new GuardedConnector({ host: '127.0.0.1', port })
 
@@ -284,7 +284,7 @@ describe('the connector with a key planted on Object.prototype after the client 
     expect(stream).toBeUndefined()
     expect(codeOf(error)).toBe('queue.invalid_options')
     expect((error as QueueException).getResponse()).toMatchObject({
-      error: { details: { count: 1 } },
+      error: { details: { count: 1 } }
     })
     expect(JSON.stringify(error)).not.toContain(path)
     expect(unix.seen()).toBe(0)
@@ -312,7 +312,7 @@ describe('a real client built with the connector', () => {
       port,
       Connector: GuardedConnector,
       retryStrategy: () => 50,
-      disconnectTimeout: 20,
+      disconnectTimeout: 20
     } as never)
     closers.push(() => {
       client.disconnect()
@@ -383,13 +383,13 @@ function makePair(): IPair {
         '-keyout',
         join(directory, 'key.pem'),
         '-out',
-        join(directory, 'certificate.pem'),
+        join(directory, 'certificate.pem')
       ],
-      { stdio: 'ignore' },
+      { stdio: 'ignore' }
     )
     return {
       certificate: readFileSync(join(directory, 'certificate.pem'), 'utf8'),
-      key: readFileSync(join(directory, 'key.pem'), 'utf8'),
+      key: readFileSync(join(directory, 'key.pem'), 'utf8')
     }
   } finally {
     rmSync(directory, { recursive: true, force: true })
@@ -420,7 +420,7 @@ async function tlsConnects(pair: IPair): Promise<void> {
   const connector = new GuardedConnector({
     host: '127.0.0.1',
     port,
-    tls: { ca: pair.certificate, servername: 'localhost' },
+    tls: { ca: pair.certificate, servername: 'localhost' }
   })
 
   const { stream, error } = await settle(connector)
@@ -438,7 +438,7 @@ async function tlsDistrusts(pair: IPair): Promise<void> {
   const connector = new GuardedConnector({
     host: '127.0.0.1',
     port,
-    tls: { servername: 'localhost' },
+    tls: { servername: 'localhost' }
   })
 
   const { stream } = await settle(connector)
@@ -455,7 +455,7 @@ async function tlsRefusesPlantedCa(pair: IPair): Promise<void> {
   const connector = new GuardedConnector({
     host: '127.0.0.1',
     port,
-    tls: { servername: 'localhost' },
+    tls: { servername: 'localhost' }
   })
 
   const { stream, error } = await planted('ca', pair.certificate, () => settle(connector))
@@ -474,7 +474,7 @@ async function tlsEndsOnPlantedCa(pair: IPair): Promise<void> {
     tls: { ca: pair.certificate, servername: 'localhost' },
     Connector: GuardedConnector,
     retryStrategy: () => 50,
-    disconnectTimeout: 20,
+    disconnectTimeout: 20
   } as never)
   closers.push(() => {
     client.disconnect()
@@ -483,7 +483,7 @@ async function tlsEndsOnPlantedCa(pair: IPair): Promise<void> {
   await new Promise<void>((resolve) =>
     client.once('ready', () => {
       resolve()
-    }),
+    })
   )
 
   const outcome = await planted('ca', pair.certificate, () => {
@@ -617,7 +617,7 @@ describe('GuardedConnector seals the table of listeners of its socket', () => {
     'resume',
     'secureConnect',
     'session',
-    'timeout',
+    'timeout'
   ]
 
   /** The server's own end of the connection is a Node stream too; keep the plant off its table. */
@@ -657,7 +657,7 @@ describe('GuardedConnector seals the table of listeners of its socket', () => {
     const closed = new Promise<void>((resolve) =>
       probe.once('close', () => {
         resolve()
-      }),
+      })
     )
     probe.destroy()
     await closed
@@ -670,7 +670,7 @@ describe('GuardedConnector seals the table of listeners of its socket', () => {
     const closed = new Promise<void>((resolve) =>
       stream.once('close', () => {
         resolve()
-      }),
+      })
     )
     const proto = await nodeObjectPrototype()
     // The plant is on the prototype of the whole process, which outlives this test: a test that

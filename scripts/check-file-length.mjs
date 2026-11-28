@@ -77,7 +77,7 @@ function parseBaseline(text, path) {
   for (const [file, length] of table) {
     if (!Number.isInteger(length) || length <= LIMIT) {
       throw new Error(
-        `${path}: ${file} must record an integer length above ${LIMIT}, got ${String(length)}`,
+        `${path}: ${file} must record an integer length above ${LIMIT}, got ${String(length)}`
       )
     }
   }
@@ -89,7 +89,7 @@ function baselineAt(root, ref, path) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
       cwd: root,
-      stdio: 'ignore',
+      stdio: 'ignore'
     })
   } catch {
     throw new Error(`${ref}: not a revision in this repository`)
@@ -110,7 +110,7 @@ function widening(baseline, base) {
     const inBase = base.get(file)
     if (inBase === undefined) {
       problems.push(
-        `${file} is on the baseline but the base revision does not have it. A new offender is split, not listed.`,
+        `${file} is on the baseline but the base revision does not have it. A new offender is split, not listed.`
       )
     } else if (length > inBase) {
       problems.push(`${file} is recorded at ${length} lines, above ${inBase} on the base revision.`)
@@ -126,22 +126,22 @@ function problemsOf(over, baseline) {
     const recorded = baseline.get(file)
     if (recorded === undefined) {
       problems.push(
-        `${file} has ${length} lines, over the limit of ${LIMIT}. Split it by responsibility.`,
+        `${file} has ${length} lines, over the limit of ${LIMIT}. Split it by responsibility.`
       )
     } else if (length > recorded) {
       problems.push(
-        `${file} grew from ${recorded} to ${length} lines. A baselined file may only shrink.`,
+        `${file} grew from ${recorded} to ${length} lines. A baselined file may only shrink.`
       )
     } else if (length < recorded) {
       problems.push(
-        `${file} shrank to ${length} lines. Lower its baseline entry from ${recorded} to ${length}.`,
+        `${file} shrank to ${length} lines. Lower its baseline entry from ${recorded} to ${length}.`
       )
     }
   }
   for (const file of baseline.keys()) {
     if (!over.has(file)) {
       problems.push(
-        `${file} is on the baseline but is no longer over ${LIMIT} lines or tracked. Remove its entry.`,
+        `${file} is on the baseline but is no longer over ${LIMIT} lines or tracked. Remove its entry.`
       )
     }
   }
@@ -150,7 +150,7 @@ function problemsOf(over, baseline) {
 
 const root = resolve(option('--root', process.cwd()))
 const baselinePath = resolve(
-  option('--baseline', join(root, 'scripts', 'file-length-baseline.json')),
+  option('--baseline', join(root, 'scripts', 'file-length-baseline.json'))
 )
 
 const baseline = parseBaseline(readFileSync(baselinePath, 'utf8'), baselinePath)
@@ -159,7 +159,7 @@ const base = baseRef === undefined ? null : baselineAt(root, baseRef, baselinePa
 
 const problems = [
   ...problemsOf(oversize(root), baseline),
-  ...(base === null ? [] : widening(baseline, base)),
+  ...(base === null ? [] : widening(baseline, base))
 ]
 
 if (problems.length > 0) {

@@ -40,7 +40,7 @@ const JOB_OPTION_TABLE = {
   continueParentOnFailure: true,
   ignoreDependencyOnFailure: true,
   removeDependencyOnFailure: true,
-  telemetry: true,
+  telemetry: true
 } as const satisfies Record<keyof JobsOptions, true>
 
 /** The job options, each read by name even when it is inherited or hidden. */
@@ -52,11 +52,11 @@ const FLOWS_KEYS = ['enabled'] as const satisfies readonly (keyof NonNullable<
 const METRICS_KEYS = [
   'enabled',
   'cacheTtlMs',
-  'collectTimeoutMs',
+  'collectTimeoutMs'
 ] as const satisfies readonly (keyof NonNullable<BymaxQueueModuleOptions['metrics']>)[]
 const SHUTDOWN_KEYS = [
   'drainTimeoutMs',
-  'drainOnShutdown',
+  'drainOnShutdown'
 ] as const satisfies readonly (keyof NonNullable<BymaxQueueModuleOptions['shutdown']>)[]
 /** The options that switch a behaviour on or off, which must be a boolean or absent, never `null`. */
 const TOP_LEVEL_FLAGS = ['isGlobal'] as const
@@ -75,7 +75,7 @@ const TOP_LEVEL_KEYS = [
   'isGlobal',
   'connectionReadyTimeoutMs',
   'commandTimeoutMs',
-  'enqueueTimeoutMs',
+  'enqueueTimeoutMs'
 ] as const satisfies readonly (keyof BymaxQueueModuleOptions)[]
 
 /**
@@ -96,7 +96,7 @@ function setValuesOf<T>(
   group: T,
   known: readonly string[],
   flags?: readonly string[],
-  path = 'the module options',
+  path = 'the module options'
 ): T {
   if (typeof group !== 'object') return group
   const source = group as unknown as Record<string, unknown>
@@ -149,7 +149,7 @@ const NESTED_JOB_OPTION_KEYS: readonly (readonly [string, readonly string[]])[] 
   ['backoff', ['type', 'delay', 'jitter']],
   ['removeOnComplete', ['age', 'count']],
   ['removeOnFail', ['age', 'count']],
-  ['parent', ['id', 'queue']],
+  ['parent', ['id', 'queue']]
 ]
 
 /** The objects a group of job options holds, each read once, in a copy that keeps the rest as it is. */
@@ -193,7 +193,7 @@ function snapshotConnection(connection: unknown): unknown {
 export function snapshotJobOptions<T extends JobsOptions | undefined>(options: T): T {
   const copy = readKeys<Record<string, unknown> | null | undefined>(
     options as never,
-    JOB_OPTION_KEYS,
+    JOB_OPTION_KEYS
   )
   if (typeof copy !== 'object' || copy === null) return copy as T
   for (const [name, known] of NESTED_JOB_OPTION_KEYS) {
@@ -219,7 +219,7 @@ export function snapshotOptions(opts: BymaxQueueModuleOptions): BymaxQueueModule
     ['defaultJobOptions', JOB_OPTION_KEYS, undefined],
     ['flows', FLOWS_KEYS, FLOWS_FLAGS],
     ['metrics', METRICS_KEYS, METRICS_FLAGS],
-    ['shutdown', SHUTDOWN_KEYS, SHUTDOWN_FLAGS],
+    ['shutdown', SHUTDOWN_KEYS, SHUTDOWN_FLAGS]
   ]
   for (const [name, known, flags] of groups) {
     if (name in copy) copy[name] = setValuesOf(copy[name], known, flags, name)

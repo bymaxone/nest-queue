@@ -46,13 +46,13 @@ describe('writeLog in a process of its own', () => {
     // The same call in this process, so a mutation run knows this spec exercises `writeLog`.
     writeLog({ log: () => undefined, warn: () => undefined, error: () => undefined }, 'warn', {
       event: 'QUEUE_CLIENT_ERROR',
-      message: 'text',
+      message: 'text'
     })
     const bundle = join(directory, 'log-event.cjs')
     const built = spawnSync(
       join(ROOT, 'node_modules', '.bin', 'tsup'),
       [ENTRY, '--no-config', '--format', 'cjs', '--out-dir', directory, '--silent'],
-      { cwd: ROOT, encoding: 'utf8' },
+      { cwd: ROOT, encoding: 'utf8' }
     )
     expect(built.status).toBe(0)
     const script = join(directory, 'run.cjs')
@@ -61,7 +61,7 @@ describe('writeLog in a process of its own', () => {
     const run = spawnSync(process.execPath, [script, bundle], {
       cwd: ROOT,
       encoding: 'utf8',
-      env: { ...process.env, NODE_PATH: join(ROOT, 'node_modules') },
+      env: { ...process.env, NODE_PATH: join(ROOT, 'node_modules') }
     })
 
     expect(run.status).toBe(0)

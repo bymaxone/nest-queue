@@ -25,7 +25,7 @@ const resolved = {
   shutdown: { drainTimeoutMs: 60_000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as ResolvedQueueOptions
 
 /** A lifecycle with nothing to drain, and the spy the connection's teardown is. */
@@ -36,11 +36,11 @@ function make(): { lifecycle: QueueLifecycle; teardown: jest.Mock } {
     { getAll: () => new Map(), getConnections: () => new Map() } as unknown as QueueEventsRegistry,
     {
       getCachedQueues: () => new Map(),
-      closeAll: jest.fn().mockResolvedValue(undefined),
+      closeAll: jest.fn().mockResolvedValue(undefined)
     } as unknown as QueueService,
     { close: jest.fn().mockResolvedValue(undefined) } as unknown as FlowService,
     { teardown } as unknown as ConnectionResolver,
-    resolved,
+    resolved
   )
   return { lifecycle, teardown }
 }

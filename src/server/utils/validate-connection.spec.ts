@@ -89,7 +89,7 @@ describe('duplicateConnection', () => {
     const result = duplicateConnection(source, new Logger('test'), 'test')
 
     expect(duplicateSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ maxRetriesPerRequest: null }),
+      expect.objectContaining({ maxRetriesPerRequest: null })
     )
     expect(result).toBe(duplicate)
   })

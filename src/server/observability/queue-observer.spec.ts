@@ -15,7 +15,7 @@ describe('QueueObserverRegistry — enqueue', () => {
     const registry = new QueueObserverRegistry()
 
     const result = await registry.traceEnqueue({ queue: 'q' }, (carrier) =>
-      Promise.resolve(Object.keys(carrier)),
+      Promise.resolve(Object.keys(carrier))
     )
 
     expect(result).toEqual([])
@@ -32,7 +32,7 @@ describe('QueueObserverRegistry — enqueue', () => {
         const result = await run()
         order.push(`${name} out`)
         return result
-      },
+      }
     })
     registry.register(observer('first'))
     registry.register(observer('second'))
@@ -52,7 +52,7 @@ describe('QueueObserverRegistry — enqueue', () => {
     registry.register({ jobFinished: () => undefined })
 
     await expect(
-      registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve('done')),
+      registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve('done'))
     ).resolves.toBe('done')
     expect(warn).not.toHaveBeenCalled()
     expect(registry.active).toBe(true)
@@ -63,7 +63,7 @@ describe('QueueObserverRegistry — enqueue', () => {
     registry.register({ traceEnqueue: (_info, _carrier, run) => run() })
 
     await expect(
-      registry.traceEnqueue({ queue: 'q' }, () => Promise.reject(new Error('refused'))),
+      registry.traceEnqueue({ queue: 'q' }, () => Promise.reject(new Error('refused')))
     ).rejects.toThrow('refused')
   })
 })
@@ -71,7 +71,7 @@ describe('QueueObserverRegistry — enqueue', () => {
 describe('QueueObserverRegistry — process', () => {
   it('runs the attempt as it is when nothing is registered', async () => {
     await expect(
-      new QueueObserverRegistry().traceProcess({ queue: 'q' }, {}, () => Promise.resolve(7)),
+      new QueueObserverRegistry().traceProcess({ queue: 'q' }, {}, () => Promise.resolve(7))
     ).resolves.toBe(7)
   })
 
@@ -81,7 +81,7 @@ describe('QueueObserverRegistry — process', () => {
     registry.register({ jobFinished: () => undefined })
 
     await expect(
-      registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done')),
+      registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done'))
     ).resolves.toBe('done')
     expect(warn).not.toHaveBeenCalled()
   })
@@ -95,14 +95,14 @@ describe('QueueObserverRegistry — process', () => {
         order.push(`outer ${info.queue}/${String(info.job)}`)
         seen.push(carrier)
         return run()
-      },
+      }
     })
     registry.register({ jobFinished: () => undefined })
     registry.register({
       traceProcess: (_info, _carrier, run) => {
         order.push('inner')
         return run()
-      },
+      }
     })
 
     const result = await registry.traceProcess(
@@ -111,7 +111,7 @@ describe('QueueObserverRegistry — process', () => {
       () => {
         order.push('run')
         return Promise.resolve('ok')
-      },
+      }
     )
 
     expect(result).toBe('ok')
@@ -130,7 +130,7 @@ describe('QueueObserverRegistry — jobFinished and removal', () => {
     registry.register({
       jobFinished: () => {
         throw new Error('observer bug')
-      },
+      }
     })
     registry.register({ traceEnqueue: (_info, _carrier, run) => run() })
     registry.register({ jobFinished: (finished) => heard.push(finished) })
@@ -150,7 +150,7 @@ describe('QueueObserverRegistry — jobFinished and removal', () => {
     registry.register({
       jobFinished: () => {
         throw new Error('SENTINEL-observer-value')
-      },
+      }
     })
 
     registry.jobFinished(event)
@@ -160,8 +160,8 @@ describe('QueueObserverRegistry — jobFinished and removal', () => {
         event: 'QUEUE_OBSERVER_FAILED',
         message:
           'A queue observer threw from jobFinished; it is ignored and the job is not affected',
-        hook: 'jobFinished',
-      },
+        hook: 'jobFinished'
+      }
     ])
     expect(JSON.stringify(warn.mock.calls)).not.toContain('SENTINEL')
   })
@@ -187,7 +187,7 @@ describe('QueueObserverRegistry — jobFinished and removal', () => {
       jobFinished: () => {
         heard.push('first')
         removeFirst()
-      },
+      }
     })
     registry.register({ jobFinished: () => heard.push('second') })
 
@@ -228,8 +228,8 @@ describe('QueueObserverRegistry — a hook that returns a promise', () => {
         event: 'QUEUE_OBSERVER_FAILED',
         message:
           'A queue observer threw from jobFinished; it is ignored and the job is not affected',
-        hook: 'jobFinished',
-      },
+        hook: 'jobFinished'
+      }
     ])
     expect(JSON.stringify(warn.mock.calls)).not.toContain('SENTINEL')
   })
@@ -240,12 +240,12 @@ describe('QueueObserverRegistry — a hook that returns a promise', () => {
     const thenable = {
       then: (_resolve: () => void, reject: (reason: unknown) => void) => {
         reject(new Error('thenable'))
-      },
+      }
     }
     const throwing = {
       get then(): never {
         throw new Error('getter')
-      },
+      }
     }
     registry.register({ jobFinished: asHook(() => thenable) })
     registry.register({ jobFinished: asHook(() => throwing) })
@@ -273,7 +273,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
   (hook) => {
     const operate = (
       registry: QueueObserverRegistry,
-      run: () => Promise<string>,
+      run: () => Promise<string>
     ): Promise<string> =>
       hook === 'traceEnqueue'
         ? registry.traceEnqueue({ queue: 'q' }, run)
@@ -288,9 +288,9 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         'throws before it runs the operation',
         (): never => {
           throw new Error('sync')
-        },
+        }
       ],
-      ['rejects before it runs the operation', () => Promise.reject(new Error('async'))],
+      ['rejects before it runs the operation', () => Promise.reject(new Error('async'))]
     ])('still runs the operation once when the observer %s', async (_name, trace) => {
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
       const registry = new QueueObserverRegistry()
@@ -323,8 +323,8 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       ['the observer returns without running it', () => Promise.resolve('skipped') as never],
       [
         'the observer runs it and lets the throw through',
-        (_i: unknown, _c: unknown, run: () => Promise<never>) => run(),
-      ],
+        (_i: unknown, _c: unknown, run: () => Promise<never>) => run()
+      ]
     ])(
       'runs an operation that throws synchronously once, and passes its error through, when %s',
       async (_name, trace) => {
@@ -340,7 +340,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
 
         expect(calls).toBe(1)
         expect(outcome).toEqual(new Error('call 1'))
-      },
+      }
     )
 
     it('returns what an observer returns after running the operation, and runs it once however often it asks', async () => {
@@ -351,7 +351,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
           await run()
           await run()
           return 'replaced' as never
-        }),
+        })
       )
       const run = jest.fn(() => Promise.resolve('result'))
 
@@ -380,15 +380,15 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         (_info: unknown, _carrier: unknown, run: () => Promise<never>) => {
           void run()
           return Promise.resolve('returned early') as never
-        },
+        }
       ],
       [
         'awaits the operation, swallows its error and returns a value of its own',
         async (_info: unknown, _carrier: unknown, run: () => Promise<never>) => {
           await run().catch(() => undefined)
           return 'swallowed' as never
-        },
-      ],
+        }
+      ]
     ])(
       'lets the error of the operation reach the caller when the observer %s',
       async (_name, trace) => {
@@ -397,10 +397,10 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         registry.register(observe(trace))
 
         await expect(
-          operate(registry, () => new Promise((_resolve, reject) => setImmediate(reject, own))),
+          operate(registry, () => new Promise((_resolve, reject) => setImmediate(reject, own)))
         ).rejects.toBe(own)
         await settle()
-      },
+      }
     )
 
     it('returns the observer result once an operation it did not await has settled', async () => {
@@ -411,7 +411,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
           void run()
           await settle()
           return 'observer result' as never
-        }),
+        })
       )
 
       await expect(operate(registry, () => Promise.reject(own))).rejects.toBe(own)
@@ -419,7 +419,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       const settled = jest.fn()
       const slow = new QueueObserverRegistry()
       slow.register(
-        observe((_info, _carrier, run) => (void run(), Promise.resolve('early') as never)),
+        observe((_info, _carrier, run) => (void run(), Promise.resolve('early') as never))
       )
       await expect(
         operate(
@@ -429,9 +429,9 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
               setImmediate(() => {
                 settled()
                 resolve('late')
-              }),
-            ),
-        ),
+              })
+            )
+        )
       ).resolves.toBe('early')
       expect(settled).toHaveBeenCalledTimes(1)
     })
@@ -444,7 +444,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         observe(async (_info, _carrier, run) => {
           await run()
           return undefined as never
-        }),
+        })
       )
 
       await expect(operate(registry, () => Promise.resolve('result'))).resolves.toBe('result')
@@ -456,7 +456,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         observe(async (_info, _carrier, run) => {
           await run()
           return null as never
-        }),
+        })
       )
 
       await expect(operate(registry, () => Promise.resolve('operation'))).resolves.toBeNull()
@@ -469,7 +469,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         observe(async (_info, _carrier, run) => {
           await run()
           throw new Error('after')
-        }),
+        })
       )
 
       await expect(operate(registry, () => Promise.resolve('result'))).resolves.toBe('result')
@@ -489,8 +489,8 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
           run().catch((error: unknown) => {
             recorded.push(error)
             throw error
-          }),
-        ),
+          })
+        )
       )
 
       await expect(operate(registry, () => Promise.reject(own))).rejects.toBe(own)
@@ -501,13 +501,13 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         observe(async (_info, _carrier, run) => {
           await run().catch(() => undefined)
           throw new Error('replacement')
-        }),
+        })
       )
 
       await expect(operate(registry, () => Promise.reject(own))).rejects.toBe(own)
       expect(logged(warn)).toStrictEqual([['QUEUE_OBSERVER_FAILED', hook]])
     })
-  },
+  }
 )
 
 describe('QueueObserverRegistry — the event each observer receives', () => {
@@ -519,7 +519,7 @@ describe('QueueObserverRegistry — the event each observer receives', () => {
       jobFinished: (event) => {
         seen.push(event)
         ;(event as { outcome: string }).outcome = 'failed'
-      },
+      }
     })
     registry.register({ jobFinished: (event) => seen.push(event) })
     const original = { queue: 'q', outcome: 'completed', durationSeconds: 0.5 } as const

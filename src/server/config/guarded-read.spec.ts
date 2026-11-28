@@ -22,29 +22,29 @@ describe('the refusals a guarded read can end in', () => {
       'invalidOptions',
       invalidOptions,
       QUEUE_ERROR_CODES.INVALID_OPTIONS,
-      HttpStatus.INTERNAL_SERVER_ERROR,
+      HttpStatus.INTERNAL_SERVER_ERROR
     ],
     [
       'invalidRepeat',
       invalidRepeat,
       QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS,
-      HttpStatus.BAD_REQUEST,
+      HttpStatus.BAD_REQUEST
     ],
     [
       'bulkUnreadable',
       bulkUnreadable,
       QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED,
-      HttpStatus.BAD_REQUEST,
-    ],
+      HttpStatus.BAD_REQUEST
+    ]
   ])(
     '%s carries its code, its status and a reason that names what could not be read',
     (_name, build, code, status) => {
       expect(describeRefusal(build('the thing'))).toEqual({
         code,
         status,
-        reason: 'the thing could not be read',
+        reason: 'the thing could not be read'
       })
-    },
+    }
   )
 })
 
@@ -67,7 +67,7 @@ describe('guarded', () => {
     expect(describeRefusal(thrown!)).toEqual({
       code: QUEUE_ERROR_CODES.INVALID_OPTIONS,
       status: HttpStatus.INTERNAL_SERVER_ERROR,
-      reason: 'the thing could not be read',
+      reason: 'the thing could not be read'
     })
     expect(thrown!.cause).toBe(boom)
   })
@@ -95,7 +95,7 @@ describe('guarded', () => {
         () => {
           throw new Error('host')
         },
-        bulkUnreadable,
+        bulkUnreadable
       )
     } catch (error) {
       thrown = error as QueueException

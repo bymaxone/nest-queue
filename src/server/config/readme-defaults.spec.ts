@@ -38,7 +38,7 @@ function tableRows(lines: string[]): string[][] {
       line
         .slice(1, -1)
         .split(/(?<!\\)\|/)
-        .map((cell) => cell.trim()),
+        .map((cell) => cell.trim())
     )
 }
 
@@ -56,7 +56,7 @@ function seconds(text: string): number {
 
 const rows = tableRows(section('⚙️ Configuration')).map(([option = '', , fallback = '']) => ({
   option: option.replaceAll('`', ''),
-  fallback,
+  fallback
 }))
 const documented = new Map(rows.map(({ option, fallback }) => [option, fallback]))
 
@@ -74,7 +74,7 @@ const leaves: Record<string, unknown> = {
   connectionReadyTimeoutMs: resolved.connectionReadyTimeoutMs,
   commandTimeoutMs: resolved.commandTimeoutMs,
   enqueueTimeoutMs: resolved.enqueueTimeoutMs,
-  isGlobal: BymaxQueueModule.forRoot({ connection }).global,
+  isGlobal: BymaxQueueModule.forRoot({ connection }).global
 }
 
 /** Options whose value is itself an object that the table documents as a single row. */
@@ -86,10 +86,10 @@ const accepted = [
     ([key, value]) =>
       typeof value === 'object' && !SINGLE_ROW_OPTIONS.has(key)
         ? Object.keys(value).map((inner) => `${key}.${inner}`)
-        : [key],
+        : [key]
   ),
   'connection',
-  'isGlobal',
+  'isGlobal'
 ]
 
 describe('README Configuration table', () => {
@@ -140,7 +140,7 @@ describe('README error-code catalog', () => {
   // Every code is either thrown (first table) or reserved (second), never both and never absent.
   it('lists each published error code exactly once', () => {
     const listed = tableRows(section('🚨 Error Code Catalog')).map(([code = '']) =>
-      code.replaceAll('`', ''),
+      code.replaceAll('`', '')
     )
 
     expect(listed.sort()).toEqual(Object.values(QUEUE_ERROR_CODES).sort())
@@ -155,7 +155,7 @@ describe('README export coverage', () => {
       list
         .split(',')
         .map((name) => name.trim())
-        .filter((name) => name !== ''),
+        .filter((name) => name !== '')
     )
   }
 
@@ -165,11 +165,11 @@ describe('README export coverage', () => {
     'names every export of %s',
     (entry) => {
       const missing = exportedNames(entry).filter(
-        (name) => !new RegExp(`\\b${name}\\b`).test(readme),
+        (name) => !new RegExp(`\\b${name}\\b`).test(readme)
       )
 
       expect(missing).toEqual([])
-    },
+    }
   )
 })
 
@@ -177,7 +177,7 @@ describe('README log events', () => {
   // A code a log line carries and the README does not list is one an operator cannot look up, and a
   // listed code no line carries is an alert rule that never fires.
   const documented = tableRows(section('🔭 Observability')).filter(([code = '']) =>
-    code.startsWith('`QUEUE_'),
+    code.startsWith('`QUEUE_')
   )
 
   it('lists each log event the library writes exactly once', () => {
@@ -188,7 +188,7 @@ describe('README log events', () => {
 
   it('names for each event the level it is logged at', () => {
     const levels = Object.fromEntries(
-      documented.map(([code = '', level = '']) => [code.replaceAll('`', ''), level]),
+      documented.map(([code = '', level = '']) => [code.replaceAll('`', ''), level])
     )
 
     expect(levels).toEqual({
@@ -205,7 +205,7 @@ describe('README log events', () => {
       QUEUE_UNBOUNDED_RETRIES: 'warn',
       QUEUE_GUARD_REFUSED: 'error',
       QUEUE_JOB_DEFERRED_GUARD_REFUSED: 'warn',
-      QUEUE_JOB_FAILED: 'warn',
+      QUEUE_JOB_FAILED: 'warn'
     })
   })
 })

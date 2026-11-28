@@ -30,7 +30,7 @@ const hostOptions = {
   port: 1,
   enableOfflineQueue: false,
   maxRetriesPerRequest: 3,
-  retryStrategy: () => null,
+  retryStrategy: () => null
 }
 
 /** A library-owned connection to a port nothing listens on. */
@@ -65,13 +65,13 @@ beforeEach(() => {
       'requestAnimationFrame',
       'cancelAnimationFrame',
       'requestIdleCallback',
-      'cancelIdleCallback',
-    ],
+      'cancelIdleCallback'
+    ]
   })
   jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
   jest.spyOn(Redis.prototype, 'duplicate').mockImplementation(function (
     this: Redis,
-    override?: Partial<RedisOptions>,
+    override?: Partial<RedisOptions>
   ) {
     const copy = realDuplicate.call(this, override)
     duplicates.push(copy)
@@ -91,9 +91,9 @@ afterEach(async () => {
         : new Promise<void>((done) =>
             client.once('end', () => {
               done()
-            }),
-          ),
-    ),
+            })
+          )
+    )
   )
   jest.clearAllTimers()
   jest.useRealTimers()
@@ -121,7 +121,7 @@ async function buildStack(connection: BymaxQueueModuleOptions['connection']): Pr
     // BullMQ arms a timer of this length when the worker is closed while its stalled-job check is
     // in flight; the default 30 s one would outlive the test. One second is the shortest the
     // registry accepts.
-    options: { stalledInterval: 1000 },
+    options: { stalledInterval: 1000 }
   })
   events.getOrCreate('inventory')
   return {
@@ -131,14 +131,14 @@ async function buildStack(connection: BymaxQueueModuleOptions['connection']): Pr
       for (const qe of events.getAll().values()) await qe.close().catch(() => undefined)
       await queues.closeAll()
       await flow.close()
-    },
+    }
   }
 }
 
 /** The clients with no `error` listener, named by where they came from. */
 function unhandled(clients: readonly Redis[]): string[] {
   return clients.flatMap((client, index) =>
-    client.listenerCount('error') === 0 ? [`client #${String(index)}`] : [],
+    client.listenerCount('error') === 0 ? [`client #${String(index)}`] : []
   )
 }
 
@@ -148,7 +148,7 @@ describe('the client inventory — library-owned connection (Mode B)', () => {
     // an application that has not touched a queue yet has only the library's.
     const resolver = new ConnectionResolver({
       connection: owned,
-      connectionReadyTimeoutMs: 50,
+      connectionReadyTimeoutMs: 50
     })
     await resolver.init().catch(() => undefined)
     roots.push(resolver.getClient())
@@ -188,7 +188,7 @@ describe('the client inventory — what the log line carries', () => {
     const lines = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const { close } = await buildStack({
       url: 'redis://user:SENTINEL@localhost:1',
-      options: { retryStrategy: () => null },
+      options: { retryStrategy: () => null }
     })
     for (const client of [...roots, ...duplicates]) {
       client.emit('error', new Error('connect ECONNREFUSED'))
@@ -197,7 +197,7 @@ describe('the client inventory — what the log line carries', () => {
     const logged = loggedEvents(lines)
     expect(logged.length).toBeGreaterThan(0)
     expect(
-      logged.every((line) => ['QUEUE_CLIENT_ERROR', 'QUEUE_EMITTER_ERROR'].includes(line.event)),
+      logged.every((line) => ['QUEUE_CLIENT_ERROR', 'QUEUE_EMITTER_ERROR'].includes(line.event))
     ).toBe(true)
     expect(logged.some((line) => line.event === 'QUEUE_CLIENT_ERROR')).toBe(true)
     expect(logged.some((line) => line.message.includes('Redis connection ('))).toBe(true)
@@ -211,9 +211,9 @@ describe('the client inventory — what the log line carries', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: 'redis://user:SENTINEL@localhost:1',
-        options: { retryStrategy: () => null },
+        options: { retryStrategy: () => null }
       },
-      connectionReadyTimeoutMs: 2000,
+      connectionReadyTimeoutMs: 2000
     })
     await resolver.init().catch(() => undefined)
     roots.push(resolver.getClient())
@@ -223,15 +223,15 @@ describe('the client inventory — what the log line carries', () => {
     // The event carries the error itself, whose type and code say what failed, and its message holds
     // library text only.
     expect(owned.map((line) => line.message)).toEqual(
-      owned.map(() => 'Redis connection (owned) emitted an error'),
+      owned.map(() => 'Redis connection (owned) emitted an error')
     )
     expect(owned[0]?.err).toMatchObject({ code: 'ECONNREFUSED' })
     expect(loggedText(lines)).not.toContain('SENTINEL')
     expect(
       inspect(
         owned.map((line) => line.err),
-        { depth: 6 },
-      ),
+        { depth: 6 }
+      )
     ).not.toContain('SENTINEL')
   })
 })

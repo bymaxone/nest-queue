@@ -50,8 +50,8 @@ describe('E2E — the retention cap of defaultJobOptions', () => {
     expect(() =>
       BymaxQueueModule.forRoot({
         connection: { url: redis.url },
-        defaultJobOptions: { removeOnFail: { count } },
-      }),
+        defaultJobOptions: { removeOnFail: { count } }
+      })
     ).toThrow()
   })
 
@@ -62,17 +62,17 @@ describe('E2E — the retention cap of defaultJobOptions', () => {
         imports: [
           BymaxQueueModule.forRoot({
             connection: { url: redis.url },
-            defaultJobOptions: { attempts: 1, removeOnFail: { count: 5 } },
-          }),
-        ],
+            defaultJobOptions: { attempts: 1, removeOnFail: { count: 5 } }
+          })
+        ]
       },
-      { logger: false },
+      { logger: false }
     )
     const queues = app.get(QueueService)
     app.get(WorkerRegistry).register({
       queueName: 'capped',
       handler: () => Promise.reject(new Error('always fails')),
-      options: { concurrency: 1 },
+      options: { concurrency: 1 }
     })
     for (let i = 0; i < 30; i += 1)
       await queues.enqueue('capped', 'j', {}, { jobId: `j${String(i)}` })

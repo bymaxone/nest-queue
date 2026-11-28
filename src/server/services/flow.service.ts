@@ -22,7 +22,7 @@ import { batchTimeout, runFlowBulk } from '../utils/add-flow-trees'
 import {
   DEFAULT_ENQUEUE_TIMEOUT_MS,
   MAX_BULK_SIZE,
-  MAX_FLOW_TREES_IN_FLIGHT,
+  MAX_FLOW_TREES_IN_FLIGHT
 } from '../constants/default-options'
 import { own } from '../utils/bounded-wait'
 
@@ -58,7 +58,7 @@ export class FlowService {
     prefix: string,
     telemetry?: Telemetry,
     enqueueTimeoutMs: number = DEFAULT_ENQUEUE_TIMEOUT_MS,
-    observers?: QueueObserverRegistry,
+    observers?: QueueObserverRegistry
   ) {
     this.#connection = connection
     this.#observers = observers
@@ -70,7 +70,7 @@ export class FlowService {
         // Match the producer Queue's key prefix so flow jobs land in the same
         // keyspace the workers poll; a non-default prefix breaks flows otherwise.
         prefix,
-        ...(telemetry ? { telemetry } : {}),
+        ...(telemetry ? { telemetry } : {})
       })
       attachDefaultErrorListener(this.producer, this.logger, 'FlowProducer', '*')
     }
@@ -128,7 +128,7 @@ export class FlowService {
       throw new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, HttpStatus.BAD_REQUEST, {
         reason: 'batch size exceeds limit',
         limit: MAX_BULK_SIZE,
-        received: flows.length,
+        received: flows.length
       })
     }
     // One `add` per tree, not `FlowProducer.addBulk`: that reads each tree's result as `[err, id]` and
@@ -139,13 +139,13 @@ export class FlowService {
         withCommandTimeoutCode(
           'addFlowBulk',
           () => this.commandTimeout(),
-          this.addTree(producer, flow),
+          this.addTree(producer, flow)
         ),
       'addFlowBulk',
-      MAX_FLOW_TREES_IN_FLIGHT,
+      MAX_FLOW_TREES_IN_FLIGHT
     )
     return withDeadline(run.done, this.#deadlineMs, () =>
-      batchTimeout('addFlowBulk', this.#deadlineMs, run),
+      batchTimeout('addFlowBulk', this.#deadlineMs, run)
     )
   }
 
@@ -176,7 +176,7 @@ export class FlowService {
     return withCommandTimeoutCode(
       operation,
       () => this.commandTimeout(),
-      withDeadline(work, this.#deadlineMs, () => timeoutException(operation, this.#deadlineMs)),
+      withDeadline(work, this.#deadlineMs, () => timeoutException(operation, this.#deadlineMs))
     )
   }
 

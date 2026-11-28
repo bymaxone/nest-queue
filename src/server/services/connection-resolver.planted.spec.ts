@@ -16,7 +16,7 @@ const redisConstructor = jest.fn<Redis, unknown[]>()
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args)),
+  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args))
 }))
 
 /** A client that is ready from the start. */
@@ -59,18 +59,18 @@ describe('ConnectionResolver refuses a polluted Object.prototype at boot', () =>
         expect(body.error.code).toBe('queue.invalid_options')
         expect(body.error.details).toEqual({
           reason: 'Object.prototype holds keys the libraries would read as their own',
-          count: 1,
+          count: 1
         })
         expect(JSON.stringify(error)).not.toContain('planted-value')
         expect(redisConstructor).not.toHaveBeenCalled()
       })
-    },
+    }
   )
 
   it('refuses a bring-your-own client too, since the guard runs before the mode is chosen', async () => {
     await withPlanted('zzPlanted', 1, async () => {
       const resolver = new ConnectionResolver({
-        connection: { client: new ReadyRedis() as unknown as Redis },
+        connection: { client: new ReadyRedis() as unknown as Redis }
       })
 
       await expect(resolver.init()).rejects.toBeInstanceOf(QueueException)
@@ -89,7 +89,7 @@ describe('ConnectionResolver refuses a polluted Object.prototype at boot', () =>
   it('gives the owned client the guarded connector even when the host named a Connector', async () => {
     class HostConnector {}
     const resolver = new ConnectionResolver({
-      connection: { url: 'redis://localhost:6379', options: { Connector: HostConnector as never } },
+      connection: { url: 'redis://localhost:6379', options: { Connector: HostConnector as never } }
     })
 
     await resolver.init()

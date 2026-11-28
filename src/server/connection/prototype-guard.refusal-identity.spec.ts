@@ -47,7 +47,7 @@ describe('isGuardRefusal', () => {
     const lookalike = new QueueException(
       QUEUE_ERROR_CODES.INVALID_OPTIONS,
       HttpStatus.INTERNAL_SERVER_ERROR,
-      { count: 1 },
+      { count: 1 }
     )
 
     expect(isGuardRefusal(lookalike)).toBe(false)

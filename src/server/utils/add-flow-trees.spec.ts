@@ -70,7 +70,7 @@ describe('runFlowBulk', () => {
         return nodeOf(flow)
       },
       'addFlowBulk',
-      50,
+      50
     )
 
     const nodes = await run.done
@@ -81,7 +81,7 @@ describe('runFlowBulk', () => {
       landed: [...Array(120).keys()],
       failed: [],
       notStarted: [],
-      unknown: [],
+      unknown: []
     })
   })
 
@@ -115,7 +115,7 @@ describe('runFlowBulk', () => {
         return index === 3 ? Promise.reject(new Error('boom')) : Promise.resolve(nodeOf(flow))
       },
       'addFlowBulk',
-      2,
+      2
     )
 
     const { code, status, details } = await failureOf(run.done)
@@ -137,7 +137,7 @@ describe('runFlowBulk', () => {
       flows(6),
       (flow) => gates[Number(flow.name.slice(1))]?.promise ?? Promise.resolve(nodeOf(flow)),
       'addFlowBulk',
-      3,
+      3
     )
     const settled = failureOf(run.done)
 
@@ -150,7 +150,7 @@ describe('runFlowBulk', () => {
       landed: [0],
       failed: [1, 2],
       notStarted: [3, 4, 5],
-      unknown: [],
+      unknown: []
     })
   })
 
@@ -168,7 +168,7 @@ describe('runFlowBulk', () => {
       landed: [],
       failed: [0],
       notStarted: [1, 2],
-      unknown: [],
+      unknown: []
     })
     expect(err.cause).toBe(full)
     expect(JSON.stringify(err.getResponse())).not.toMatch(/OOM command/)
@@ -177,8 +177,7 @@ describe('runFlowBulk', () => {
   it('reports the trees still in flight as unknown, never failed, once stopped', async () => {
     const gates = [deferred<JobNode>(), deferred<JobNode>()]
     const add = jest.fn(
-      (flow: FlowJob) =>
-        gates[Number(flow.name.slice(1))]?.promise ?? Promise.resolve(nodeOf(flow)),
+      (flow: FlowJob) => gates[Number(flow.name.slice(1))]?.promise ?? Promise.resolve(nodeOf(flow))
     )
     const run = runFlowBulk(flows(5), add, 'addFlowBulk', 2)
     run.done.catch(() => undefined)
@@ -198,7 +197,7 @@ describe('runFlowBulk', () => {
       flows(3),
       (flow) => (flow.name === 'f1' ? Promise.reject(timedOut) : Promise.resolve(nodeOf(flow))),
       'addFlowBulk',
-      3,
+      3
     )
 
     const { code, details } = await failureOf(run.done)
@@ -213,7 +212,7 @@ describe('runFlowBulk', () => {
       flows(2),
       (flow) => (flow.name === 'f0' ? Promise.reject(offline) : Promise.resolve(nodeOf(flow))),
       'addFlowBulk',
-      2,
+      2
     )
 
     const { code, details } = await failureOf(run.done)
@@ -224,16 +223,16 @@ describe('runFlowBulk', () => {
   it.each([
     [
       'a timeout code with no details',
-      new QueueException(QUEUE_ERROR_CODES.CONNECTION_TIMEOUT, HttpStatus.SERVICE_UNAVAILABLE),
+      new QueueException(QUEUE_ERROR_CODES.CONNECTION_TIMEOUT, HttpStatus.SERVICE_UNAVAILABLE)
     ],
     [
       'another code that carries a timeoutMs',
       new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
-        timeoutMs: 1,
-      }),
+        timeoutMs: 1
+      })
     ],
     ['a full Redis', storageFullException('addFlow', new Error('OOM command not allowed'))],
-    ['a plain error with a timeoutMs property', Object.assign(new Error('x'), { timeoutMs: 1 })],
+    ['a plain error with a timeoutMs property', Object.assign(new Error('x'), { timeoutMs: 1 })]
   ])('reports a tree that failed with %s as failed, not unknown', async (_kind, error) => {
     const run = runFlowBulk(flows(1), () => Promise.reject(error), 'addFlowBulk', 1)
 
@@ -249,7 +248,7 @@ describe('runFlowBulk', () => {
       flows(3),
       (flow) => (flow.name === 'f2' ? never : Promise.reject(timedOut)),
       'addFlowBulk',
-      3,
+      3
     )
 
     // The tree that never answers keeps the batch open, so let the two rejections settle instead.
@@ -264,7 +263,7 @@ describe('runFlowBulk', () => {
     const failures: [string, () => unknown][] = [
       ['a refusal', () => new Error('refused')],
       ['a timeout', () => timeoutException('addFlow', 5000)],
-      ['a connection that was down', () => unavailableException('addFlow', new Error('down'))],
+      ['a connection that was down', () => unavailableException('addFlow', new Error('down'))]
     ]
     for (const size of [0, 1, 2, 5, 9]) {
       for (const limit of [1, 2, 3, 50]) {
@@ -281,7 +280,7 @@ describe('runFlowBulk', () => {
                 return nodeOf(flow)
               },
               'addFlowBulk',
-              limit,
+              limit
             )
 
             await run.done.catch(() => undefined)
@@ -292,7 +291,7 @@ describe('runFlowBulk', () => {
             expect({ where, all }).toEqual({ where, all: [...Array(size).keys()] })
             expect({ where, handed: [...handed].sort((a, b) => a - b) }).toEqual({
               where,
-              handed: [...landed, ...failed, ...unknown].sort((a, b) => a - b),
+              handed: [...landed, ...failed, ...unknown].sort((a, b) => a - b)
             })
             // A tree that reported a timeout is unknown, never failed.
             expect({ where, bad: kind === 'a timeout' ? failed : [] }).toEqual({ where, bad: [] })

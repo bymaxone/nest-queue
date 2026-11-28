@@ -34,20 +34,20 @@ jest.mock('bullmq', () => ({
         active: 0,
         completed: 9,
         failed: 0,
-        delayed: 1,
+        delayed: 1
       }),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     }) as MockQueue
     queueInstances.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** Build a ConnectionResolver stub returning a fixed client. */
 function makeConnection(): ConnectionResolver {
   return {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
 }
 
@@ -63,7 +63,7 @@ function makeOptions(): ResolvedQueueOptions {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -81,7 +81,7 @@ describe('Schedulers + metrics — cross-feature smoke', () => {
       'cleanup',
       'nightly',
       { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-      { name: 'cleanup', data: { mode: 'soft' } },
+      { name: 'cleanup', data: { mode: 'soft' } }
     )
     await queueService.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' })
 

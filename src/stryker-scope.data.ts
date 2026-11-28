@@ -14,28 +14,28 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     kind: 'barrel',
     reason:
       'Re-exports only: there is no statement to mutate, and a barrel that gains logic fails this spec.',
-    files: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts'],
+    files: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts']
   },
   {
     kind: 'types',
     reason:
       'Types only: it compiles to nothing, and a runtime declaration added to it fails this spec.',
-    files: ['src/server/interfaces/*.interface.ts', 'src/shared/types/*.types.ts'],
+    files: ['src/server/interfaces/*.interface.ts', 'src/shared/types/*.types.ts']
   },
   {
     kind: 'constants',
     reason:
       'Constant data with no logic, judged one entry at a time by the const-table mutation check ' +
       '(`pnpm mutation:const-tables`), which Stryker cannot do for a literal table; logic added to one fails this spec.',
-    files: ['src/server/bymax-queue.constants.ts', 'src/server/constants/*.ts'],
-  },
+    files: ['src/server/bymax-queue.constants.ts', 'src/server/constants/*.ts']
+  }
 ]
 
 /** What the closure of the package entries must contain, so an empty closure cannot pass the checks vacuously. */
 export const EXPECTED = {
   entries: 3,
   includes: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts'],
-  shipped: 75,
+  shipped: 75
 } as const
 
 /** Shipped files that are data rather than code: none, this package ships bundles only. */

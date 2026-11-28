@@ -28,7 +28,7 @@ const QUEUE_METHODS = [
   'getJobSchedulers',
   'pause',
   'resume',
-  'clean',
+  'clean'
 ] as const
 
 jest.mock('bullmq', () => ({
@@ -37,12 +37,12 @@ jest.mock('bullmq', () => ({
     .defaultRepeatStrategy,
   Queue: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     }) as unknown as MockQueue
     for (const method of QUEUE_METHODS) instance[method] = jest.fn().mockResolvedValue(undefined)
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 const options: ResolvedQueueOptions = {
@@ -55,14 +55,14 @@ const options: ResolvedQueueOptions = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 }
 
 /** A service whose connection's ready-wait is the given promise factory. */
 function makeService(awaitReady: jest.Mock): QueueService {
   const connection = {
     getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } }),
-    awaitReady,
+    awaitReady
   } as unknown as ConnectionResolver
   return new QueueService(connection, options)
 }
@@ -84,13 +84,13 @@ const calls: [string, string, (s: QueueService) => Promise<unknown>][] = [
   [
     'upsertJobScheduler',
     'upsertJobScheduler',
-    (s) => s.upsertJobScheduler('cold', 'tick', { every: 1000 }),
+    (s) => s.upsertJobScheduler('cold', 'tick', { every: 1000 })
   ],
   ['removeJobScheduler', 'removeJobScheduler', (s) => s.removeJobScheduler('cold', 'tick')],
   ['getJobSchedulers', 'getJobSchedulers', (s) => s.getJobSchedulers('cold')],
   ['pauseQueue', 'pause', (s) => s.pauseQueue('cold')],
   ['resumeQueue', 'resume', (s) => s.resumeQueue('cold')],
-  ['cleanQueue', 'clean', (s) => s.cleanQueue('cold', 1000, 10)],
+  ['cleanQueue', 'clean', (s) => s.cleanQueue('cold', 1000, 10)]
 ]
 
 beforeEach(() => {
@@ -116,9 +116,9 @@ describe('QueueService — a cold queue while the client is not ready', () => {
       expect(describeException(await outcome)).toStrictEqual({
         code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
         message: 'Redis connection timeout',
-        details: { operation, timeoutMs: 10_000 },
+        details: { operation, timeoutMs: 10_000 }
       })
-    },
+    }
   )
 
   // A call that was refused must not run later: a late enqueue would duplicate its retry.
@@ -129,8 +129,8 @@ describe('QueueService — a cold queue while the client is not ready', () => {
       jest.fn().mockReturnValue(
         new Promise<void>((resolve) => {
           ready = resolve
-        }),
-      ),
+        })
+      )
     )
 
     const outcome = service.enqueue('cold', 'send', {}).catch((err: unknown) => err)
@@ -189,9 +189,9 @@ describe('QueueService — a call refused because the connection is down', () =>
 
       expect(describeException(err)).toMatchObject({
         code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-        details: { operation, reason: 'offline' },
+        details: { operation, reason: 'offline' }
       })
       expect((err as QueueException).cause).toBe(cause)
-    },
+    }
   )
 })

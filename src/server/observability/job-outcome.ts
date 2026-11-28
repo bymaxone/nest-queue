@@ -45,7 +45,7 @@ function isConnectionError(error: unknown): boolean {
 async function readMove(
   moving: Promise<unknown>,
   job: Job,
-  report: (outcome: JobOutcome) => void,
+  report: (outcome: JobOutcome) => void
 ): Promise<void> {
   try {
     await moving

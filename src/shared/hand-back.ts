@@ -17,7 +17,7 @@ const RATE_LIMIT_MESSAGE = 'bullmq:rateLimitExceeded'
 const HAND_BACKS: Readonly<Record<string, HandBack>> = {
   DelayedError: 'delayed',
   WaitingChildrenError: 'waiting_children',
-  WaitingError: 'waiting',
+  WaitingError: 'waiting'
 }
 
 /**

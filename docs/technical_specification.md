@@ -201,8 +201,8 @@ BymaxQueueModule.forRootAsync({
   inject: [BYMAX_CACHE_QUEUE_REDIS],
   useFactory: (queueRedis: Redis) => ({
     connection: { client: queueRedis },
-    defaultJobOptions: { attempts: 3 },
-  }),
+    defaultJobOptions: { attempts: 3 }
+  })
 })
 ```
 
@@ -217,11 +217,11 @@ BymaxQueueModule.forRoot({
     // or:
     host: 'localhost',
     port: 6379,
-    db: 1,
+    db: 1
     // Queue connection keeps default retries; the lib duplicates this with
     // maxRetriesPerRequest:null for worker/QueueEvents connections (see §2.3)
   },
-  defaultJobOptions: { attempts: 3 },
+  defaultJobOptions: { attempts: 3 }
 })
 ```
 
@@ -469,7 +469,7 @@ export { BymaxQueueModule } from './bymax-queue.module'
 export {
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
-  BYMAX_QUEUE_CONNECTION_MODE,
+  BYMAX_QUEUE_CONNECTION_MODE
 } from './bymax-queue.constants'
 
 // Public services
@@ -490,7 +490,7 @@ export type {
   BymaxQueueModuleAsyncOptions,
   QueueConnectionConfig,
   WorkerOptions,
-  ProcessorMetadata,
+  ProcessorMetadata
 } from './interfaces'
 
 // Errors and constants
@@ -511,7 +511,7 @@ export type {
   JobNode,
   JobSchedulerJson,
   Telemetry,
-  SandboxedJob,
+  SandboxedJob
 } from 'bullmq'
 ```
 
@@ -689,12 +689,12 @@ export const {
   ConfigurableModuleClass,
   MODULE_OPTIONS_TOKEN: BYMAX_QUEUE_OPTIONS,
   OPTIONS_TYPE,
-  ASYNC_OPTIONS_TYPE,
+  ASYNC_OPTIONS_TYPE
 } = new ConfigurableModuleBuilder<BymaxQueueModuleOptions>({ moduleName: 'BymaxQueue' })
   .setClassMethodName('forRoot')
   .setExtras({ isGlobal: true }, (definition, extras) => ({
     ...definition,
-    global: extras.isGlobal,
+    global: extras.isGlobal
   }))
   .build()
 
@@ -727,12 +727,12 @@ export const DEFAULT_JOB_OPTIONS = {
   backoff: { type: 'exponential', delay: 2000 },
   removeOnComplete: {
     age: 24 * 3600, // 24 hours
-    count: 1000, // last 1000 completed jobs
+    count: 1000 // last 1000 completed jobs
   },
   removeOnFail: {
     age: 7 * 24 * 3600, // 7 days
-    count: 5000, // cap retained failed jobs to bound Redis memory under high failure rates
-  },
+    count: 5000 // cap retained failed jobs to bound Redis memory under high failure rates
+  }
 } as const satisfies JobsOptions
 ```
 
@@ -771,7 +771,7 @@ export class QueueService {
 
   constructor(
     private readonly redis: Redis,
-    private readonly options: ResolvedQueueOptions,
+    private readonly options: ResolvedQueueOptions
   ) {}
 
   // see methods below
@@ -800,7 +800,7 @@ const job = await queueService.enqueue<SendEmailJobData, SendEmailJobResult>(
   'email', // queueName
   'send-welcome', // jobName
   { to: 'user@x.com', templateId: 'welcome', variables: {} }, // data — typed!
-  { priority: 5 }, // options
+  { priority: 5 } // options
 )
 // job: Job<SendEmailJobData, SendEmailJobResult, 'send-welcome'>
 ```
@@ -873,8 +873,8 @@ Two distinct, complementary mechanisms — both native to BullMQ and surfaced th
     'reindex',
     { term },
     {
-      deduplication: { id: dedupId, ttl: 5_000 },
-    },
+      deduplication: { id: dedupId, ttl: 5_000 }
+    }
   )
   ```
 
@@ -1233,7 +1233,7 @@ export class DynamicWorkerBootstrap implements OnModuleInit {
       await this.workers.register({
         queueName: `email:${tenant.id}`,
         handler: async (job) => this.processEmail(tenant.id, job.data),
-        options: { concurrency: tenant.tier === 'premium' ? 10 : 2 },
+        options: { concurrency: tenant.tier === 'premium' ? 10 : 2 }
       })
     }
   }
@@ -1250,7 +1250,7 @@ export interface ProgrammaticWorkerConfig<TData = unknown, TResult = unknown> {
 @Injectable()
 export class WorkerRegistry {
   async register<TData, TResult>(
-    config: ProgrammaticWorkerConfig<TData, TResult>,
+    config: ProgrammaticWorkerConfig<TData, TResult>
   ): Promise<Worker<TData, TResult>>
 
   /** Registers a file-based, out-of-process (sandboxed) worker — no NestJS DI (§6.8). */
@@ -1295,7 +1295,7 @@ export default async function (job: SandboxedJob): Promise<unknown> {
 await workerRegistry.registerSandboxed({
   queueName: 'thumbnails',
   processorFile: new URL('./cpu-heavy.processor.js', import.meta.url),
-  options: { concurrency: 4, useWorkerThreads: false }, // process by default; threads opt-in
+  options: { concurrency: 4, useWorkerThreads: false } // process by default; threads opt-in
 })
 ```
 
@@ -1373,10 +1373,10 @@ await flowService.add({
       data: { reportId: '123' },
       children: [
         { name: 'fetch-table-1', queueName: 'data', data: { tableId: 't1' } },
-        { name: 'fetch-table-2', queueName: 'data', data: { tableId: 't2' } },
-      ],
-    },
-  ],
+        { name: 'fetch-table-2', queueName: 'data', data: { tableId: 't2' } }
+      ]
+    }
+  ]
 })
 ```
 
@@ -1441,7 +1441,7 @@ await queueService.upsertJobScheduler<CleanupJobData>(
   'maintenance', // queueName
   'nightly-cleanup', // schedulerId (the stable upsert key)
   { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-  { name: 'cleanup', data: { mode: 'soft' } },
+  { name: 'cleanup', data: { mode: 'soft' } }
 )
 
 // Interval — every 5 minutes
@@ -1449,7 +1449,7 @@ await queueService.upsertJobScheduler<HeartbeatJobData>(
   'monitoring',
   'api-heartbeat',
   { every: 5 * 60 * 1000 },
-  { name: 'heartbeat', data: { service: 'api' } },
+  { name: 'heartbeat', data: { service: 'api' } }
 )
 ```
 
@@ -1635,8 +1635,8 @@ BymaxQueueModule.forRoot({
   // ...
   shutdown: {
     drainTimeoutMs: 30_000, // default
-    drainOnShutdown: false, // default — production-safe
-  },
+    drainOnShutdown: false // default — production-safe
+  }
 })
 ```
 
@@ -1665,7 +1665,7 @@ import type { Redis } from 'ioredis'
     // Cache module exposes a Redis client tagged for BullMQ usage
     BymaxCacheModule.forRoot({
       url: process.env.REDIS_URL,
-      queueClient: { enabled: true },
+      queueClient: { enabled: true }
     }),
 
     // Queue module consumes the cache module's Redis client (Mode A)
@@ -1676,13 +1676,13 @@ import type { Redis } from 'ioredis'
         connection: { client: queueRedis },
         defaultJobOptions: {
           attempts: 5,
-          backoff: { type: 'exponential', delay: 5000 },
+          backoff: { type: 'exponential', delay: 5000 }
         },
         flows: { enabled: true },
-        metrics: { enabled: true, cacheTtlMs: 3000 },
-      }),
-    }),
-  ],
+        metrics: { enabled: true, cacheTtlMs: 3000 }
+      })
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -1725,17 +1725,17 @@ export class QueueException extends HttpException {
   constructor(
     code: string,
     statusCode: HttpStatus = QUEUE_ERROR_STATUS[code] ?? HttpStatus.INTERNAL_SERVER_ERROR,
-    details?: Record<string, unknown>,
+    details?: Record<string, unknown>
   ) {
     super(
       {
         error: {
           code,
           message: QUEUE_ERROR_MESSAGES[code] ?? 'Queue error',
-          details: details ?? null,
-        },
+          details: details ?? null
+        }
       },
-      statusCode,
+      statusCode
     )
   }
 }
@@ -1775,7 +1775,7 @@ export const QUEUE_ERROR_CODES = {
   BULK_ENQUEUE_FAILED: 'queue.bulk_enqueue_failed',
   WORKER_REGISTRATION_FAILED: 'queue.worker_registration_failed',
   INVALID_OPTIONS: 'queue.invalid_options',
-  INVALID_JOB_ID: 'queue.invalid_job_id',
+  INVALID_JOB_ID: 'queue.invalid_job_id'
 } as const
 ```
 
@@ -2236,7 +2236,7 @@ import { ReportProcessor } from './report.processor'
   imports: [
     BymaxCacheModule.forRoot({
       url: process.env.REDIS_URL ?? 'redis://localhost:6379',
-      queueClient: { enabled: true },
+      queueClient: { enabled: true }
     }),
 
     BymaxQueueModule.forRootAsync({
@@ -2247,16 +2247,16 @@ import { ReportProcessor } from './report.processor'
         prefix: `app:${process.env.NODE_ENV}`,
         defaultJobOptions: {
           attempts: 5,
-          backoff: { type: 'exponential', delay: 2000 },
+          backoff: { type: 'exponential', delay: 2000 }
         },
         flows: { enabled: true },
         metrics: { enabled: true, cacheTtlMs: 3000 },
         telemetry: new BullMQOtel('app-queue'), // OpenTelemetry spans (positional form works on the ^1 floor)
-        shutdown: { drainTimeoutMs: 45_000 },
-      }),
-    }),
+        shutdown: { drainTimeoutMs: 45_000 }
+      })
+    })
   ],
-  providers: [EmailProcessor, ReportProcessor],
+  providers: [EmailProcessor, ReportProcessor]
 })
 export class AppModule {}
 ```
@@ -2269,10 +2269,10 @@ BymaxQueueModule.forRoot({
     url: process.env.REDIS_URL ?? 'redis://localhost:6379',
     options: {
       db: 2,
-      tls: { rejectUnauthorized: true },
-    },
+      tls: { rejectUnauthorized: true }
+    }
   },
-  defaultJobOptions: { attempts: 3 },
+  defaultJobOptions: { attempts: 3 }
 })
 ```
 
@@ -2303,7 +2303,7 @@ import {
   EMAIL_QUEUE,
   SEND_EMAIL_JOB,
   SendEmailJobData,
-  SendEmailJobResult,
+  SendEmailJobResult
 } from '../shared/jobs/send-email.job'
 
 @Injectable()
@@ -2317,12 +2317,12 @@ export class NotificationsService {
       {
         to: email,
         templateId: 'welcome',
-        variables: { userId },
+        variables: { userId }
       },
       {
         priority: 10,
-        jobId: `welcome:${userId}`, // deduplication
-      },
+        jobId: `welcome:${userId}` // deduplication
+      }
     )
   }
 }
@@ -2341,7 +2341,7 @@ import { EMAIL_QUEUE, SendEmailJobData, SendEmailJobResult } from '../shared/job
 @Injectable()
 @Processor(EMAIL_QUEUE, {
   concurrency: 5,
-  limiter: { max: 10, duration: 1000 }, // 10 msg/s max (provider limit)
+  limiter: { max: 10, duration: 1000 } // 10 msg/s max (provider limit)
 })
 export class EmailProcessor {
   constructor(private readonly mailer: MailerService) {}
@@ -2353,7 +2353,7 @@ export class EmailProcessor {
 
     return {
       messageId: result.id,
-      acceptedAt: new Date().toISOString(),
+      acceptedAt: new Date().toISOString()
     }
   }
 
@@ -2385,7 +2385,7 @@ export class PdfPipelineService {
         {
           name: 'fetch-data',
           queueName: 'data',
-          data: { reportId },
+          data: { reportId }
         },
         {
           name: 'render-charts',
@@ -2393,10 +2393,10 @@ export class PdfPipelineService {
           data: { reportId },
           children: [
             { name: 'render-chart-1', queueName: 'render', data: { chartId: 'c1' } },
-            { name: 'render-chart-2', queueName: 'render', data: { chartId: 'c2' } },
-          ],
-        },
-      ],
+            { name: 'render-chart-2', queueName: 'render', data: { chartId: 'c2' } }
+          ]
+        }
+      ]
     })
     return result.job.id ?? ''
   }
@@ -2420,7 +2420,7 @@ export class SchedulersBootstrap implements OnApplicationBootstrap {
       'maintenance',
       'cleanup-soft-deleted', // schedulerId (stable upsert key)
       { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-      { name: 'cleanup', data: { batchSize: 1000 } },
+      { name: 'cleanup', data: { batchSize: 1000 } }
     )
 
     // Heartbeat every 5 minutes
@@ -2428,7 +2428,7 @@ export class SchedulersBootstrap implements OnApplicationBootstrap {
       'monitoring',
       'api-heartbeat',
       { every: 5 * 60 * 1000 },
-      { name: 'heartbeat', data: { service: 'api', region: 'sa-east-1' } },
+      { name: 'heartbeat', data: { service: 'api', region: 'sa-east-1' } }
     )
   }
 }
@@ -2451,7 +2451,7 @@ export class HealthController {
     const stuck = all.filter((m) => m.counts.active > 100 || m.counts.failed > 1000)
     return {
       healthy: stuck.length === 0,
-      queues: all,
+      queues: all
     }
   }
 }
@@ -2468,7 +2468,7 @@ import { WorkerRegistry } from '@bymax-one/nest-queue' // advanced API — for d
 export class DynamicWorkersBootstrap implements OnModuleInit {
   constructor(
     private readonly workers: WorkerRegistry,
-    private readonly tenants: TenantsService,
+    private readonly tenants: TenantsService
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -2483,8 +2483,8 @@ export class DynamicWorkersBootstrap implements OnModuleInit {
         },
         options: {
           concurrency: tenant.tier === 'premium' ? 10 : 2,
-          limiter: { max: tenant.emailRateLimit, duration: 1000 },
-        },
+          limiter: { max: tenant.emailRateLimit, duration: 1000 }
+        }
       })
     }
   }

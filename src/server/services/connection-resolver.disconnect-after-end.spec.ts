@@ -39,21 +39,21 @@ describe('ConnectionResolver — a failed startup', () => {
         'queueMicrotask',
         'Date',
         'performance',
-        'hrtime',
-      ],
+        'hrtime'
+      ]
     })
     const port = await freePort()
     const resolver = new ConnectionResolver({
       connection: {
         url: `redis://127.0.0.1:${String(port)}`,
-        options: { retryStrategy: () => null },
+        options: { retryStrategy: () => null }
       },
-      connectionReadyTimeoutMs: 60_000,
+      connectionReadyTimeoutMs: 60_000
     })
 
     const failure = await resolver.init().then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
 
     expect(failure).toBeDefined()

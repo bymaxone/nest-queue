@@ -23,8 +23,8 @@ afterEach(async () => {
           server.close(() => {
             resolve()
           })
-        }),
-    ),
+        })
+    )
   )
 })
 
@@ -58,16 +58,16 @@ async function listen(onConnection: (socket: Socket) => void): Promise<number> {
 async function startupFailure(
   host: string,
   port: number,
-  extra: { commandTimeoutMs?: number } = {},
+  extra: { commandTimeoutMs?: number } = {}
 ): Promise<QueueException> {
   const resolver = new ConnectionResolver({
     connection: { url: `redis://${host}:${String(port)}`, options: { retryStrategy: () => null } },
     connectionReadyTimeoutMs: 20_000,
-    ...extra,
+    ...extra
   })
   const failure = await resolver.init().then(
     () => undefined,
-    (err: unknown) => err,
+    (err: unknown) => err
   )
   return failure as QueueException
 }
@@ -81,7 +81,7 @@ function bodyOf(err: QueueException): { code: string; details: unknown } {
 /** What the response says when Redis was unreachable: the code of a timeout, never the cause. */
 const UNAVAILABLE = {
   code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-  details: { operation: 'connect', reason: 'unavailable' },
+  details: { operation: 'connect', reason: 'unavailable' }
 }
 
 describe('ConnectionResolver — a client that ends because Redis could not be reached', () => {
@@ -153,8 +153,8 @@ describe('ConnectionResolver — a server that never answers, ended by the start
         'queueMicrotask',
         'Date',
         'performance',
-        'hrtime',
-      ],
+        'hrtime'
+      ]
     })
   }
 
@@ -166,15 +166,15 @@ describe('ConnectionResolver — a server that never answers, ended by the start
   /** Start a resolver against `port`, wait for the TCP connection, and return both. */
   async function startAgainstSilent(
     port: number,
-    budgetMs: number,
+    budgetMs: number
   ): Promise<{ resolver: ConnectionResolver; outcome: Promise<unknown> }> {
     const resolver = new ConnectionResolver({
       connection: { url: `redis://127.0.0.1:${String(port)}` },
-      connectionReadyTimeoutMs: budgetMs,
+      connectionReadyTimeoutMs: budgetMs
     })
     const outcome = resolver.init().then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     const client = resolver.getClient()
     await new Promise<void>((resolve) => {
@@ -201,7 +201,7 @@ describe('ConnectionResolver — a server that never answers, ended by the start
     expect(err.getStatus()).toBe(503)
     expect(bodyOf(err)).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-      details: { timeoutMs: BUDGET_MS },
+      details: { timeoutMs: BUDGET_MS }
     })
     // Legal here: the client is in `connect`, not `end`, so ioredis still has a stream to tear down.
     expect(disconnect).toHaveBeenCalledTimes(1)

@@ -29,7 +29,7 @@ const QUEUE_METHODS = [
   'getJobSchedulers',
   'pause',
   'resume',
-  'clean',
+  'clean'
 ] as const
 
 jest.mock('bullmq', () => ({
@@ -38,12 +38,12 @@ jest.mock('bullmq', () => ({
     .defaultRepeatStrategy,
   Queue: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     }) as unknown as MockQueue
     for (const method of QUEUE_METHODS) instance[method] = jest.fn()
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** Resolved options with the given deadlines. */
@@ -58,7 +58,7 @@ function makeOptions(commandTimeoutMs: number, enqueueTimeoutMs: number): Resolv
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs,
-    enqueueTimeoutMs,
+    enqueueTimeoutMs
   }
 }
 
@@ -67,7 +67,7 @@ function makeService(commandTimeout?: number): { service: QueueService; queue: M
   const client = { options: commandTimeout === undefined ? {} : { commandTimeout } }
   const connection = {
     getClient: jest.fn().mockReturnValue(client),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const service = new QueueService(connection, makeOptions(7000, 10_000))
   service.getOrCreateQueue('email')
@@ -98,13 +98,13 @@ describe('QueueService — a command timeout is reported as CONNECTION_TIMEOUT',
     [
       'upsertJobScheduler',
       'upsertJobScheduler',
-      (s) => s.upsertJobScheduler('email', 'tick', { every: 1000 }),
+      (s) => s.upsertJobScheduler('email', 'tick', { every: 1000 })
     ],
     ['removeJobScheduler', 'removeJobScheduler', (s) => s.removeJobScheduler('email', 'tick')],
     ['getJobSchedulers', 'getJobSchedulers', (s) => s.getJobSchedulers('email')],
     ['pauseQueue', 'pause', (s) => s.pauseQueue('email')],
     ['resumeQueue', 'resume', (s) => s.resumeQueue('email')],
-    ['cleanQueue', 'clean', (s) => s.cleanQueue('email', 1000, 10)],
+    ['cleanQueue', 'clean', (s) => s.cleanQueue('email', 1000, 10)]
   ]
 
   it.each(calls)('%s names itself and the connection deadline', async (operation, method, call) => {
@@ -116,7 +116,7 @@ describe('QueueService — a command timeout is reported as CONNECTION_TIMEOUT',
 
     expect(describeException(err)).toMatchObject({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-      details: { operation, timeoutMs: 5000 },
+      details: { operation, timeoutMs: 5000 }
     })
     expect((err as QueueException).cause).toBe(cause)
   })
@@ -156,7 +156,7 @@ describe('QueueService — against a Redis that never replies, with real ioredis
   /** Boot a service on a real owned connection to a server that accepts and stays silent. */
   async function silentRedis(
     commandTimeoutMs: number,
-    enqueueTimeoutMs: number,
+    enqueueTimeoutMs: number
   ): Promise<{ service: QueueService; resolver: ConnectionResolver }> {
     const server = createServer((socket) => socket.on('error', () => undefined))
     servers.push(server)
@@ -172,10 +172,10 @@ describe('QueueService — against a Redis that never replies, with real ioredis
           enableReadyCheck: false,
           protocol: 2 as const,
           disableClientInfo: true,
-          retryStrategy: () => 100,
-        },
+          retryStrategy: () => 100
+        }
       },
-      commandTimeoutMs,
+      commandTimeoutMs
     })
     await resolver.init()
     const service = new QueueService(resolver, makeOptions(commandTimeoutMs, enqueueTimeoutMs))
@@ -198,7 +198,7 @@ describe('QueueService — against a Redis that never replies, with real ioredis
 
     expect(describeException(err)).toMatchObject({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-      details: { operation: 'enqueue', timeoutMs: 300 },
+      details: { operation: 'enqueue', timeoutMs: 300 }
     })
     resolver.getClient().disconnect()
   })
@@ -211,7 +211,7 @@ describe('QueueService — against a Redis that never replies, with real ioredis
 
     expect(describeException(err)).toMatchObject({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-      details: { operation: 'enqueue', timeoutMs: 400 },
+      details: { operation: 'enqueue', timeoutMs: 400 }
     })
     resolver.getClient().disconnect()
   })

@@ -19,7 +19,7 @@ function fakeConnection(): ConnectionResolver {
   const redis = {
     duplicate: jest
       .fn()
-      .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn(), quit: jest.fn() }),
+      .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn(), quit: jest.fn() })
   } as unknown as Redis
   return { getClient: jest.fn().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -36,7 +36,7 @@ function makeOptions(): ResolvedQueueOptions {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -82,7 +82,7 @@ describe('WorkerRegistry — failure cause', () => {
     throwNullPrototypeOnce()
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const details = detailsOf(() =>
-      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' }),
+      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' })
     )
     expect(details).toStrictEqual({ queueName: 'sb' })
   })

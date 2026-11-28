@@ -24,7 +24,7 @@ class TrapFamily {
   hits = 0
   constructor(
     private readonly failAt: number,
-    readonly boom: Error,
+    readonly boom: Error
   ) {}
 
   /** Wrap `target` so each of its traps counts, and the chosen one throws. */
@@ -47,11 +47,11 @@ function hostOptions(family: TrapFamily): BymaxQueueModuleOptions {
     connection: family.wrap({ url: 'redis://localhost:6379' }),
     defaultJobOptions: family.wrap({
       attempts: 3,
-      backoff: family.wrap({ type: 'fixed' as const, delay: 100 }),
+      backoff: family.wrap({ type: 'fixed' as const, delay: 100 })
     }),
     flows: family.wrap({ enabled: true }),
     metrics: family.wrap({ enabled: false, cacheTtlMs: 1000 }),
-    shutdown: family.wrap({ drainTimeoutMs: 5000, drainOnShutdown: false }),
+    shutdown: family.wrap({ drainTimeoutMs: 5000, drainOnShutdown: false })
   })
 }
 

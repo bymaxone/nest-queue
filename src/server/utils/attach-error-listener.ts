@@ -38,7 +38,7 @@ export function attachDefaultErrorListener(
   emitter: ErrorEmitter,
   logger: Logger,
   kind: string,
-  queueName: string,
+  queueName: string
 ): void {
   // `emit('error', value)` accepts any value, so the listener must not assume an `Error`: a throw
   // inside it escapes `emit` to the emitter's caller.
@@ -50,8 +50,8 @@ export function attachDefaultErrorListener(
         QUEUE_LOG_EVENTS.EMITTER_ERROR,
         `${kind} for queue "${queueName}" emitted an error`,
         err,
-        { kind, queue: queueName },
-      ),
+        { kind, queue: queueName }
+      )
     )
   })
 }

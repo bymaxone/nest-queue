@@ -13,7 +13,7 @@ import {
   isOfflineRejection,
   timeoutException,
   unavailableException,
-  withCommandTimeoutCode,
+  withCommandTimeoutCode
 } from './command-timeout'
 
 /** The code, status and details of a QueueException. */
@@ -35,7 +35,7 @@ describe('isCommandTimeout', () => {
     ['a string with the message', 'Command timed out'],
     ['an object with the message', { message: 'Command timed out' }],
     ['null', null],
-    ['undefined', undefined],
+    ['undefined', undefined]
   ])('leaves %s alone', (_label, err) => {
     expect(isCommandTimeout(err)).toBe(false)
   })
@@ -63,7 +63,7 @@ describe('the installed ioredis', () => {
       enableReadyCheck: false,
       protocol: 2,
       disableClientInfo: true,
-      retryStrategy: () => null,
+      retryStrategy: () => null
     })
 
     try {
@@ -83,8 +83,8 @@ describe('isOfflineRejection', () => {
   it('recognises the rejection ioredis gives a call made while the connection is down', () => {
     expect(
       isOfflineRejection(
-        new Error("Stream isn't writeable and enableOfflineQueue options is false"),
-      ),
+        new Error("Stream isn't writeable and enableOfflineQueue options is false")
+      )
     ).toBe(true)
   })
 
@@ -93,7 +93,7 @@ describe('isOfflineRejection', () => {
     ['the command timeout', new Error('Command timed out')],
     ['extra text', new Error("Stream isn't writeable and enableOfflineQueue options is false.")],
     ['a string with the message', "Stream isn't writeable and enableOfflineQueue options is false"],
-    ['null', null],
+    ['null', null]
   ])('leaves %s alone', (_label, err) => {
     expect(isOfflineRejection(err)).toBe(false)
   })
@@ -107,13 +107,13 @@ describe('the installed ioredis, connection down', () => {
       port: 1,
       enableOfflineQueue: false,
       lazyConnect: true,
-      retryStrategy: () => null,
+      retryStrategy: () => null
     })
 
     const err = await client.get('key').catch((e: unknown) => e)
 
     expect((err as Error).message).toBe(
-      "Stream isn't writeable and enableOfflineQueue options is false",
+      "Stream isn't writeable and enableOfflineQueue options is false"
     )
     expect(isOfflineRejection(err)).toBe(true)
     client.disconnect()
@@ -128,7 +128,7 @@ describe('unavailableException', () => {
     expect(describeException(exception)).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       details: { operation: 'getJob', reason: 'offline' },
-      status: 503,
+      status: 503
     })
     expect(exception.cause).toBe(cause)
   })
@@ -139,7 +139,7 @@ describe('timeoutException', () => {
     expect(describeException(timeoutException('enqueue', 5000))).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       details: { operation: 'enqueue', timeoutMs: 5000 },
-      status: 503,
+      status: 503
     })
   })
 
@@ -157,7 +157,7 @@ describe('withCommandTimeoutCode', () => {
     const deadline = jest.fn().mockReturnValue(5000)
 
     await expect(withCommandTimeoutCode('getJob', deadline, Promise.resolve('job'))).resolves.toBe(
-      'job',
+      'job'
     )
     expect(deadline).not.toHaveBeenCalled()
   })
@@ -166,14 +166,14 @@ describe('withCommandTimeoutCode', () => {
     const cause = new Error('Command timed out')
 
     const err = await withCommandTimeoutCode('getJob', () => 5000, Promise.reject(cause)).catch(
-      (e: unknown) => e,
+      (e: unknown) => e
     )
 
     expect(err).toBeInstanceOf(QueueException)
     expect(describeException(err)).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       details: { operation: 'getJob', timeoutMs: 5000 },
-      status: 503,
+      status: 503
     })
     expect((err as QueueException).cause).toBe(cause)
   })
@@ -182,13 +182,13 @@ describe('withCommandTimeoutCode', () => {
     const cause = new Error("Stream isn't writeable and enableOfflineQueue options is false")
 
     const err = await withCommandTimeoutCode('enqueue', () => 5000, Promise.reject(cause)).catch(
-      (e: unknown) => e,
+      (e: unknown) => e
     )
 
     expect(describeException(err)).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       details: { operation: 'enqueue', reason: 'offline' },
-      status: 503,
+      status: 503
     })
     expect((err as QueueException).cause).toBe(cause)
   })
@@ -197,7 +197,7 @@ describe('withCommandTimeoutCode', () => {
     const failure = new Error('WRONGTYPE Operation against a key')
 
     await expect(
-      withCommandTimeoutCode('getJob', () => 5000, Promise.reject(failure)),
+      withCommandTimeoutCode('getJob', () => 5000, Promise.reject(failure))
     ).rejects.toBe(failure)
   })
 })

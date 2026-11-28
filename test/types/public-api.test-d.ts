@@ -41,12 +41,12 @@ import type {
   QueueService,
   QUEUE_ERROR_CODES,
   TraceCarrier,
-  WorkerOptions,
+  WorkerOptions
 } from '@bymax-one/nest-queue'
 import type {
   JobStatus as SharedJobStatus,
   QueueErrorCode as SharedQueueErrorCode,
-  QUEUE_ERROR_CODES as SHARED_QUEUE_ERROR_CODES,
+  QUEUE_ERROR_CODES as SHARED_QUEUE_ERROR_CODES
 } from '@bymax-one/nest-queue/shared'
 
 /** Exact (invariant) type equality — stricter than mutual assignability. */
@@ -99,7 +99,7 @@ declare const bulk: readonly BulkJob<WelcomePayload>[]
 // `enqueue<TData, TResult>` threads BOTH parameters into the resolved Job, so a
 // consumer reads `job.data.userId` and `job.returnvalue.delivered` without a cast.
 const _enqueued = queueService.enqueue<WelcomePayload, WelcomeResult>('welcome', 'send', {
-  userId: 'u1',
+  userId: 'u1'
 })
 export type _Enqueue = Expect<Equal<typeof _enqueued, Promise<Job<WelcomePayload, WelcomeResult>>>>
 

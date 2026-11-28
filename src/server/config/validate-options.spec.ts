@@ -34,7 +34,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection is required')
   })
 
@@ -44,7 +44,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection is required')
   })
 
@@ -54,7 +54,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection is required')
   })
 
@@ -64,7 +64,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection must specify client | url | options')
   })
 
@@ -74,7 +74,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection.client is mutually exclusive with url/options')
   })
 
@@ -84,7 +84,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection.client is mutually exclusive with url/options')
   })
 
@@ -94,7 +94,7 @@ describe('validateOptions', () => {
     ['an empty string', ''],
     ['a whitespace-only string', '   '],
     ['a number', 6379],
-    ['an object', {}],
+    ['an object', {}]
   ])('throws when connection.url is %s', (_label, url) => {
     // ioredis turns each of these into a silent connection to localhost (or to a port named by
     // the number), so the module must refuse them before a client is ever built.
@@ -102,19 +102,19 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection.url must be a non-empty string')
   })
 
   it('refuses an unusable url even when options accompany it', () => {
     // `{ url, options }` is a valid arm, so a bad url there is refused too, not defaulted.
     const opts = {
-      connection: { url: '', options: { host: 'redis.internal' } },
+      connection: { url: '', options: { host: 'redis.internal' } }
     } as unknown as BymaxQueueModuleOptions
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('connection.url must be a non-empty string')
   })
 
@@ -136,7 +136,7 @@ describe('validateOptions', () => {
     'a:redis://h',
     'redis://u:p%zz@h',
     'redis://%E0%A4%A@h',
-    'redis://:%E0@h',
+    'redis://:%E0@h'
   ]
   // Strings ioredis accepts, in every form its parser handles.
   const parseable = [
@@ -150,7 +150,7 @@ describe('validateOptions', () => {
     'h',
     '/var/run/redis.sock',
     '/tmp/redis.sock?db=2',
-    'redis://u:p%40x@h',
+    'redis://u:p%40x@h'
   ]
 
   it.each(unparseable)('throws a typed error when connection.url is %j', (url) => {
@@ -158,7 +158,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions({ connection: { url } })
-      }),
+      })
     ).toBe('connection.url is not a valid Redis URL')
   })
 
@@ -195,24 +195,24 @@ describe('validateOptions', () => {
     // A non-positive drain timeout would force-close immediately.
     const opts: BymaxQueueModuleOptions = {
       connection: { url: 'redis://x' },
-      shutdown: { drainTimeoutMs: 0 },
+      shutdown: { drainTimeoutMs: 0 }
     }
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('shutdown.drainTimeoutMs must be > 0')
   })
 
   it.each([-1, -1000])('refuses shutdown.drainTimeoutMs %p, and says it must be > 0', (value) => {
     const opts = {
       connection: { url: 'redis://x' },
-      shutdown: { drainTimeoutMs: value },
+      shutdown: { drainTimeoutMs: value }
     } as unknown as BymaxQueueModuleOptions
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('shutdown.drainTimeoutMs must be > 0')
   })
 
@@ -220,12 +220,12 @@ describe('validateOptions', () => {
     // A negative TTL is meaningless.
     const opts: BymaxQueueModuleOptions = {
       connection: { url: 'redis://x' },
-      metrics: { cacheTtlMs: -1 },
+      metrics: { cacheTtlMs: -1 }
     }
     expect(
       reasonOf(() => {
         validateOptions(opts)
-      }),
+      })
     ).toBe('metrics.cacheTtlMs must be >= 0')
   })
 
@@ -235,7 +235,7 @@ describe('validateOptions', () => {
       validateOptions({
         connection: { options: { host: 'localhost' } },
         metrics: { cacheTtlMs: 0 },
-        shutdown: { drainTimeoutMs: 1000 },
+        shutdown: { drainTimeoutMs: 1000 }
       })
     }).not.toThrow()
   })
@@ -249,7 +249,7 @@ describe('validateOptions', () => {
         expect(
           reasonOf(() => {
             validateOptions(opts)
-          }),
+          })
         ).toBe(`${key} must be a whole number from 1 to 2147483647`)
       }
       for (const good of [1500, 2_147_483_647]) {
@@ -257,7 +257,7 @@ describe('validateOptions', () => {
           validateOptions({ connection: { url: 'redis://x' }, [key]: good })
         }).not.toThrow()
       }
-    },
+    }
   )
 })
 
@@ -280,20 +280,20 @@ describe('validateOptions — a switch must be a boolean', () => {
     ['an object', {}, 'an object'],
     ['a boxed false', new Boolean(false), 'an object'],
     ['an array', [], 'an array'],
-    ['null', null, 'null'],
+    ['null', null, 'null']
   ]
 
   it.each(
-    flags.flatMap((flag) => refused.map(([label, value, type]) => [flag, label, value, type])),
+    flags.flatMap((flag) => refused.map(([label, value, type]) => [flag, label, value, type]))
   )(
     'refuses %s when it is %s, naming the option and only the type',
     (flag, _label, value, type) => {
       expect(
         reasonOf(() => {
           validateOptions(withFlag(flag as string, value))
-        }),
+        })
       ).toBe(`${flag as string} must be a boolean, received ${type as string}`)
-    },
+    }
   )
 
   it.each(flags.flatMap((flag) => [true, false, undefined].map((value) => [flag, value])))(
@@ -302,6 +302,6 @@ describe('validateOptions — a switch must be a boolean', () => {
       expect(() => {
         validateOptions(withFlag(flag as string, value))
       }).not.toThrow()
-    },
+    }
   )
 })

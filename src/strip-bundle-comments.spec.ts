@@ -58,8 +58,8 @@ describe('strip-bundle-comments', () => {
         'export const a = 1 // trailing',
         '// a comment on its own line',
         'export const b = /* inline */ 2',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     })
 
     expect(run(dist).status).toBe(0)
@@ -94,17 +94,17 @@ describe('strip-bundle-comments', () => {
         '     second */ 1',
         '}',
         'console.log(String(f()))',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     })
     const before = spawnSync(process.execPath, [join(dist, 'server', 'index.mjs')], {
-      encoding: 'utf8',
+      encoding: 'utf8'
     }).stdout
 
     run(dist)
 
     const after = spawnSync(process.execPath, [join(dist, 'server', 'index.mjs')], {
-      encoding: 'utf8',
+      encoding: 'utf8'
     }).stdout
     expect(before).toBe('undefined\n')
     expect(after).toBe(before)
@@ -123,7 +123,7 @@ describe('strip-bundle-comments', () => {
     ['a /*! legal */ block', '/*! Copyright */'],
     ['a //! legal line', '//! Copyright'],
     ['an @license block', '/** @license MIT */'],
-    ['an @preserve block', '/* @preserve keep me */'],
+    ['an @preserve block', '/* @preserve keep me */']
   ])('keeps %s', (_label, comment) => {
     const dist = layout({ 'index.mjs': `${comment}\nexport const a = 1\n` })
 
@@ -141,7 +141,7 @@ describe('strip-bundle-comments', () => {
       'function make() {',
       '  return /* @__PURE__ */ other()',
       '}',
-      '',
+      ''
     ].join('\n')
     const dist = layout({ 'index.mjs': source })
 
@@ -155,13 +155,13 @@ describe('strip-bundle-comments', () => {
   // esbuild writes `// src/...` between modules; they tell a reader which file a stretch came from.
   it('keeps the region markers and removes other line comments', () => {
     const dist = layout({
-      'index.mjs': '// src/server/a.ts\nconst a = 1\n// note\n// src/server/b.ts\nconst b = 2\n',
+      'index.mjs': '// src/server/a.ts\nconst a = 1\n// note\n// src/server/b.ts\nconst b = 2\n'
     })
 
     run(dist)
 
     expect(read(dist, 'index.mjs')).toBe(
-      '// src/server/a.ts\nconst a = 1\n// src/server/b.ts\nconst b = 2\n',
+      '// src/server/a.ts\nconst a = 1\n// src/server/b.ts\nconst b = 2\n'
     )
   })
 
@@ -172,7 +172,7 @@ describe('strip-bundle-comments', () => {
       'const tpl = `a // b ${1 /* real */} /* c */`',
       'const re = /\\/\\/ not a comment/',
       'const block = "/* still a string */"',
-      '',
+      ''
     ].join('\n')
     const dist = layout({ 'index.mjs': source })
 
@@ -184,7 +184,7 @@ describe('strip-bundle-comments', () => {
   it('gives the same bytes when it runs twice', () => {
     const dist = layout({
       'index.mjs':
-        '/** a */\nexport const a = 1 // b\n// src/x.ts\nexport const c = /* @__PURE__ */ f()\n',
+        '/** a */\nexport const a = 1 // b\n// src/x.ts\nexport const c = /* @__PURE__ */ f()\n'
     })
 
     run(dist)
@@ -215,7 +215,7 @@ describe('strip-bundle-comments', () => {
       'index.mjs': '// gone\nconst a = 1\n',
       'index.d.ts': dts,
       'index.d.cts': dts,
-      'helper.mjs': other,
+      'helper.mjs': other
     })
 
     run(dist)
@@ -239,7 +239,7 @@ describe('strip-bundle-comments', () => {
 function inScript(body: string): string {
   const code = `import * as strip from ${JSON.stringify(pathToFileURL(SCRIPT).href)}\n${body}`
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
   if (result.status !== 0) throw new Error(`snippet failed: ${result.stderr}`)
   return result.stdout
@@ -264,8 +264,8 @@ describe('strip-bundle-comments never changes the program', () => {
     ['a division and a regular expression', 'console.log(8/*x*//2)\n'],
     [
       'a blank, the comment, then a name',
-      'function f() { return /*x*/1 }\nconsole.log(String(f()))\n',
-    ],
+      'function f() { return /*x*/1 }\nconsole.log(String(f()))\n'
+    ]
   ])('keeps %s apart', (_label, source) => {
     const dist = layout({ 'index.mjs': source })
     const before = printed(dist)
@@ -289,7 +289,7 @@ describe('strip-bundle-comments never changes the program', () => {
     // The strip proves its own work: the program with the comments printed away must be the same.
     it('accepts a result that differs from the source only in comments', () => {
       const out = inScript(
-        `console.log(strip.sameProgram('function f(){return/*x*/ 1}', 'function f(){return 1}'))`,
+        `console.log(strip.sameProgram('function f(){return/*x*/ 1}', 'function f(){return 1}'))`
       )
 
       expect(out.trim()).toBe('true')
@@ -298,10 +298,10 @@ describe('strip-bundle-comments never changes the program', () => {
     it.each([
       ['fused tokens', 'function f(){return/*x*/1}', 'function f(){return1}'],
       ['two pluses that became an increment', 'a+/*x*/+b', 'a++b'],
-      ['a changed value', 'const a = 1', 'const a = 2'],
+      ['a changed value', 'const a = 1', 'const a = 2']
     ])('rejects %s', (_label, before, after) => {
       const out = inScript(
-        `console.log(strip.sameProgram(${JSON.stringify(before)}, ${JSON.stringify(after)}))`,
+        `console.log(strip.sameProgram(${JSON.stringify(before)}, ${JSON.stringify(after)}))`
       )
 
       expect(out.trim()).toBe('false')
@@ -314,7 +314,7 @@ describe('strip-bundle-comments never changes the program', () => {
 
       const out = inScript(
         `const r = strip.stripDirectory(${JSON.stringify(dist)}, (s) => s.replace(/\\/\\*x\\*\\/ /, '').replace('return 1', 'return1'))\n` +
-          `console.log(JSON.stringify({ ok: r.ok, message: r.message }))`,
+          `console.log(JSON.stringify({ ok: r.ok, message: r.message }))`
       )
 
       const result = JSON.parse(out) as { ok: boolean; message: string }

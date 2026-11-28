@@ -38,9 +38,9 @@ beforeAll(async () => {
     imports: [
       BymaxQueueModule.forRoot({
         connection: { url: redis.url },
-        shutdown: { drainTimeoutMs: 1000 },
-      }),
-    ],
+        shutdown: { drainTimeoutMs: 1000 }
+      })
+    ]
   })
   class Host {}
 
@@ -88,7 +88,7 @@ describe('E2E — the log of a failed job', () => {
         if (job.name === 'child' || handedBack.has(job.name)) return
         handedBack.add(job.name)
         await handBack(job, queues)
-      },
+      }
     })
 
     for (const name of ['delayed', 'waiting', 'parent', 'limited']) {
@@ -110,8 +110,8 @@ describe('E2E — the log of a failed job', () => {
         jobName: 'charge',
         jobId: 'c1',
         attempt,
-        errorClass: 'PaymentDeclined',
-      })),
+        errorClass: 'PaymentDeclined'
+      }))
     )
     expect(JSON.stringify(lines)).not.toContain(SECRET)
   }, 30_000)

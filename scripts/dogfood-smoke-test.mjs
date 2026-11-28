@@ -86,7 +86,7 @@ const EXPECTED_SERVER_EXPORTS = [
   'MAX_WORKER_CONCURRENCY',
   'DEFAULT_JOB_OPTIONS',
   'DEFAULT_METRICS_CACHE_TTL_MS',
-  'DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS',
+  'DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS'
 ]
 
 const EXPECTED_SHARED_EXPORTS = ['JOB_STATUS', 'QUEUE_ERROR_CODES']
@@ -110,7 +110,7 @@ const describeFailure = (result) =>
     result.signal ? `signal ${result.signal}` : null,
     result.error ? `spawn error: ${result.error.message}` : null,
     `--- stdout ---\n${result.stdout ?? ''}`,
-    `--- stderr ---\n${result.stderr ?? ''}`,
+    `--- stderr ---\n${result.stderr ?? ''}`
   ]
     .filter(Boolean)
     .join('\n')
@@ -190,8 +190,8 @@ try {
   const unexpected = contentLines.filter(
     (f) =>
       !ALLOWED_TARBALL_PATHS.some(
-        (entry) => f === entry || (entry.endsWith('/') && f.startsWith(entry)),
-      ),
+        (entry) => f === entry || (entry.endsWith('/') && f.startsWith(entry))
+      )
   )
   if (unexpected.length === 0) {
     pass(`Tarball contains only dist/ + meta files (${contentLines.length} entries)`)
@@ -250,12 +250,12 @@ try {
           bullmq: '^5.16.0',
           ioredis: '^5.0.0',
           'reflect-metadata': '^0.2.0',
-          rxjs: '^7.8.0',
-        },
+          rxjs: '^7.8.0'
+        }
       },
       null,
-      2,
-    ),
+      2
+    )
   )
   // `--ignore-scripts` is not a shortcut: this check proves the package RESOLVES,
   // and no lifecycle script participates in that. Leaving them on makes the check
@@ -267,7 +267,7 @@ try {
   const installResult = spawnSync('pnpm', ['install', '--no-frozen-lockfile', '--ignore-scripts'], {
     cwd: consumerDir,
     encoding: 'utf8',
-    timeout: 180_000,
+    timeout: 180_000
   })
   if (installResult.status !== 0) {
     // pnpm reports this class of failure on stdout, not stderr. Printing only
@@ -281,12 +281,12 @@ try {
       "const m = await import('@bymax-one/nest-queue');",
       "if (!('BymaxQueueModule' in m)) process.exit(3);",
       "const s = await import('@bymax-one/nest-queue/shared');",
-      "if (!('JOB_STATUS' in s)) process.exit(4);",
+      "if (!('JOB_STATUS' in s)) process.exit(4);"
     ].join('')
     const esmResult = spawnSync('node', ['--input-type=module', '-e', esmProbe], {
       cwd: consumerDir,
       encoding: 'utf8',
-      timeout: 60_000,
+      timeout: 60_000
     })
     esmResult.status === 0
       ? pass('ESM: both subpaths resolve via the exports map from consumer cwd')
@@ -299,12 +299,12 @@ try {
       "const m = require('@bymax-one/nest-queue');",
       "if (!('BymaxQueueModule' in m)) process.exit(3);",
       "const s = require('@bymax-one/nest-queue/shared');",
-      "if (!('JOB_STATUS' in s)) process.exit(4);",
+      "if (!('JOB_STATUS' in s)) process.exit(4);"
     ].join('')
     const cjsResult = spawnSync('node', ['--input-type=commonjs', '-e', cjsProbe], {
       cwd: consumerDir,
       encoding: 'utf8',
-      timeout: 60_000,
+      timeout: 60_000
     })
     cjsResult.status === 0
       ? pass('CJS: both subpaths resolve via the exports map with require()')
@@ -331,7 +331,7 @@ section('7. Behavioral smoke (forRoot + fail-fast validation)')
 try {
   const { BymaxQueueModule, QueueException, QUEUE_ERROR_CODES } = serverEsm
   const dynamicModule = BymaxQueueModule.forRoot({
-    connection: { url: 'redis://localhost:6379' },
+    connection: { url: 'redis://localhost:6379' }
   })
   const wired =
     dynamicModule.module === BymaxQueueModule &&

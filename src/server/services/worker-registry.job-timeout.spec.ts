@@ -21,9 +21,9 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
-  }),
+  })
 }))
 
 /** A connection stub whose duplicates can be quit or disconnected. */
@@ -33,8 +33,8 @@ function fakeConnection(): ConnectionResolver {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
   return { getClient: jest.fn<Redis, []>().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -51,7 +51,7 @@ function makeOptions(): ResolvedQueueOptions {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -60,13 +60,13 @@ const job = { id: '7', name: 'send', data: {} } as unknown as Job
 /** The processor registered for `jobTimeoutMs`, or for no timeout when it is undefined. */
 function registered(
   handler: (job: Job, signal?: AbortSignal) => Promise<unknown>,
-  jobTimeoutMs?: number,
+  jobTimeoutMs?: number
 ): Processor {
   const registry = new WorkerRegistry(fakeConnection(), makeOptions())
   registry.register({
     queueName: 'q',
     handler,
-    ...(jobTimeoutMs === undefined ? {} : { options: { jobTimeoutMs } }),
+    ...(jobTimeoutMs === undefined ? {} : { options: { jobTimeoutMs } })
   })
   const processor = processors.at(-1)
   if (processor === undefined) throw new Error('no processor registered')
@@ -173,7 +173,7 @@ describe('WorkerRegistry — jobTimeoutMs', () => {
 
   it.each([
     ['mid-job', false],
-    ['before the call', true],
+    ['before the call', true]
   ])("hands the handler the reason BullMQ's signal aborted %s", async (_when, early) => {
     let seen: AbortSignal | undefined
     const reason = new Error('shutdown')
@@ -267,16 +267,16 @@ describe('WorkerRegistry — jobTimeoutMs validation', () => {
         registry.register({
           queueName: 'q',
           handler: () => Promise.resolve(),
-          options: { jobTimeoutMs: bad },
+          options: { jobTimeoutMs: bad }
         })
       })
 
       expect(error.code).toBe('queue.worker_registration_failed')
       expect(error.details).toStrictEqual({
         reason: 'jobTimeoutMs must be a whole number from 1 to 2147483647',
-        actual: bad,
+        actual: bad
       })
-    },
+    }
   )
 
   it.each([1, 2_147_483_647])('accepts %s, the ends of the supported range', (ok) => {
@@ -286,8 +286,8 @@ describe('WorkerRegistry — jobTimeoutMs validation', () => {
       registry.register({
         queueName: 'q',
         handler: () => Promise.resolve(),
-        options: { jobTimeoutMs: ok },
-      }),
+        options: { jobTimeoutMs: ok }
+      })
     ).not.toThrow()
   })
 
@@ -298,12 +298,12 @@ describe('WorkerRegistry — jobTimeoutMs validation', () => {
       registry.registerSandboxed({
         queueName: 'q',
         processorFile: '/abs/processor.js',
-        options: { jobTimeoutMs: 1000 },
+        options: { jobTimeoutMs: 1000 }
       })
     })
 
     expect(error.details).toStrictEqual({
-      reason: 'jobTimeoutMs is not available for sandboxed workers',
+      reason: 'jobTimeoutMs is not available for sandboxed workers'
     })
   })
 })

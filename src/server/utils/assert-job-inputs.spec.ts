@@ -33,7 +33,7 @@ const BAD: [string, unknown, string][] = [
   ['NaN', NaN, 'a number that is not finite'],
   ['-1', -1, '-1'],
   ['1.5', 1.5, '1.5'],
-  ['a sentinel string', SENTINEL, 'a string'],
+  ['a sentinel string', SENTINEL, 'a string']
 ]
 
 /** Each numeric option, as the path under `opts` it is named by and how to set it. */
@@ -43,7 +43,7 @@ const OPTIONS: [string, (value: unknown) => JobsOptions][] = [
   ['priority', (value) => ({ priority: value }) as JobsOptions],
   ['backoff.delay', (value) => ({ backoff: { type: 'fixed', delay: value } }) as JobsOptions],
   ['removeOnFail.count', (value) => ({ removeOnFail: { count: value } }) as JobsOptions],
-  ['removeOnComplete.age', (value) => ({ removeOnComplete: { age: value } }) as JobsOptions],
+  ['removeOnComplete.age', (value) => ({ removeOnComplete: { age: value } }) as JobsOptions]
 ]
 
 describe('assertJobInputs', () => {
@@ -61,14 +61,14 @@ describe('assertJobInputs', () => {
         expect(reason).toContain(`options.${path}`)
         expect(reason).toContain(`received ${got}`)
         expect(reason).not.toContain(SENTINEL)
-      },
+      }
     )
 
     it('accepts a whole number', () => {
       expect(
         refusal(() => {
           assertJobInputs(build(path === 'priority' ? 3 : 1000), 'options')
-        }),
+        })
       ).toBeUndefined()
     })
   })
@@ -77,12 +77,12 @@ describe('assertJobInputs', () => {
     expect(
       refusal(() => {
         assertJobInputs(undefined, 'options')
-      }),
+      })
     ).toBeUndefined()
     expect(
       refusal(() => {
         assertJobInputs({ jobId: 'job-1', lifo: true }, 'options')
-      }),
+      })
     ).toBeUndefined()
   })
 
@@ -116,11 +116,11 @@ describe('assertJobInputs', () => {
 
     expect(id).toMatchObject({
       code: QUEUE_ERROR_CODES.INVALID_JOB_ID,
-      details: { field: 'jobId' },
+      details: { field: 'jobId' }
     })
     expect(parent).toMatchObject({
       code: QUEUE_ERROR_CODES.INVALID_JOB_ID,
-      details: { field: 'parent.id' },
+      details: { field: 'parent.id' }
     })
     expect(JSON.stringify([id, parent])).not.toMatch(/active|failed/)
   })
@@ -131,13 +131,13 @@ function tree(where: 'root' | 'child' | 'grandchild', opts: JobsOptions): FlowJo
   const grandchild: FlowJob = {
     name: 'g',
     queueName: 'q',
-    ...(where === 'grandchild' ? { opts } : {}),
+    ...(where === 'grandchild' ? { opts } : {})
   }
   const child: FlowJob = {
     name: 'c',
     queueName: 'q',
     ...(where === 'child' ? { opts } : {}),
-    children: [{ name: 'sibling', queueName: 'q' }, grandchild],
+    children: [{ name: 'sibling', queueName: 'q' }, grandchild]
   }
   return { name: 'r', queueName: 'q', ...(where === 'root' ? { opts } : {}), children: [child] }
 }
@@ -146,7 +146,7 @@ describe('assertFlowTree', () => {
   it.each([
     ['root', 'flow.opts'],
     ['child', 'flow.children[0].opts'],
-    ['grandchild', 'flow.children[0].children[1].opts'],
+    ['grandchild', 'flow.children[0].children[1].opts']
   ] as const)('refuses a bad option on the %s and names its path', (where, path) => {
     for (const [, value] of BAD) {
       const r = refusal(() => {
@@ -162,12 +162,12 @@ describe('assertFlowTree', () => {
     expect(
       refusal(() => {
         assertFlowTree(tree('grandchild', { jobId: 'wait' }), 'flow')
-      })?.code,
+      })?.code
     ).toBe(QUEUE_ERROR_CODES.INVALID_JOB_ID)
     expect(
       refusal(() => {
         assertFlowTree(tree('child', { parent: { id: 'id', queue: 'q' } }), 'flow')
-      })?.code,
+      })?.code
     ).toBe(QUEUE_ERROR_CODES.INVALID_JOB_ID)
   })
 
@@ -175,7 +175,7 @@ describe('assertFlowTree', () => {
     expect(
       refusal(() => {
         assertFlowTree(tree('child', { delay: 10, attempts: 2 }), 'flow')
-      }),
+      })
     ).toBeUndefined()
   })
 })
@@ -197,7 +197,7 @@ describe('assertFlowTree — a tree that is not well formed', () => {
     ['null', null, 'null'],
     ['a string', SENTINEL, 'a string'],
     ['an array', [node()], 'an array'],
-    ['a number', 7, '7'],
+    ['a number', 7, '7']
   ])('refuses a tree that is %s, naming it and the type', (_label, flow, got) => {
     expect(reasonOf(flow)).toBe(`flow must be an object, received ${got}`)
   })
@@ -205,20 +205,20 @@ describe('assertFlowTree — a tree that is not well formed', () => {
   it.each([
     ['a string', SENTINEL, 'a string'],
     ['an object', { 0: node() }, 'an object'],
-    ['a number', 3, '3'],
+    ['a number', 3, '3']
   ])('refuses children that are %s', (_label, children, got) => {
     expect(reasonOf(node({ children }))).toBe(`flow.children must be an array, received ${got}`)
   })
 
   it('refuses a child that is null, a string or an array, by its path', () => {
     expect(reasonOf(node({ children: [node(), null] }))).toBe(
-      'flow.children[1] must be an object, received null',
+      'flow.children[1] must be an object, received null'
     )
     expect(reasonOf(node({ children: [node({ children: [SENTINEL] })] }))).toBe(
-      'flow.children[0].children[0] must be an object, received a string',
+      'flow.children[0].children[0] must be an object, received a string'
     )
     expect(reasonOf(node({ children: [[]] }))).toBe(
-      'flow.children[0] must be an object, received an array',
+      'flow.children[0] must be an object, received an array'
     )
   })
 
@@ -254,7 +254,7 @@ describe('assertFlowTree — a tree that is not well formed', () => {
         get opts(): JobsOptions {
           reads += 1
           return { attempts: 2 }
-        },
+        }
       })
     }
 
@@ -291,7 +291,7 @@ describe('assertFlowTree — a tree that is not well formed', () => {
       get attempts(): number {
         reads += 1
         return reads === 1 ? 2 : -1
-      },
+      }
     }
     const copy = assertFlowTree(node({ children: [node({ opts })] }), 'flow')
 
@@ -307,7 +307,7 @@ describe('assertFlowTree — a tree that is not well formed', () => {
       get: () => {
         reads += 1
         return reads === 1 ? [node()] : [null]
-      },
+      }
     })
 
     expect(assertFlowTree(flow, 'flow').children).toHaveLength(1)
@@ -341,21 +341,21 @@ describe('assertJobInputs — the options are read once', () => {
         get delay(): number {
           reads.delay += 1
           return reads.delay === 1 ? 10 : -1
-        },
+        }
       },
       removeOnFail: {
         get age(): number {
           reads.age += 1
           return reads.age === 1 ? 5 : -1
-        },
+        }
       },
       parent: {
         queue: 'q',
         get id(): string {
           reads.id += 1
           return reads.id === 1 ? 'p' : 'active'
-        },
-      },
+        }
+      }
     }
 
     const copy = assertJobInputs(options, 'options')
@@ -365,7 +365,7 @@ describe('assertJobInputs — the options are read once', () => {
       attempts: 3,
       backoff: { type: 'fixed', delay: 10 },
       removeOnFail: { age: 5 },
-      parent: { queue: 'q', id: 'p' },
+      parent: { queue: 'q', id: 'p' }
     })
   })
 
@@ -417,22 +417,22 @@ describe('assertJobInputs — objects that hold their values as inherited getter
       backoff: instanceOf({ type: 'exponential', delay: 10, jitter: 0.5 }),
       removeOnComplete: instanceOf({ age: 5, count: 6 }),
       removeOnFail: instanceOf({ age: 7, count: 8 }),
-      parent: instanceOf({ id: 'p', queue: 'q' }),
+      parent: instanceOf({ id: 'p', queue: 'q' })
     })
 
     expect(copy).toEqual({
       backoff: { type: 'exponential', delay: 10, jitter: 0.5 },
       removeOnComplete: { age: 5, count: 6 },
       removeOnFail: { age: 7, count: 8 },
-      parent: { id: 'p', queue: 'q' },
+      parent: { id: 'p', queue: 'q' }
     })
   })
 
   it('refuses a bad value that a getter holds in a nested object', () => {
     expect(
       refusal(() =>
-        assertJobInputs(asOptions({ removeOnFail: instanceOf({ count: -1 }) }), 'options'),
-      ),
+        assertJobInputs(asOptions({ removeOnFail: instanceOf({ count: -1 }) }), 'options')
+      )
     ).toMatchObject({ code: QUEUE_ERROR_CODES.INVALID_OPTIONS })
   })
 
@@ -457,7 +457,7 @@ describe('assertJobInputs — objects that hold their values as inherited getter
       expect(refused?.code).toBe(QUEUE_ERROR_CODES.INVALID_OPTIONS)
       expect((refused?.details as { reason: string }).reason).toContain(`options.${key}`)
       expect((refused?.details as { reason: string }).reason).toContain('an array')
-    },
+    }
   )
 
   it('gives a tree node without options no options key', () => {

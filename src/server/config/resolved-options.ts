@@ -15,7 +15,7 @@ import {
   DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
   DEFAULT_CONNECTION_READY_TIMEOUT_MS,
   DEFAULT_COMMAND_TIMEOUT_MS,
-  DEFAULT_ENQUEUE_TIMEOUT_MS,
+  DEFAULT_ENQUEUE_TIMEOUT_MS
 } from '../constants/default-options'
 
 /** Fully-resolved options — every optional field of the input is filled. */
@@ -65,15 +65,15 @@ export function applyDefaults(given: BymaxQueueModuleOptions): Readonly<Resolved
     metrics: {
       enabled: opts.metrics?.enabled ?? false,
       cacheTtlMs: opts.metrics?.cacheTtlMs ?? DEFAULT_METRICS_CACHE_TTL_MS,
-      collectTimeoutMs: opts.metrics?.collectTimeoutMs ?? DEFAULT_METRICS_COLLECT_TIMEOUT_MS,
+      collectTimeoutMs: opts.metrics?.collectTimeoutMs ?? DEFAULT_METRICS_COLLECT_TIMEOUT_MS
     },
     shutdown: {
       drainTimeoutMs: opts.shutdown?.drainTimeoutMs ?? DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-      drainOnShutdown: opts.shutdown?.drainOnShutdown ?? false,
+      drainOnShutdown: opts.shutdown?.drainOnShutdown ?? false
     },
     connectionReadyTimeoutMs: opts.connectionReadyTimeoutMs ?? DEFAULT_CONNECTION_READY_TIMEOUT_MS,
     commandTimeoutMs: opts.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS,
-    enqueueTimeoutMs: opts.enqueueTimeoutMs ?? DEFAULT_ENQUEUE_TIMEOUT_MS,
+    enqueueTimeoutMs: opts.enqueueTimeoutMs ?? DEFAULT_ENQUEUE_TIMEOUT_MS
   }
   if (opts.telemetry !== undefined) base.telemetry = opts.telemetry
 
@@ -92,9 +92,9 @@ export function applyDefaults(given: BymaxQueueModuleOptions): Readonly<Resolved
     'connection',
     descriptorOf({
       get: (): QueueConnectionConfig => connection,
-      enumerable: false,
+      enumerable: false
       // `configurable` is left out: a property that is new on `base` defaults to non-configurable.
-    }),
+    })
   )
 
   return Object.freeze(base) as Readonly<ResolvedQueueOptions>

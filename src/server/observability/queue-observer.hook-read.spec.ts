@@ -16,7 +16,7 @@ const RUN = {
   traceEnqueue: (registry: QueueObserverRegistry): Promise<string> =>
     registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve('done')),
   traceProcess: (registry: QueueObserverRegistry): Promise<string> =>
-    registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done')),
+    registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done'))
 } as const
 
 /** An observer whose `hook` is the host's getter. */
@@ -38,8 +38,8 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       {
         event: 'QUEUE_OBSERVER_FAILED',
         message: `A queue observer threw from ${hook}; it is ignored and the job is not affected`,
-        hook,
-      },
+        hook
+      }
     ]
 
     it('runs the operation and logs one failure when reading the hook throws', async () => {
@@ -47,7 +47,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       registry.register(
         observerWith(hook, () => {
           throw new Error('SENTINEL-getter')
-        }),
+        })
       )
 
       await expect(RUN[hook](registry)).resolves.toBe('done')
@@ -60,7 +60,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       ['a string', 'x'],
       ['a number', 7],
       ['an object', {}],
-      ['true', true],
+      ['true', true]
     ])('runs the operation and logs one failure when the hook is %s', async (_label, value) => {
       const registry = new QueueObserverRegistry()
       registry.register(observerWith(hook, () => value))
@@ -79,7 +79,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         await expect(RUN[hook](registry)).resolves.toBe('done')
 
         expect(warn).not.toHaveBeenCalled()
-      },
+      }
     )
 
     it('reads the hook once for one operation', async () => {
@@ -89,7 +89,7 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         observerWith(hook, () => {
           reads()
           return (_info: unknown, _a: unknown, run: () => Promise<unknown>) => run()
-        }),
+        })
       )
 
       await RUN[hook](registry)
@@ -103,13 +103,13 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       registry.register(
         observerWith(hook, () => {
           throw new Error('first')
-        }),
+        })
       )
       registry.register(
         observerWith(hook, () => (_info: unknown, _a: unknown, run: () => Promise<unknown>) => {
           seen.push('second')
           return run()
-        }),
+        })
       )
 
       await expect(RUN[hook](registry)).resolves.toBe('done')
@@ -117,5 +117,5 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       expect(seen).toEqual(['second'])
       expect(loggedEvents(warn)).toStrictEqual(failedOnce)
     })
-  },
+  }
 )

@@ -51,7 +51,7 @@ function identify(job: unknown): Record<string, string | number> {
   return {
     ...(typeof name === 'string' && { jobName: fit(name) }),
     ...(typeof id === 'string' && { jobId: fit(id) }),
-    ...(typeof attemptsMade === 'number' && { attempt: attemptsMade }),
+    ...(typeof attemptsMade === 'number' && { attempt: attemptsMade })
   }
 }
 
@@ -75,8 +75,8 @@ export function attachWorkerListeners(worker: WorkerEmitter, logger: Logger, que
       logEvent(QUEUE_LOG_EVENTS.JOB_FAILED, 'A job attempt failed', {
         queue,
         ...identify(job),
-        errorClass: classOf(error),
-      }),
+        errorClass: classOf(error)
+      })
     )
   })
 }

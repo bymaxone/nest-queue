@@ -13,7 +13,7 @@ import {
   RATE_LIMIT_ERROR,
   RateLimitError,
   WaitingChildrenError,
-  WaitingError,
+  WaitingError
 } from 'bullmq'
 import {
   context,
@@ -21,14 +21,14 @@ import {
   ROOT_CONTEXT,
   SpanKind,
   SpanStatusCode,
-  trace,
+  trace
 } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import {
   BasicTracerProvider,
   InMemorySpanExporter,
-  SimpleSpanProcessor,
+  SimpleSpanProcessor
 } from '@opentelemetry/sdk-trace-base'
 import { QueueException, QueueObserverRegistry, QUEUE_ERROR_CODES } from '@bymax-one/nest-queue'
 import { QueueTracingObserver } from './queue-tracing.observer'
@@ -40,7 +40,7 @@ beforeAll(() => {
   context.setGlobalContextManager(contextManager)
   propagation.setGlobalPropagator(new W3CTraceContextPropagator())
   trace.setGlobalTracerProvider(
-    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }),
+    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
   )
 })
 
@@ -67,7 +67,7 @@ function visible(span: ReturnType<typeof spanNamed>): string {
     name: span.name,
     attributes: span.attributes,
     status: span.status,
-    events: span.events,
+    events: span.events
   })
 }
 
@@ -77,7 +77,7 @@ describe('QueueTracingObserver — enqueue', () => {
     const carrier: Record<string, string> = {}
 
     const result = await observer.traceEnqueue({ queue: 'email', job: 'send' }, carrier, () =>
-      Promise.resolve('added'),
+      Promise.resolve('added')
     )
 
     expect(result).toBe('added')
@@ -85,7 +85,7 @@ describe('QueueTracingObserver — enqueue', () => {
     expect(span.kind).toBe(SpanKind.PRODUCER)
     expect(span.attributes).toEqual({ 'bymax.queue.name': 'email' })
     expect(carrier.traceparent).toBe(
-      `00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`,
+      `00-${span.spanContext().traceId}-${span.spanContext().spanId}-01`
     )
   })
 
@@ -118,12 +118,12 @@ describe('QueueTracingObserver — enqueue', () => {
       QUEUE_ERROR_CODES.STORAGE_FULL,
       HttpStatus.SERVICE_UNAVAILABLE,
       {
-        secret: 'SENTINEL',
-      },
+        secret: 'SENTINEL'
+      }
     )
 
     await expect(
-      observer.traceEnqueue({ queue: 'email' }, {}, () => Promise.reject(error)),
+      observer.traceEnqueue({ queue: 'email' }, {}, () => Promise.reject(error))
     ).rejects.toBe(error)
 
     const span = spanNamed('queue.enqueue')
@@ -134,27 +134,27 @@ describe('QueueTracingObserver — enqueue', () => {
   it.each([
     [
       'a getResponse that is not a function',
-      Object.assign(new Error('original'), { getResponse: 'x' }),
+      Object.assign(new Error('original'), { getResponse: 'x' })
     ],
     [
       'a getResponse that throws',
       Object.assign(new Error('original'), {
         getResponse: () => {
           throw new Error('inspection failed')
-        },
-      }),
+        }
+      })
     ],
-    ['null', null],
+    ['null', null]
   ])('rethrows the original failure as it is when inspecting %s fails', async (_label, error) => {
     const observer = new QueueTracingObserver(new QueueObserverRegistry())
 
     await expect(
-      observer.traceEnqueue({ queue: 'email' }, {}, () => Promise.reject(error as Error)),
+      observer.traceEnqueue({ queue: 'email' }, {}, () => Promise.reject(error as Error))
     ).rejects.toBe(error)
 
     expect(spanNamed('queue.enqueue').status).toEqual({
       code: SpanStatusCode.ERROR,
-      message: 'error',
+      message: 'error'
     })
   })
 
@@ -163,16 +163,16 @@ describe('QueueTracingObserver — enqueue', () => {
     ['an Error with a plain message', new Error('text')],
     [
       'a QueueException whose code is not a string',
-      Object.assign(new Error('x'), { getResponse: () => ({ error: { code: 7 } }) }),
+      Object.assign(new Error('x'), { getResponse: () => ({ error: { code: 7 } }) })
     ],
     [
       'an object whose getResponse answers an object with no error',
-      Object.assign(new Error('x'), { getResponse: () => ({}) }),
+      Object.assign(new Error('x'), { getResponse: () => ({}) })
     ],
     [
       'an object with getResponse that answers nothing',
-      Object.assign(new Error('x'), { getResponse: () => undefined }),
-    ],
+      Object.assign(new Error('x'), { getResponse: () => undefined })
+    ]
   ])('marks a failure that is %s as an error, with no text of it', async (_label, error) => {
     const observer = new QueueTracingObserver(new QueueObserverRegistry())
 
@@ -192,9 +192,7 @@ describe('QueueTracingObserver — process', () => {
 
     // The worker runs later, outside any active context.
     const result = await context.with(ROOT_CONTEXT, () =>
-      observer.traceProcess({ queue: 'email', job: 'send' }, carrier, () =>
-        Promise.resolve('done'),
-      ),
+      observer.traceProcess({ queue: 'email', job: 'send' }, carrier, () => Promise.resolve('done'))
     )
 
     expect(result).toBe('done')
@@ -210,7 +208,7 @@ describe('QueueTracingObserver — process', () => {
     const observer = new QueueTracingObserver(new QueueObserverRegistry())
 
     await context.with(ROOT_CONTEXT, () =>
-      observer.traceProcess({ queue: 'email' }, {}, () => Promise.resolve()),
+      observer.traceProcess({ queue: 'email' }, {}, () => Promise.resolve())
     )
 
     expect(spanNamed('queue.process').parentSpanContext).toBeUndefined()
@@ -225,11 +223,11 @@ describe('QueueTracingObserver — process', () => {
           inner.end()
           return Promise.resolve()
         })
-      }),
+      })
     )
 
     expect(spanNamed('side effect').parentSpanContext?.spanId).toBe(
-      spanNamed('queue.process').spanContext().spanId,
+      spanNamed('queue.process').spanContext().spanId
     )
   })
 
@@ -237,7 +235,7 @@ describe('QueueTracingObserver — process', () => {
     ['DelayedError', () => new DelayedError(), 'delayed'],
     ['WaitingChildrenError', () => new WaitingChildrenError(), 'waiting_children'],
     ['RateLimitError', () => new RateLimitError(), 'rate_limited'],
-    ['WaitingError', () => new WaitingError(), 'waiting'],
+    ['WaitingError', () => new WaitingError(), 'waiting']
   ])(
     'ends the span without an error status when the processor hands the job back with %s',
     async (_name, make, outcome) => {
@@ -245,16 +243,16 @@ describe('QueueTracingObserver — process', () => {
       const error = make()
 
       await expect(
-        observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error)),
+        observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error))
       ).rejects.toBe(error)
 
       const span = spanNamed('queue.process')
       expect(span.status).toEqual({ code: SpanStatusCode.UNSET })
       expect(span.attributes).toEqual({
         'bymax.queue.name': 'email',
-        'bymax.queue.outcome': outcome,
+        'bymax.queue.outcome': outcome
       })
-    },
+    }
   )
 
   it('reads a hand-back the way BullMQ does, and marks any other error as a failure whatever it is called', async () => {
@@ -280,7 +278,7 @@ describe('QueueTracingObserver — process', () => {
       new Error('DelayedError'),
       Object.assign(new Error('x'), { name: 'MyDelayedError' }),
       'text',
-      null,
+      null
     ]) {
       const failed = await handBack(other)
       expect(failed.status.code).toBe(SpanStatusCode.ERROR)
@@ -295,18 +293,18 @@ describe('QueueTracingObserver — process', () => {
       const error = Object.defineProperty(new Error('x'), member, {
         get: () => {
           throw new Error('getter failed')
-        },
+        }
       })
 
       await expect(
-        observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error)),
+        observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error))
       ).rejects.toBe(error)
 
       expect(spanNamed('queue.process').status).toEqual({
         code: SpanStatusCode.ERROR,
-        message: 'error',
+        message: 'error'
       })
-    },
+    }
   )
 
   it('reads the rate-limit message when the name getter throws, as BullMQ does', async () => {
@@ -314,11 +312,11 @@ describe('QueueTracingObserver — process', () => {
     const error = Object.defineProperty(new Error(RATE_LIMIT_ERROR), 'name', {
       get: () => {
         throw new Error('getter failed')
-      },
+      }
     })
 
     await expect(
-      observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error)),
+      observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error))
     ).rejects.toBe(error)
 
     const span = spanNamed('queue.process')
@@ -331,7 +329,7 @@ describe('QueueTracingObserver — process', () => {
     const error = new Error('payload SENTINEL')
 
     await expect(
-      observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error)),
+      observer.traceProcess({ queue: 'email' }, {}, () => Promise.reject(error))
     ).rejects.toBe(error)
 
     const span = spanNamed('queue.process')

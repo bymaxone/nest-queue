@@ -25,7 +25,7 @@ describe('readByName decides what was planted from the holder alone', () => {
     let runs = 0
     Object.defineProperty(Object.prototype, 'zzPlanted', {
       get: () => (runs += 1),
-      configurable: true,
+      configurable: true
     })
     try {
       expect(readByName({}, 'zzPlanted')).toBeUndefined()
@@ -52,7 +52,7 @@ describe('readByName decides what was planted from the holder alone', () => {
     let runs = 0
     const group = Object.defineProperty({}, 'size', {
       get: () => (runs += 1),
-      enumerable: true,
+      enumerable: true
     })
 
     expect(readByName(group, 'size')).toBe(1)
@@ -72,7 +72,7 @@ describe('a bulk entry reads name, data and options by name', () => {
 
   it('keeps the entry’s own options', () => {
     const [copy] = withPlanted('options', { attempts: 99 }, () =>
-      readBulkJobs([{ name: 'job', data: {}, options: { delay: 5 } }], 10),
+      readBulkJobs([{ name: 'job', data: {}, options: { delay: 5 } }], 10)
     )
 
     expect(copy?.options).toEqual({ delay: 5 })
@@ -94,7 +94,7 @@ describe('a connection reads client, url and options by name', () => {
 
   it.each(['client', 'options'])('does not see a planted %s next to a url', (key) => {
     const copy = withPlanted(key, { planted: true }, () =>
-      snapshotOptions({ connection: { url: 'redis://localhost:6379' } }),
+      snapshotOptions({ connection: { url: 'redis://localhost:6379' } })
     )
 
     expect(Object.keys(copy.connection as object)).toEqual(['url'])
@@ -107,7 +107,7 @@ describe('a connection reads client, url and options by name', () => {
 
   it('does not see a planted url next to client options', () => {
     const copy = withPlanted('url', 'redis://planted', () =>
-      snapshotOptions({ connection: { options: { host: 'localhost' } } }),
+      snapshotOptions({ connection: { options: { host: 'localhost' } } })
     )
 
     expect(Object.keys(copy.connection as object)).toEqual(['options'])
@@ -125,7 +125,7 @@ describe('splitField takes one field out and copies the rest, each read once', (
         get: () => {
           reads[name] = (reads[name] ?? 0) + 1
           return reads[name] === 1
-        },
+        }
       })
     }
     return { host, reads }
@@ -145,7 +145,7 @@ describe('splitField takes one field out and copies the rest, each read once', (
     let runs = 0
     Object.defineProperty(Object.prototype, 'zzNamed', {
       get: () => (runs += 1),
-      configurable: true,
+      configurable: true
     })
     try {
       expect(splitField({ a: 1 }, 'zzNamed', [])).toEqual({ value: undefined, rest: { a: 1 } })
@@ -170,7 +170,7 @@ describe('splitField takes one field out and copies the rest, each read once', (
     const host = Object.defineProperty(
       JSON.parse('{"__proto__": 1, "kept": 2}') as Record<PropertyKey, unknown>,
       'hidden',
-      { value: 3, enumerable: false },
+      { value: 3, enumerable: false }
     )
     host[symbol] = 4
 
@@ -186,7 +186,7 @@ describe('splitField takes one field out and copies the rest, each read once', (
       enumerable: true,
       get: () => {
         throw boom
-      },
+      }
     })
 
     expect(() => splitField(host, 'named', [])).toThrow(boom)
@@ -229,7 +229,7 @@ describe('splitField takes one field out and copies the rest, each read once', (
       value: 1,
       writable: true,
       enumerable: true,
-      configurable: true,
+      configurable: true
     })
   })
 })

@@ -60,7 +60,7 @@ export function normalizeDeclarations(text) {
     text,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TS,
+    ts.ScriptKind.TS
   )
   const printer = ts.createPrinter({ removeComments: true })
   const specifiers = []
@@ -111,7 +111,7 @@ function normalizeDirective(comment) {
   const match = DIRECTIVE_RE.exec(comment)
   if (match === null) return comment.trim()
   const attributes = [...match[2].matchAll(ATTRIBUTE_RE)].map(
-    (attribute) => `${attribute[1]}=${JSON.stringify(attribute[2] ?? attribute[3])}`,
+    (attribute) => `${attribute[1]}=${JSON.stringify(attribute[2] ?? attribute[3])}`
   )
   return `/// <${[match[1], ...attributes].join(' ')} />`
 }
@@ -142,7 +142,7 @@ export function declarationsByName(text) {
     text,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TS,
+    ts.ScriptKind.TS
   )
   const printer = ts.createPrinter({ removeComments: true })
   const byName = new Map()
@@ -154,11 +154,7 @@ export function declarationsByName(text) {
         const typeOnly = statement.isTypeOnly || element.isTypeOnly
         add(
           `export ${element.name.text}`,
-          JSON.stringify([
-            typeOnly,
-            (element.propertyName ?? element.name).text,
-            element.name.text,
-          ]),
+          JSON.stringify([typeOnly, (element.propertyName ?? element.name).text, element.name.text])
         )
       }
     } else {
@@ -192,7 +188,7 @@ function changedNames(before, after) {
   const left = declarationsByName(before)
   const right = declarationsByName(after)
   return [...new Set([...left.keys(), ...right.keys()])].filter(
-    (name) => left.get(name) !== right.get(name),
+    (name) => left.get(name) !== right.get(name)
   )
 }
 
@@ -293,7 +289,7 @@ function declarationFiles(root) {
  */
 export function compareDist(previousDist, currentDist) {
   const names = [
-    ...new Set([...declarationFiles(previousDist), ...declarationFiles(currentDist)]),
+    ...new Set([...declarationFiles(previousDist), ...declarationFiles(currentDist)])
   ].sort()
   const differences = []
   for (const file of names) {
@@ -311,7 +307,7 @@ export function compareDist(previousDist, currentDist) {
       differences.push({
         file,
         diff: lineDiff(left, right),
-        changed: changedNames(textBefore, textAfter),
+        changed: changedNames(textBefore, textAfter)
       })
     }
   }
@@ -329,7 +325,7 @@ function lineDiff(left, right) {
     for (let j = b.length - 1; j >= 0; j--) {
       common.set(
         `${i},${j}`,
-        a.at(i) === b.at(j) ? lcs(i + 1, j + 1) + 1 : Math.max(lcs(i + 1, j), lcs(i, j + 1)),
+        a.at(i) === b.at(j) ? lcs(i + 1, j + 1) + 1 : Math.max(lcs(i + 1, j), lcs(i, j + 1))
       )
     }
   }
@@ -384,13 +380,13 @@ function resolvePrevious(name, current, against) {
       '--ignore-scripts',
       '--json',
       '--pack-destination',
-      scratch,
-    ]),
+      scratch
+    ])
   )
   return {
     dist: unpack(join(scratch, packed[0].filename)),
     label: `${name}@${previous}`,
-    version: previous,
+    version: previous
   }
 }
 
@@ -411,7 +407,7 @@ function main() {
   const differences = compareDist(previous.dist, resolve('dist'))
   console.log(
     `Public declarations ${manifest.version} against ${previous.label} (${previousVersionNumber}): ${bump} bump, ` +
-      `${differences.length === 0 ? 'no difference' : `${differences.length} file(s) differ`}.`,
+      `${differences.length === 0 ? 'no difference' : `${differences.length} file(s) differ`}.`
   )
   for (const { file, diff } of differences) console.log(`\n--- ${file}\n${diff}`)
   if (differences.length === 0) {
@@ -423,7 +419,7 @@ function main() {
   const section = changelogSection(changelog, manifest.version)
   if (section !== undefined && hasCompatibilityNote(section)) {
     console.log(
-      `\nThe CHANGELOG section for ${manifest.version} carries the "Apply to a derived backend" note.`,
+      `\nThe CHANGELOG section for ${manifest.version} carries the "Apply to a derived backend" note.`
     )
     return 0
   }
@@ -434,7 +430,7 @@ function main() {
       'and that note is the compatibility contract: a version number carries none. ' +
       `Add ${section === undefined ? 'the section, with' : 'to it'} a "#### Apply to a derived backend" ` +
       'note that names the change. This check is ' +
-      'necessary, not sufficient: it sees the type surface only, never behaviour or defaults.',
+      'necessary, not sufficient: it sees the type surface only, never behaviour or defaults.'
   )
   return 1
 }

@@ -16,7 +16,7 @@ import {
   FlowService,
   QueueObserverRegistry,
   QueueService,
-  WorkerRegistry,
+  WorkerRegistry
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
@@ -46,7 +46,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 15_000): Promise<vo
 /** A worker on `queue` whose handler always throws `thrown()`, and the errors it emits. */
 function failingWorker(
   queue: string,
-  thrown: (job: Job) => Promise<unknown> = () => Promise.resolve(new Error('boom')),
+  thrown: (job: Job) => Promise<unknown> = () => Promise.resolve(new Error('boom'))
 ): { worker: Worker; errors: string[]; ran: () => number } {
   let runs = 0
   const errors: string[] = []
@@ -55,7 +55,7 @@ function failingWorker(
     handler: async (job) => {
       runs += 1
       throw await thrown(job)
-    },
+    }
   })
   worker.on('error', (error: Error) => errors.push(error.message))
   return { worker, errors, ran: () => runs }
@@ -76,16 +76,16 @@ beforeAll(async () => {
     {
       module: RootModule,
       imports: [
-        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } }),
-      ],
+        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } })
+      ]
     },
-    { logger: false },
+    { logger: false }
   )
   queues = app.get(QueueService)
   app.get(QueueObserverRegistry).register({
     jobFinished: ({ queue, outcome }) => {
       outcomes.push({ queue, outcome })
-    },
+    }
   })
 }, 60_000)
 
@@ -97,14 +97,14 @@ afterAll(async () => {
 describe('E2E — a backoff type with no strategy behind it', () => {
   it.each([
     ['a custom type', { type: 'mine' }],
-    ['no type', { delay: 10 }],
+    ['no type', { delay: 10 }]
   ])('is refused by enqueue and enqueueBulk: %s', async (_label, backoff) => {
     const options = { attempts: 3, backoff } as JobsOptions
     const refusal = { response: { error: { code: 'queue.invalid_options' } } }
 
     await expect(queues.enqueue('refused', 'job', {}, options)).rejects.toMatchObject(refusal)
     await expect(
-      queues.enqueueBulk('refused', [{ name: 'job', data: {}, options }]),
+      queues.enqueueBulk('refused', [{ name: 'job', data: {}, options }])
     ).rejects.toMatchObject(refusal)
   })
 
@@ -112,11 +112,11 @@ describe('E2E — a backoff type with no strategy behind it', () => {
     const flow = {
       name: 'root',
       queueName: 'refused-flow',
-      opts: { attempts: 3, backoff: { type: 'mine' } },
+      opts: { attempts: 3, backoff: { type: 'mine' } }
     }
 
     await expect(app.get(FlowService).add(flow)).rejects.toMatchObject({
-      response: { error: { code: 'queue.invalid_options' } },
+      response: { error: { code: 'queue.invalid_options' } }
     })
   })
 })
@@ -129,7 +129,7 @@ describe('E2E — the retried count follows what BullMQ scheduled', () => {
       'scheduled',
       'job',
       {},
-      { attempts: 2, backoff: { type: 'fixed', delay: 20 } },
+      { attempts: 2, backoff: { type: 'fixed', delay: 20 } }
     )
     await waitFor(() => countedFor('scheduled').length === 2)
 
@@ -141,8 +141,8 @@ describe('E2E — the retried count follows what BullMQ scheduled', () => {
     ['an UnrecoverableError', () => new UnrecoverableError('final')],
     [
       'an error that only has its name',
-      () => Object.assign(new Error('final'), { name: 'UnrecoverableError' }),
-    ],
+      () => Object.assign(new Error('final'), { name: 'UnrecoverableError' })
+    ]
   ])('counts failed for %s, whatever attempts remain', async (label, thrown) => {
     const queue = `final-${label.replaceAll(' ', '-')}`
     const { ran } = failingWorker(queue, () => Promise.resolve(thrown()))
@@ -209,7 +209,7 @@ describe('E2E — the retried count follows what BullMQ scheduled', () => {
 
   it.each([
     ['an unknown type', { type: 'mine' }],
-    ['a delay of -1', { type: 'fixed', delay: -1 }],
+    ['a delay of -1', { type: 'fixed', delay: -1 }]
   ])('counts failed for %s added through the flow producer', async (label, backoff) => {
     const queue = `producer-${label.replaceAll(' ', '-')}`
     const { ran } = failingWorker(queue)

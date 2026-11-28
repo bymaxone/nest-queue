@@ -35,7 +35,7 @@ function makeResolved(shutdown?: Partial<ResolvedQueueOptions['shutdown']>): Res
     shutdown: { drainTimeoutMs: 5000, drainOnShutdown: false, ...shutdown },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -45,7 +45,7 @@ function makeResolved(shutdown?: Partial<ResolvedQueueOptions['shutdown']>): Res
  */
 function makeWorker(
   close: jest.Mock,
-  pause: jest.Mock = jest.fn().mockResolvedValue(undefined),
+  pause: jest.Mock = jest.fn().mockResolvedValue(undefined)
 ): Worker {
   return { close, pause } as unknown as Worker
 }
@@ -88,15 +88,15 @@ function makeLifecycle(args: {
 
   const workers = {
     getAll: () => args.workers ?? new Map<string, Worker>(),
-    getConnections: () => args.workerConnections ?? new Map<string, Redis>(),
+    getConnections: () => args.workerConnections ?? new Map<string, Redis>()
   } as unknown as WorkerRegistry
   const events = {
     getAll: () => args.events ?? new Map<string, QueueEvents>(),
-    getConnections: () => args.eventConnections ?? new Map<string, Redis>(),
+    getConnections: () => args.eventConnections ?? new Map<string, Redis>()
   } as unknown as QueueEventsRegistry
   const queues = {
     getCachedQueues: () => args.queues ?? new Map<string, Queue>(),
-    closeAll: queuesCloseAll,
+    closeAll: queuesCloseAll
   } as unknown as QueueService
   const flow = { close: flowDestroy } as unknown as FlowService
   const connection = { teardown: connectionDestroy } as unknown as ConnectionResolver
@@ -107,7 +107,7 @@ function makeLifecycle(args: {
     queues,
     flow,
     connection,
-    args.resolved ?? makeResolved(),
+    args.resolved ?? makeResolved()
   )
   return { lifecycle, queuesCloseAll, flowDestroy, connectionDestroy }
 }
@@ -163,7 +163,7 @@ describe('QueueLifecycle shutdown — happy path', () => {
       queues: new Map([['email', makeQueue(queueClose, queueDrain)]]),
       queuesCloseAll,
       flowDestroy,
-      connectionDestroy,
+      connectionDestroy
     })
 
     await closeApp(lifecycle)
@@ -175,12 +175,12 @@ describe('QueueLifecycle shutdown — happy path', () => {
       'event-conn',
       'flow',
       'queue',
-      'connection',
+      'connection'
     ])
     expect(workerClose).toHaveBeenCalledWith()
     expect(queueDrain).not.toHaveBeenCalled()
     expect(logSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'QUEUE_SHUTDOWN_COMPLETE', forcedWorkers: 0 }),
+      expect.objectContaining({ event: 'QUEUE_SHUTDOWN_COMPLETE', forcedWorkers: 0 })
     )
     expect(logSpy).toHaveBeenCalledWith(saying('(0 worker(s) stopped without draining)'))
   })
@@ -205,7 +205,7 @@ describe('QueueLifecycle shutdown — happy path', () => {
       event: 'QUEUE_SHUTDOWN_COMPLETE',
       message: 'Queue shutdown complete in 0ms (0 worker(s) stopped without draining)',
       durationMs: 0,
-      forcedWorkers: 0,
+      forcedWorkers: 0
     })
     jest.useRealTimers()
   })
@@ -220,13 +220,13 @@ describe('QueueLifecycle shutdown — bounded drain', () => {
       .mockImplementation((force?: boolean) =>
         force === true
           ? Promise.reject(new Error('force failed'))
-          : new Promise<void>(() => undefined),
+          : new Promise<void>(() => undefined)
       )
     const connectionDestroy = jest.fn().mockResolvedValue(undefined)
     const { lifecycle } = makeLifecycle({
       workers: new Map([['slow', makeWorker(close)]]),
       connectionDestroy,
-      resolved: makeResolved({ drainTimeoutMs: 5000 }),
+      resolved: makeResolved({ drainTimeoutMs: 5000 })
     })
 
     const pending = closeApp(lifecycle)
@@ -242,8 +242,8 @@ describe('QueueLifecycle shutdown — bounded drain', () => {
       expect.objectContaining({
         event: 'QUEUE_WORKER_DRAIN_TIMEOUT',
         queue: 'slow',
-        drainTimeoutMs: 5000,
-      }),
+        drainTimeoutMs: 5000
+      })
     )
     // The warning must name the offending worker and quote the elapsed drain budget…
     expect(warnSpy).toHaveBeenCalledWith(saying('"slow"'))
@@ -262,7 +262,7 @@ describe('QueueLifecycle shutdown — bounded drain', () => {
     const clearSpy = jest.spyOn(global, 'clearTimeout')
     const workerClose = jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     const { lifecycle } = makeLifecycle({
-      workers: new Map([['email', makeWorker(workerClose)]]),
+      workers: new Map([['email', makeWorker(workerClose)]])
     })
 
     await closeApp(lifecycle)
@@ -280,10 +280,10 @@ describe('QueueLifecycle shutdown — bounded drain', () => {
     const close = jest
       .fn()
       .mockImplementation((force?: boolean) =>
-        force === true ? Promise.resolve() : Promise.reject(new Error('graceful close failed')),
+        force === true ? Promise.resolve() : Promise.reject(new Error('graceful close failed'))
       )
     const { lifecycle } = makeLifecycle({
-      workers: new Map([['email', makeWorker(close)]]),
+      workers: new Map([['email', makeWorker(close)]])
     })
 
     await expect(closeApp(lifecycle)).resolves.toBeUndefined()
@@ -310,7 +310,7 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
       return Promise.resolve()
     })
     const { lifecycle } = makeLifecycle({
-      workers: new Map([['email', makeWorker(close, pause)]]),
+      workers: new Map([['email', makeWorker(close, pause)]])
     })
 
     await lifecycle.onModuleDestroy()
@@ -325,7 +325,7 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const close = jest.fn().mockResolvedValue(undefined)
     const { lifecycle } = makeLifecycle({
       workers: new Map([['stuck', makeWorker(close, pause)]]),
-      resolved: makeResolved({ drainTimeoutMs: 3000 }),
+      resolved: makeResolved({ drainTimeoutMs: 3000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -342,15 +342,15 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     jest.useFakeTimers()
     const stuck = makeWorker(
       jest.fn().mockResolvedValue(undefined),
-      jest.fn().mockReturnValue(new Promise(() => undefined)),
+      jest.fn().mockReturnValue(new Promise(() => undefined))
     )
     const drained = makeWorker(jest.fn().mockResolvedValue(undefined))
     const { lifecycle } = makeLifecycle({
       workers: new Map([
         ['stuck', stuck],
-        ['drained', drained],
+        ['drained', drained]
       ]),
-      resolved: makeResolved({ drainTimeoutMs: 1000 }),
+      resolved: makeResolved({ drainTimeoutMs: 1000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -366,14 +366,14 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const pause = jest.fn().mockRejectedValue(pauseError)
     const close = jest.fn().mockResolvedValue(undefined)
     const { lifecycle } = makeLifecycle({
-      workers: new Map([['email', makeWorker(close, pause)]]),
+      workers: new Map([['email', makeWorker(close, pause)]])
     })
 
     await lifecycle.onModuleDestroy()
 
     expect(close.mock.calls).toEqual([[true]])
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'QUEUE_WORKER_CLOSE_FAILED', err: pauseError }),
+      expect.objectContaining({ event: 'QUEUE_WORKER_CLOSE_FAILED', err: pauseError })
     )
   })
 
@@ -383,7 +383,7 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const close = jest.fn().mockReturnValue(new Promise(() => undefined))
     const { lifecycle } = makeLifecycle({
       workers: new Map([['stuck', makeWorker(close, pause)]]),
-      resolved: makeResolved({ drainTimeoutMs: 2000 }),
+      resolved: makeResolved({ drainTimeoutMs: 2000 })
     })
 
     let done = false
@@ -403,7 +403,7 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const pause = jest.fn().mockReturnValue(new Promise(() => undefined))
     const { lifecycle } = makeLifecycle({
       workers: new Map([['stuck', makeWorker(jest.fn().mockResolvedValue(undefined), pause)]]),
-      resolved: makeResolved({ drainTimeoutMs: 1000 }),
+      resolved: makeResolved({ drainTimeoutMs: 1000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -413,7 +413,7 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const lines = loggedMessages(warnSpy)
     expect(lines.some((line) => line.includes('forcing close'))).toBe(false)
     expect(
-      lines.some((line) => line.includes('is stopped without waiting for its in-flight job')),
+      lines.some((line) => line.includes('is stopped without waiting for its in-flight job'))
     ).toBe(true)
   })
 })
@@ -429,8 +429,8 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
       jest
         .fn()
         .mockImplementation((force?: boolean) =>
-          force === true ? Promise.resolve() : new Promise<void>(() => undefined),
-        ),
+          force === true ? Promise.resolve() : new Promise<void>(() => undefined)
+        )
     )
   }
 
@@ -442,7 +442,7 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     const { lifecycle } = makeLifecycle({
       workers: new Map(names.map((name) => [name, stuckWorker()])),
       workerConnections: new Map(names.map((name) => [name, makeConnection(quit, jest.fn())])),
-      resolved: makeResolved({ drainTimeoutMs: 2000 }),
+      resolved: makeResolved({ drainTimeoutMs: 2000 })
     })
 
     let done = false
@@ -463,11 +463,11 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
       () =>
         new Promise<void>((resolve) => {
           setTimeout(resolve, 1000)
-        }),
+        })
     )
     const { lifecycle } = makeLifecycle({
       workers: new Map([['slowish', makeWorker(close)]]),
-      resolved: makeResolved({ drainTimeoutMs: 5000 }),
+      resolved: makeResolved({ drainTimeoutMs: 5000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -484,11 +484,11 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     const close = jest
       .fn()
       .mockImplementation((force?: boolean) =>
-        force === true ? Promise.resolve() : new Promise<void>(() => undefined),
+        force === true ? Promise.resolve() : new Promise<void>(() => undefined)
       )
     const { lifecycle } = makeLifecycle({
       workers: new Map([['stuck', makeWorker(close)]]),
-      resolved: makeResolved({ drainTimeoutMs: 3000 }),
+      resolved: makeResolved({ drainTimeoutMs: 3000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -506,9 +506,9 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     const { lifecycle } = makeLifecycle({
       workers: new Map([
         ['stuck', stuckWorker()],
-        ['fast', makeWorker(fast)],
+        ['fast', makeWorker(fast)]
       ]),
-      resolved: makeResolved({ drainTimeoutMs: 5000 }),
+      resolved: makeResolved({ drainTimeoutMs: 5000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -527,7 +527,7 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     const { lifecycle } = makeLifecycle({
       workers: new Map([['stuck', stuckWorker()]]),
       workerConnections: new Map([['stuck', makeConnection(quit, disconnect)]]),
-      resolved: makeResolved({ drainTimeoutMs: 3000 }),
+      resolved: makeResolved({ drainTimeoutMs: 3000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -544,7 +544,7 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     const close = jest.fn().mockReturnValue(new Promise(() => undefined))
     const { lifecycle } = makeLifecycle({
       events: new Map([['q', makeQueueEvents(close)]]),
-      resolved: makeResolved({ drainTimeoutMs: 1000 }),
+      resolved: makeResolved({ drainTimeoutMs: 1000 })
     })
 
     const pending = lifecycle.onModuleDestroy()
@@ -565,11 +565,11 @@ describe('QueueLifecycle shutdown — why a worker was forced', () => {
     const close = jest
       .fn()
       .mockImplementation((force?: boolean) =>
-        force === true ? Promise.resolve() : Promise.reject(closeError),
+        force === true ? Promise.resolve() : Promise.reject(closeError)
       )
     const { lifecycle } = makeLifecycle({
       workers: new Map([['email', makeWorker(close)]]),
-      resolved: makeResolved({ drainTimeoutMs: 5000 }),
+      resolved: makeResolved({ drainTimeoutMs: 5000 })
     })
 
     await closeApp(lifecycle)
@@ -584,13 +584,13 @@ describe('QueueLifecycle shutdown — why a worker was forced', () => {
     expect(
       lines.some((line) =>
         line.includes(
-          'it is stopped without waiting for its in-flight job, which becomes stalled and is retried',
-        ),
-      ),
+          'it is stopped without waiting for its in-flight job, which becomes stalled and is retried'
+        )
+      )
     ).toBe(true)
     expect(lines.some((line) => line.includes('drain budget'))).toBe(false)
     expect(loggedEvents(warnSpy).map((logged) => logged.event)).toEqual([
-      'QUEUE_WORKER_CLOSE_FAILED',
+      'QUEUE_WORKER_CLOSE_FAILED'
     ])
     expect(loggedEvents(warnSpy)[0]).toMatchObject({ queue: 'email' })
     expect(logSpy).toHaveBeenCalledWith(saying('1 worker(s) stopped without draining'))
@@ -604,7 +604,7 @@ describe('QueueLifecycle shutdown — conditional drain', () => {
     const queueDrain = jest.fn().mockRejectedValue(new Error('drain failed'))
     const { lifecycle, queuesCloseAll } = makeLifecycle({
       queues: new Map([['email', makeQueue(queueClose, queueDrain)]]),
-      resolved: makeResolved({ drainOnShutdown: true }),
+      resolved: makeResolved({ drainOnShutdown: true })
     })
 
     await expect(closeApp(lifecycle)).resolves.toBeUndefined()
@@ -621,7 +621,7 @@ describe('QueueLifecycle shutdown — conditional drain', () => {
     const queueDrain = jest.fn().mockRejectedValue(drainError)
     const { lifecycle, queuesCloseAll, connectionDestroy } = makeLifecycle({
       queues: new Map([['email', makeQueue(queueClose, queueDrain)]]),
-      resolved: makeResolved({ drainOnShutdown: true }),
+      resolved: makeResolved({ drainOnShutdown: true })
     })
 
     await closeApp(lifecycle)
@@ -631,7 +631,7 @@ describe('QueueLifecycle shutdown — conditional drain', () => {
     expect(lines.join('\n')).not.toContain('drain failed')
     expect(lines.some((line) => line.includes('drainOnShutdown'))).toBe(true)
     expect(loggedEvents(warnSpy)).toEqual([
-      expect.objectContaining({ event: 'QUEUE_DRAIN_FAILED', queue: 'email', err: drainError }),
+      expect.objectContaining({ event: 'QUEUE_DRAIN_FAILED', queue: 'email', err: drainError })
     ])
     expect(queuesCloseAll).toHaveBeenCalledTimes(1)
     expect(connectionDestroy).toHaveBeenCalledTimes(1)
@@ -642,7 +642,7 @@ describe('QueueLifecycle shutdown — conditional drain', () => {
     const queueDrain = jest.fn().mockResolvedValue(undefined)
     const { lifecycle } = makeLifecycle({
       queues: new Map([['email', makeQueue(jest.fn().mockResolvedValue(undefined), queueDrain)]]),
-      resolved: makeResolved({ drainOnShutdown: true }),
+      resolved: makeResolved({ drainOnShutdown: true })
     })
 
     await closeApp(lifecycle)
@@ -672,7 +672,7 @@ describe('QueueLifecycle shutdown — error resilience', () => {
       queues: new Map([['email', makeQueue(queueClose, queueDrain)]]),
       queuesCloseAll,
       flowDestroy,
-      connectionDestroy,
+      connectionDestroy
     })
 
     await expect(closeApp(lifecycle)).resolves.toBeUndefined()
@@ -701,7 +701,7 @@ describe('QueueLifecycle shutdown — the two hooks', () => {
       queuesCloseAll: step('queue'),
       flowDestroy: step('flow'),
       connectionDestroy: step('connection'),
-      resolved: makeResolved({ drainOnShutdown }),
+      resolved: makeResolved({ drainOnShutdown })
     })
   }
 
@@ -746,7 +746,7 @@ describe('QueueLifecycle shutdown — the two hooks', () => {
     const close = jest
       .fn()
       .mockImplementation((force?: boolean) =>
-        force === true ? Promise.resolve() : Promise.reject(new Error('close failed')),
+        force === true ? Promise.resolve() : Promise.reject(new Error('close failed'))
       )
     const { lifecycle } = makeLifecycle({ workers: new Map([['email', makeWorker(close)]]) })
 
@@ -759,7 +759,7 @@ describe('QueueLifecycle shutdown — the two hooks', () => {
       event: 'QUEUE_SHUTDOWN_COMPLETE',
       message: 'Queue shutdown complete in 500ms (1 worker(s) stopped without draining)',
       durationMs: 500,
-      forcedWorkers: 1,
+      forcedWorkers: 1
     })
     jest.useRealTimers()
   })
@@ -780,7 +780,7 @@ describe('QueueLifecycle shutdown — the two hooks', () => {
       event: 'QUEUE_SHUTDOWN_COMPLETE',
       message: 'Queue shutdown complete in 0ms (0 worker(s) stopped without draining)',
       durationMs: 0,
-      forcedWorkers: 0,
+      forcedWorkers: 0
     })
     jest.useRealTimers()
   })

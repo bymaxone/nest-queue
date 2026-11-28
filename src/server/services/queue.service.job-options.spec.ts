@@ -26,18 +26,18 @@ jest.mock('bullmq', () => ({
       add: jest.fn().mockResolvedValue({ id: 'created' }),
       addBulk: jest.fn().mockResolvedValue([]),
       getJob: jest.fn().mockResolvedValue({ id: 'found' }),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A service over a stub connection, and the mocked queue it created for `email`. */
 function makeService(): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -49,7 +49,7 @@ function makeService(): { service: QueueService; queue: (typeof queues)[number] 
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   const service = new QueueService(connection, options)
   service.getOrCreateQueue('email')
@@ -85,7 +85,7 @@ describe('QueueService — job options BullMQ would not honour', () => {
       const { service, queue } = makeService()
 
       const err = await rejection(() =>
-        service.enqueue('email', 'send', {}, { delay } as unknown as JobsOptions),
+        service.enqueue('email', 'send', {}, { delay } as unknown as JobsOptions)
       )
 
       expect(err.getStatus()).toBe(400)
@@ -93,7 +93,7 @@ describe('QueueService — job options BullMQ would not honour', () => {
       expect(code).toBe(QUEUE_ERROR_CODES.INVALID_OPTIONS)
       expect((details as { reason: string }).reason).toContain('options.delay')
       expect(queue.add).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('enqueueBulk refuses the whole batch and names the job whose option is bad', async () => {
@@ -102,13 +102,13 @@ describe('QueueService — job options BullMQ would not honour', () => {
     const err = await rejection(() =>
       service.enqueueBulk('email', [
         { name: 'send', data: {}, options: { delay: 10 } },
-        { name: 'send', data: {}, options: { attempts: Infinity } },
-      ]),
+        { name: 'send', data: {}, options: { attempts: Infinity } }
+      ])
     )
 
     expect(err.getStatus()).toBe(400)
     expect((envelope(err).details as { reason: string }).reason).toContain(
-      'jobs[1].options.attempts',
+      'jobs[1].options.attempts'
     )
     expect(queue.addBulk).not.toHaveBeenCalled()
   })
@@ -120,7 +120,7 @@ describe('QueueService — job options BullMQ would not honour', () => {
       'email',
       'send',
       {},
-      { delay: 10, attempts: 3, removeOnFail: { count: 5 } },
+      { delay: 10, attempts: 3, removeOnFail: { count: 5 } }
     )
 
     expect(queue.add).toHaveBeenCalledTimes(1)
@@ -135,7 +135,7 @@ describe('QueueService — the options that were checked are the options that ar
       get attempts(): number {
         reads += 1
         return reads === 1 ? 3 : -1
-      },
+      }
     }
   }
 
@@ -156,7 +156,7 @@ describe('QueueService — the options that were checked are the options that ar
 
     await service.enqueueBulk('email', [
       { name: 'a', data: 1, options: flipping() },
-      { name: 'b', data: 2 },
+      { name: 'b', data: 2 }
     ])
 
     const sent = (queue.addBulk.mock.calls as unknown[][])[0]?.[0] as {

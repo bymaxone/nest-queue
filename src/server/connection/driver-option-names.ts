@@ -67,7 +67,7 @@ const TYPED_OPTION_NAMES = {
   stringNumbers: true,
   tls: true,
   updateSentinels: true,
-  username: true,
+  username: true
 } as const satisfies Record<keyof RedisOptions, true>
 
 /** The names ioredis reads and does not type. */
@@ -76,7 +76,7 @@ const UNTYPED_OPTION_NAMES = ['timeout'] as const
 /** Every option name of a client. */
 export const DRIVER_OPTION_NAMES: readonly string[] = [
   ...Object.keys(TYPED_OPTION_NAMES),
-  ...UNTYPED_OPTION_NAMES,
+  ...UNTYPED_OPTION_NAMES
 ].sort()
 
 /**

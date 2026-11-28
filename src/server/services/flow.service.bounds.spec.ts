@@ -19,11 +19,11 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn(),
       addBulk: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
-  }),
+  })
 }))
 
 const flow = { name: 'parent', queueName: 'q', data: {} } as FlowJob
@@ -31,7 +31,7 @@ const flow = { name: 'parent', queueName: 'q', data: {} } as FlowJob
 /** A flow service with a 3 s enqueue deadline, and its mocked producer. */
 function makeFlow(): { service: FlowService; producer: (typeof producers)[number] } {
   const connection = {
-    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } }),
+    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } })
   } as unknown as ConnectionResolver
   const service = new FlowService(connection, true, 'bull', undefined, 3000)
   const producer = producers.at(-1)
@@ -69,7 +69,7 @@ describe('FlowService — the enqueue deadline', () => {
       producer.add.mockReturnValue(new Promise(() => undefined))
 
       const outcome = (method === 'add' ? service.add(flow) : service.addBulk([flow])).catch(
-        (e: unknown) => e,
+        (e: unknown) => e
       )
       await jest.advanceTimersByTimeAsync(2999)
       let settled = false
@@ -92,10 +92,10 @@ describe('FlowService — the enqueue deadline', () => {
                 landed: [],
                 failed: [],
                 notStarted: [],
-                unknown: [0],
-              },
+                unknown: [0]
+              }
       })
-    },
+    }
   )
 
   it('holds no timer once the producer answers', async () => {
@@ -141,7 +141,7 @@ describe('FlowService — the addBulk count cap', () => {
     expect(statusOf(err)).toBe(400)
     expect(describeException(err)).toStrictEqual({
       code: 'queue.bulk_enqueue_failed',
-      details: { reason: 'batch size exceeds limit', limit: 1000, received: 1001 },
+      details: { reason: 'batch size exceeds limit', limit: 1000, received: 1001 }
     })
   })
 })

@@ -82,11 +82,11 @@ export class QueueTracingObserver implements QueueObserver, OnModuleInit {
   traceEnqueue<T>(
     info: QueueObserveInfo,
     carrier: TraceCarrier,
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T> {
     const span = trace.getTracer(TRACER_NAME).startSpan('queue.enqueue', {
       kind: SpanKind.PRODUCER,
-      attributes: { 'bymax.queue.name': info.queue },
+      attributes: { 'bymax.queue.name': info.queue }
     })
     const active = trace.setSpan(context.active(), span)
     propagation.inject(active, carrier)
@@ -103,7 +103,7 @@ export class QueueTracingObserver implements QueueObserver, OnModuleInit {
   traceProcess<T>(
     info: QueueObserveInfo,
     carrier: Readonly<TraceCarrier>,
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T> {
     const parent = propagation.extract(context.active(), carrier)
     const span = trace
@@ -111,7 +111,7 @@ export class QueueTracingObserver implements QueueObserver, OnModuleInit {
       .startSpan(
         'queue.process',
         { kind: SpanKind.CONSUMER, attributes: { 'bymax.queue.name': info.queue } },
-        parent,
+        parent
       )
     return context.with(trace.setSpan(parent, span), () => inSpan(span, run))
   }

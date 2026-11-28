@@ -67,7 +67,7 @@ export function stripComments(source) {
     source,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.JS,
+    ts.ScriptKind.JS
   )
   const ranges = new Map()
   const collect = (node) => {
@@ -118,7 +118,7 @@ function printProgram(source) {
     source,
     ts.ScriptTarget.Latest,
     false,
-    ts.ScriptKind.JS,
+    ts.ScriptKind.JS
   )
   return ts.createPrinter({ removeComments: true }).printFile(file)
 }
@@ -164,7 +164,7 @@ export function stripDirectory(root, strip = stripComments) {
     return {
       ok: false,
       message: `No index.mjs or index.cjs under ${root}: run the build first.`,
-      files: [],
+      files: []
     }
   }
   const results = paths.map((path) => {
@@ -177,7 +177,7 @@ export function stripDirectory(root, strip = stripComments) {
     return {
       ok: false,
       message: `Removing the comments changed the program of: ${diverged.map((r) => r.path).join(', ')}. Nothing was written.`,
-      files: [],
+      files: []
     }
   }
   for (const { path, after } of changed) writeFileSync(path, after)
@@ -186,8 +186,8 @@ export function stripDirectory(root, strip = stripComments) {
     files: results.map(({ path, before, after }) => ({
       path,
       before: before.length,
-      after: after.length,
-    })),
+      after: after.length
+    }))
   }
 }
 

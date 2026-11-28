@@ -32,8 +32,8 @@ function ownKeysThrows(boom: Error): object {
     {
       ownKeys: () => {
         throw boom
-      },
-    },
+      }
+    }
   )
 }
 
@@ -52,12 +52,12 @@ describe('what the options snapshot names when a read throws', () => {
       enumerable: true,
       get: () => {
         throw boom
-      },
+      }
     })
 
     expect(reasonOf(() => snapshotOptions(options))).toEqual({
       reason: 'the module options.prefix could not be read',
-      cause: boom,
+      cause: boom
     })
   })
 
@@ -67,12 +67,12 @@ describe('what the options snapshot names when a read throws', () => {
       enumerable: true,
       get: () => {
         throw boom
-      },
+      }
     })
 
     expect(reasonOf(() => snapshotOptions({ connection, shutdown }))).toEqual({
       reason: 'shutdown.drainOnShutdown could not be read',
-      cause: boom,
+      cause: boom
     })
   })
 
@@ -84,13 +84,13 @@ describe('what the options snapshot names when a read throws', () => {
         // The connection is read through property descriptors, so this is the trap that fails the read.
         getOwnPropertyDescriptor: () => {
           throw boom
-        },
-      },
+        }
+      }
     )
 
     expect(reasonOf(() => snapshotOptions({ connection: host }))).toEqual({
       reason: 'connection could not be read',
-      cause: boom,
+      cause: boom
     })
   })
 
@@ -98,7 +98,7 @@ describe('what the options snapshot names when a read throws', () => {
     const boom = new Error('host')
 
     expect(
-      reasonOf(() => snapshotOptions({ connection, queueOptions: ownKeysThrows(boom) })),
+      reasonOf(() => snapshotOptions({ connection, queueOptions: ownKeysThrows(boom) }))
     ).toEqual({ reason: 'queueOptions could not be read', cause: boom })
   })
 
@@ -107,7 +107,7 @@ describe('what the options snapshot names when a read throws', () => {
 
     expect(reasonOf(() => snapshotJobOptions(ownKeysThrows(boom) as JobsOptions))).toEqual({
       reason: 'the job options could not be read',
-      cause: boom,
+      cause: boom
     })
   })
 })

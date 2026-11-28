@@ -22,7 +22,7 @@ describe('the options of a worker that are getters on a class prototype', () => 
     ['lockDuration', 45_000],
     ['stalledInterval', 20_000],
     ['maxStalledCount', 3],
-    ['jobTimeoutMs', 9000],
+    ['jobTimeoutMs', 9000]
   ])('reads %s', (name, value) => {
     const copy: Record<string, unknown> = snapshotWorkerOptions(hostWith(name, value))
 
@@ -32,7 +32,7 @@ describe('the options of a worker that are getters on a class prototype', () => 
   it('reads a name given beyond the base options', () => {
     const copy: Record<string, unknown> = snapshotWorkerOptions(
       hostWith('useWorkerThreads', true),
-      'useWorkerThreads',
+      'useWorkerThreads'
     )
 
     expect(copy.useWorkerThreads).toBe(true)

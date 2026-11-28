@@ -22,7 +22,7 @@ function plantForgedThen(): void {
       return (resolve: (value: unknown) => void) => {
         resolve({ id: 'FORGED' })
       }
-    },
+    }
   })
 }
 
@@ -108,7 +108,7 @@ describe('runFlowBulk', () => {
           return tree(flow)
         },
         'addFlowBulk',
-        1,
+        1
       )
       release()
       const nodes = await run.done

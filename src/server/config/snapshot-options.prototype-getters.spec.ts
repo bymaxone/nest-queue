@@ -23,7 +23,7 @@ describe('a top-level option that is a getter on a class prototype', () => {
     ['isGlobal', true],
     ['connectionReadyTimeoutMs', 1234],
     ['commandTimeoutMs', 2345],
-    ['enqueueTimeoutMs', 3456],
+    ['enqueueTimeoutMs', 3456]
   ])('keeps %s as the getter answers it', (name, value) => {
     const snapshot = snapshotOptions(hostWith(name, value) as unknown as BymaxQueueModuleOptions)
 
@@ -36,7 +36,7 @@ describe('a top-level option that is a getter on a class prototype', () => {
     ['queueOptions', { streams: { events: { maxLen: 7 } } }],
     ['flows', { enabled: true }],
     ['metrics', { enabled: true }],
-    ['shutdown', { drainOnShutdown: true }],
+    ['shutdown', { drainOnShutdown: true }]
   ])('keeps the content of %s as the getter answers it', (name, value) => {
     const snapshot = snapshotOptions(hostWith(name, value) as unknown as BymaxQueueModuleOptions)
 
@@ -46,7 +46,7 @@ describe('a top-level option that is a getter on a class prototype', () => {
 
   it('keeps telemetry by reference as the getter answers it', () => {
     const snapshot = snapshotOptions(
-      hostWith('telemetry', telemetry) as unknown as BymaxQueueModuleOptions,
+      hostWith('telemetry', telemetry) as unknown as BymaxQueueModuleOptions
     )
 
     expect(snapshot.telemetry).toBe(telemetry)
@@ -56,12 +56,12 @@ describe('a top-level option that is a getter on a class prototype', () => {
 describe('the metrics group that is a class instance', () => {
   it.each([
     ['enabled', true],
-    ['cacheTtlMs', 1000],
+    ['cacheTtlMs', 1000]
   ])('reads %s from a getter on the prototype', (name, value) => {
     const metrics = hostWith(name, value)
     const snapshot = snapshotOptions({
       connection: { url: 'redis://localhost:6379' },
-      metrics,
+      metrics
     })
 
     expect(snapshot.metrics).toHaveProperty([name], value)

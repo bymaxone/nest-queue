@@ -26,18 +26,18 @@ jest.mock('bullmq', () => ({
       add: jest.fn().mockResolvedValue({ id: 'created' }),
       addBulk: jest.fn().mockResolvedValue([]),
       getJob: jest.fn().mockResolvedValue({ id: 'found' }),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A service over a stub connection, and the mocked queue it created for `email`. */
 function makeService(): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -49,7 +49,7 @@ function makeService(): { service: QueueService; queue: (typeof queues)[number] 
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   const service = new QueueService(connection, options)
   service.getOrCreateQueue('email')
@@ -87,7 +87,7 @@ describe('QueueService — a job id that is one of the queue keys', () => {
     expect(err.getStatus()).toBe(400)
     expect(envelope(err)).toEqual({
       code: QUEUE_ERROR_CODES.INVALID_JOB_ID,
-      details: { field: 'jobId' },
+      details: { field: 'jobId' }
     })
     expect(queue.add).not.toHaveBeenCalled()
   })
@@ -98,8 +98,8 @@ describe('QueueService — a job id that is one of the queue keys', () => {
     const err = await rejection(() =>
       service.enqueueBulk('email', [
         { name: 'send', data: {}, options: { jobId: 'fine' } },
-        { name: 'send', data: {}, options: { jobId: 'active' } },
-      ]),
+        { name: 'send', data: {}, options: { jobId: 'active' } }
+      ])
     )
 
     expect(envelope(err).code).toBe(QUEUE_ERROR_CODES.INVALID_JOB_ID)
@@ -115,7 +115,7 @@ describe('QueueService — a job id that is one of the queue keys', () => {
       await expect(service.getJob('email', jobId)).resolves.toBeNull()
 
       expect(queue.getJob).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('still enqueues, bulk enqueues and reads an ordinary id', async () => {

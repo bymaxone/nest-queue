@@ -18,7 +18,7 @@ function quitWithin(client: Redis, timeoutMs: number): Promise<void> {
 /** A client stub in `status` whose `quit` is `quit`, and its `disconnect` spy. */
 function clientWith(
   quit: () => Promise<unknown>,
-  status = 'ready',
+  status = 'ready'
 ): { client: Redis; disconnect: jest.Mock } {
   const disconnect = jest.fn()
   return { client: { status, quit, disconnect } as unknown as Redis, disconnect }
@@ -54,7 +54,7 @@ describe('quitWithin', () => {
 
   it('disconnects after a quit that failed, without rejecting', async () => {
     const { client, disconnect } = clientWith(() =>
-      Promise.reject(new Error('Connection is closed.')),
+      Promise.reject(new Error('Connection is closed.'))
     )
 
     await expect(quitWithin(client, 1000)).resolves.toBeUndefined()
@@ -70,7 +70,7 @@ describe('quitWithin', () => {
       () =>
         new Promise((_resolve, reject) => {
           fail = reject
-        }),
+        })
     )
 
     const done = quitWithin(client, 1000)
@@ -88,7 +88,7 @@ describe('quitWithin', () => {
 
   it.each([
     ['failed', () => Promise.reject(new Error('Connection is closed.'))],
-    ['unanswered', () => new Promise<never>(() => undefined)],
+    ['unanswered', () => new Promise<never>(() => undefined)]
   ])('never disconnects a client that has already ended, whose quit %s', async (_label, quit) => {
     jest.useFakeTimers()
     const { client, disconnect } = clientWith(quit, 'end')

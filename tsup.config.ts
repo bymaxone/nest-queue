@@ -17,7 +17,7 @@ const common: Options = {
   splitting: false,
   treeshake: true,
   sourcemap: false,
-  clean: false,
+  clean: false
 }
 
 export default defineConfig([
@@ -33,7 +33,7 @@ export default defineConfig([
       '@bymax-one/nest-queue',
       /^@bymax-one\/nest-core(\/|$)/,
       'prom-client',
-      /^@opentelemetry\//,
-    ],
-  },
+      /^@opentelemetry\//
+    ]
+  }
 ])

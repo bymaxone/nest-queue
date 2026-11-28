@@ -37,7 +37,7 @@ export class QueueMetricsContributor implements IMetricsContributor {
    */
   constructor(
     @Inject(QueueObserverRegistry) private readonly observers: QueueObserverRegistry,
-    @Inject(MetricsService) private readonly metrics: MetricsService,
+    @Inject(MetricsService) private readonly metrics: MetricsService
   ) {}
 
   /**
@@ -50,19 +50,19 @@ export class QueueMetricsContributor implements IMetricsContributor {
       name: 'bymax_queue_jobs_total',
       help: 'Attempts of a job that ended, by queue and outcome (completed, failed, retried).',
       labelNames: ['queue', 'outcome'],
-      registers: [registry],
+      registers: [registry]
     })
     const duration = new Histogram({
       name: 'bymax_queue_job_duration_seconds',
       help: 'Time a processor ran for one attempt of a job, by queue.',
       labelNames: ['queue'],
-      registers: [registry],
+      registers: [registry]
     })
     this.observers.register({
       jobFinished: ({ queue, outcome, durationSeconds }) => {
         jobs.labels(queue, outcome).inc()
         duration.labels(queue).observe(durationSeconds)
-      },
+      }
     })
     const metrics = this.metrics
     new Gauge({
@@ -77,7 +77,7 @@ export class QueueMetricsContributor implements IMetricsContributor {
         for (const { queue, counts } of snapshots) {
           for (const state of DEPTH_STATES) this.labels(queue, state).set(counts[state])
         }
-      },
+      }
     })
   }
 }

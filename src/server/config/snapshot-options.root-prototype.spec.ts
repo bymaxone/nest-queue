@@ -28,18 +28,18 @@ describe('a key planted on the root prototype is not a value of the options', ()
   it.each([
     ['shutdown', 'drainOnShutdown', true],
     ['flows', 'enabled', true],
-    ['metrics', 'enabled', true],
+    ['metrics', 'enabled', true]
   ])('does not read a planted %s.%s', (group, key, planted) => {
     const resolved = withPlanted(key, planted, () => applyDefaults({ connection, [group]: {} }))
 
     expect((resolved as unknown as Record<string, Record<string, unknown>>)[group]?.[key]).toBe(
-      false,
+      false
     )
   })
 
   it('does not bring a planted group', () => {
     const copy = withPlanted('shutdown', { drainOnShutdown: true }, () =>
-      snapshotOptions({ connection }),
+      snapshotOptions({ connection })
     )
 
     expect(Object.keys(copy)).toEqual(['connection'])
@@ -48,7 +48,7 @@ describe('a key planted on the root prototype is not a value of the options', ()
 
   it('does not read a planted top-level key such as isGlobal or prefix', () => {
     const copy = withPlanted('prefix', 'planted', () =>
-      withPlanted('isGlobal', true, () => snapshotOptions({ connection })),
+      withPlanted('isGlobal', true, () => snapshotOptions({ connection }))
     )
 
     expect(Object.keys(copy)).toEqual(['connection'])
@@ -89,7 +89,7 @@ describe('a value the host gave is still read', () => {
   it('reads a field of a Proxy over an empty target that answers by its get trap', () => {
     const shutdown = new Proxy(
       {},
-      { get: (_target, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) },
+      { get: (_target, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) }
     )
 
     const copy = snapshotOptions({ connection, shutdown })
@@ -118,7 +118,7 @@ describe('a value the host gave is still read', () => {
 
   it('keeps a value the host planted on its own object as an own property', () => {
     const copy = withPlanted('drainOnShutdown', true, () =>
-      snapshotOptions({ connection, shutdown: { drainOnShutdown: false } }),
+      snapshotOptions({ connection, shutdown: { drainOnShutdown: false } })
     )
 
     expect(copy.shutdown?.drainOnShutdown).toBe(false)
@@ -128,7 +128,7 @@ describe('a value the host gave is still read', () => {
 describe('what the root-prototype check keeps and drops', () => {
   it('keeps a value the host gave as its own when the root prototype holds the same one', () => {
     const copy = withPlanted('drainOnShutdown', true, () =>
-      snapshotOptions({ connection, shutdown: { drainOnShutdown: true } }),
+      snapshotOptions({ connection, shutdown: { drainOnShutdown: true } })
     )
 
     expect(copy.shutdown?.drainOnShutdown).toBe(true)
@@ -138,7 +138,7 @@ describe('what the root-prototype check keeps and drops', () => {
     // What was planted is decided from the holder alone, never by comparing two reads.
     const shutdown = new Proxy(
       {},
-      { get: (_t, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) },
+      { get: (_t, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) }
     )
 
     const copy = withPlanted('drainTimeoutMs', 1, () => snapshotOptions({ connection, shutdown }))
@@ -154,7 +154,7 @@ describe('a root prototype whose constructor was overwritten is still the root',
     Object.defineProperty(root, 'constructor', {
       value: function Other() {},
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       return body()
@@ -165,7 +165,7 @@ describe('a root prototype whose constructor was overwritten is still the root',
 
   it('does not read a planted key when Object.prototype.constructor was overwritten', () => {
     const resolved = withConstructorReplaced(Object.prototype, () =>
-      withPlanted('drainOnShutdown', true, () => applyDefaults({ connection, shutdown: {} })),
+      withPlanted('drainOnShutdown', true, () => applyDefaults({ connection, shutdown: {} }))
     )
 
     expect(resolved.shutdown.drainOnShutdown).toBe(false)
@@ -177,7 +177,7 @@ describe('a root prototype whose constructor was overwritten is still the root',
     Object.defineProperty(foreignRoot, 'drainOnShutdown', { value: true, configurable: true })
 
     const copy = withConstructorReplaced(foreignRoot, () =>
-      snapshotOptions({ connection, shutdown: foreign.shutdown }),
+      snapshotOptions({ connection, shutdown: foreign.shutdown })
     )
 
     expect(copy.shutdown).toEqual({})
@@ -185,7 +185,7 @@ describe('a root prototype whose constructor was overwritten is still the root',
 
   it('copies no field of a polluted root whose constructor was overwritten', () => {
     const copy = withConstructorReplaced(Object.prototype, () =>
-      withPlanted('prefix', 'planted', () => snapshotOptions({ connection })),
+      withPlanted('prefix', 'planted', () => snapshotOptions({ connection }))
     )
 
     expect(Object.keys(copy)).toEqual(['connection'])

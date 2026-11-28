@@ -41,7 +41,7 @@ function checkJobInputs(options: JobsOptions | undefined, path: string): void {
  */
 export function assertJobInputs(
   options: JobsOptions | undefined,
-  path: string,
+  path: string
 ): JobsOptions | undefined {
   const copy = snapshotJobOptions(options)
   checkJobInputs(copy, path)
@@ -102,8 +102,8 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
       up: undefined,
       place: (copy) => {
         root = copy
-      },
-    },
+      }
+    }
   ]
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     const node = checkedNode(next)
@@ -132,7 +132,7 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
         up: next,
         place: (child) => {
           placed[index] = child
-        },
+        }
       })
     }
   }

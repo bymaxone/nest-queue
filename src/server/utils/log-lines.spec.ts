@@ -23,7 +23,7 @@ describe('log-lines', () => {
     ['an object without an event', { message: 'text' }],
     ['an object without a message', { event: 'QUEUE_CLIENT_ERROR' }],
     ['an event that is not a string', { event: 1, message: 'text' }],
-    ['a message that is not a string', { event: 'QUEUE_CLIENT_ERROR', message: 1 }],
+    ['a message that is not a string', { event: 'QUEUE_CLIENT_ERROR', message: 1 }]
   ])('refuses %s', (_label, first) => {
     expect(() => loggedEvents({ mock: { calls: [[first]] } })).toThrow('not an event')
   })

@@ -130,7 +130,7 @@ export class WorkerRegistry {
     @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions,
     @Optional()
     @Inject(QueueObserverRegistry)
-    private readonly observers?: QueueObserverRegistry,
+    private readonly observers?: QueueObserverRegistry
   ) {}
 
   /**
@@ -147,16 +147,16 @@ export class WorkerRegistry {
    *   invalid or the BullMQ `Worker` constructor throws.
    */
   register<TData = unknown, TResult = unknown>(
-    config: ProgrammaticWorkerConfig<TData, TResult>,
+    config: ProgrammaticWorkerConfig<TData, TResult>
   ): Worker<TData, TResult> {
     const [queueName, handler, rawOptions] = readWorkerConfig(config, [
       'queueName',
       'handler',
-      'options',
+      'options'
     ]) as [
       string,
       ProgrammaticWorkerConfig<TData, TResult>['handler'],
-      ProgrammaticWorkerConfig<TData, TResult>['options'],
+      ProgrammaticWorkerConfig<TData, TResult>['options']
     ]
     const options = snapshotWorkerOptions(rawOptions)
     this.guardDuplicate(queueName)
@@ -174,9 +174,9 @@ export class WorkerRegistry {
           options?.jobTimeoutMs,
           () => isAbandoned(worker),
           deferredJobReport(this.logger, queueName),
-          this.observers === undefined ? undefined : { registry: this.observers, queue: queueName },
+          this.observers === undefined ? undefined : { registry: this.observers, queue: queueName }
         ),
-        bullOpts,
+        bullOpts
       )
     } catch (cause) {
       // Disconnect the duplicated connection to prevent a Redis resource leak.
@@ -186,9 +186,9 @@ export class WorkerRegistry {
         new QueueException(
           QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
           HttpStatus.INTERNAL_SERVER_ERROR,
-          { queueName },
+          { queueName }
         ),
-        { cause },
+        { cause }
       )
     }
 
@@ -216,14 +216,14 @@ export class WorkerRegistry {
     const [queueName, processorFile, rawOptions] = readWorkerConfig(config, [
       'queueName',
       'processorFile',
-      'options',
+      'options'
     ]) as [string, SandboxedWorkerConfig['processorFile'], SandboxedWorkerConfig['options']]
     const options = snapshotWorkerOptions(rawOptions, 'useWorkerThreads')
     if (options?.jobTimeoutMs !== undefined) {
       throw new QueueException(
         QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
         HttpStatus.INTERNAL_SERVER_ERROR,
-        { reason: 'jobTimeoutMs is not available for sandboxed workers' },
+        { reason: 'jobTimeoutMs is not available for sandboxed workers' }
       )
     }
     this.validateProcessorFile(processorFile)
@@ -248,9 +248,9 @@ export class WorkerRegistry {
         new QueueException(
           QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
           HttpStatus.INTERNAL_SERVER_ERROR,
-          { queueName },
+          { queueName }
         ),
-        { cause },
+        { cause }
       )
     }
 
@@ -298,7 +298,7 @@ export class WorkerRegistry {
    */
   getAll(): ReadonlyMap<string, Worker> {
     return new Map(
-      Array.from(this.#entries, ([name, entry]): [string, Worker] => [name, entry.worker]),
+      Array.from(this.#entries, ([name, entry]): [string, Worker] => [name, entry.worker])
     )
   }
 
@@ -312,7 +312,7 @@ export class WorkerRegistry {
    */
   getConnections(): ReadonlyMap<string, Redis> {
     return new Map(
-      Array.from(this.#entries, ([name, entry]): [string, Redis] => [name, entry.connection]),
+      Array.from(this.#entries, ([name, entry]): [string, Redis] => [name, entry.connection])
     )
   }
 
@@ -324,8 +324,8 @@ export class WorkerRegistry {
       logEvent(
         QUEUE_LOG_EVENTS.SANDBOX_SHUTDOWN_UNGUARDED,
         'This BullMQ Worker has no sandbox function to wrap: what a sandboxed job produces after the shutdown is not dropped',
-        { queue: queueName },
-      ),
+        { queue: queueName }
+      )
     )
   }
 
@@ -355,7 +355,7 @@ export class WorkerRegistry {
       throw new QueueException(
         QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR,
         HttpStatus.INTERNAL_SERVER_ERROR,
-        { queueName },
+        { queueName }
       )
     }
   }
@@ -375,7 +375,7 @@ export class WorkerRegistry {
       throw new QueueException(
         QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
         HttpStatus.INTERNAL_SERVER_ERROR,
-        problem,
+        problem
       )
     }
     this.validateJobTimeout(opts)
@@ -395,8 +395,8 @@ export class WorkerRegistry {
         HttpStatus.INTERNAL_SERVER_ERROR,
         {
           reason: 'jobTimeoutMs must be a whole number from 1 to 2147483647',
-          actual: opts.jobTimeoutMs,
-        },
+          actual: opts.jobTimeoutMs
+        }
       )
     }
   }
@@ -417,8 +417,8 @@ export class WorkerRegistry {
           QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
           HttpStatus.INTERNAL_SERVER_ERROR,
           {
-            reason: 'processorFile URL must use the file: protocol',
-          },
+            reason: 'processorFile URL must use the file: protocol'
+          }
         )
       }
       // A file: URL pathname is always absolute; still enforce the extension allowlist
@@ -431,8 +431,8 @@ export class WorkerRegistry {
         QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
         HttpStatus.INTERNAL_SERVER_ERROR,
         {
-          reason: 'processorFile must be an absolute path',
-        },
+          reason: 'processorFile must be an absolute path'
+        }
       )
     }
     this.assertProcessorExtension(processorFile)
@@ -452,8 +452,8 @@ export class WorkerRegistry {
         QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
         HttpStatus.INTERNAL_SERVER_ERROR,
         {
-          reason: 'processorFile must have a .js, .cjs, or .mjs extension',
-        },
+          reason: 'processorFile must have a .js, .cjs, or .mjs extension'
+        }
       )
     }
   }
@@ -480,7 +480,7 @@ export class WorkerRegistry {
       autorun: opts?.autorun ?? true,
       // Match the producer Queue's key prefix so the worker polls the same
       // keyspace; without this a non-default prefix leaves jobs unconsumed.
-      prefix: this.options.prefix,
+      prefix: this.options.prefix
     }
     if (opts?.limiter !== undefined) result.limiter = opts.limiter
     if (opts?.lockDuration !== undefined) result.lockDuration = opts.lockDuration
@@ -518,7 +518,7 @@ class JobTimeoutError extends Error {
  */
 function adaptHandler<TData, TResult>(
   handler: (job: Job<TData, TResult>, signal?: AbortSignal) => Promise<TResult>,
-  timeoutMs: number | undefined,
+  timeoutMs: number | undefined
 ): (job: Job<TData, TResult>, token?: string, signal?: AbortSignal) => Promise<TResult> {
   if (timeoutMs === undefined) return (job, _token, signal) => handler(job, signal)
   return (job, _token, signal) => {
@@ -551,8 +551,8 @@ function adaptHandler<TData, TResult>(
           // The listener is removed through `EventTarget.prototype`, which is the host's to replace;
           // the return that follows reads whatever it planted.
           assertPrototypeClean()
-        },
-      ),
+        }
+      )
     )
   }
 }
@@ -567,7 +567,7 @@ const WORKER_SHADOWED_OPTIONS: readonly string[] = [
   'maxStartedAttempts',
   'skipLockRenewal',
   'skipStalledCheck',
-  'settings',
+  'settings'
 ]
 
 /** The built-ins the refusal path runs on, taken when this module loaded. */
@@ -585,7 +585,7 @@ const REFUSED_JOB_DELAY_MS = 5000
 async function deferRefusedJob<TData, TResult>(
   job: Job<TData, TResult>,
   token: string | undefined,
-  report: () => void,
+  report: () => void
 ): Promise<never> {
   // BullMQ's own `Job.moveToDelayed` hands the backend an options literal that inherits from
   // `Object.prototype`, where a planted `fetchNext` would pull another job to active and a planted
@@ -609,7 +609,7 @@ interface DelayBackend {
     timestamp: number,
     delay: number,
     token: string | undefined,
-    options: object,
+    options: object
   ): Promise<unknown>
 }
 
@@ -625,7 +625,7 @@ function toProcessor<TData, TResult>(
   timeoutMs: number | undefined,
   abandoned: () => boolean,
   deferred: () => void,
-  observe?: { registry: QueueObserverRegistry; queue: string },
+  observe?: { registry: QueueObserverRegistry; queue: string }
 ): (job: Job<TData, TResult>, token?: string, signal?: AbortSignal) => Promise<TResult> {
   const adapted = adaptHandler(handler, timeoutMs)
   // The guard runs again once the handler has settled, inside the attempt an observer sees, so a

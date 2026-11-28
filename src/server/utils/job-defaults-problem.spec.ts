@@ -14,9 +14,9 @@ describe('jobOptionsProblem — a group that holds null', () => {
     'refuses %s: null by name, as a value that is not a whole number',
     (key) => {
       expect(jobOptionsProblem({ [key]: null }, 'opts')).toBe(
-        `opts.${key} must be a whole number >= 0, received null`,
+        `opts.${key} must be a whole number >= 0, received null`
       )
-    },
+    }
   )
 })
 
@@ -36,7 +36,7 @@ describe('received and kindOf — what a refusal says about a value', () => {
     ['a function', () => 1, 'a function'],
     ['null', null, 'null'],
     ['an array', [1], 'an array'],
-    ['an object', { key: 'a-secret' }, 'an object'],
+    ['an object', { key: 'a-secret' }, 'an object']
   ])('describes %s as it is received', (_label, value, expected) => {
     expect(received(value)).toBe(expected)
   })
@@ -52,7 +52,7 @@ describe('received and kindOf — what a refusal says about a value', () => {
     ['a boxed Number', new Number(1), 'an object'],
     ['null', null, 'null'],
     ['an array', [], 'an array'],
-    ['an object', {}, 'an object'],
+    ['an object', {}, 'an object']
   ])('names the type of %s and never the value', (_label, value, expected) => {
     expect(kindOf(value)).toBe(expected)
   })
@@ -68,22 +68,22 @@ describe('jobOptionsProblem — a backoff type with no strategy behind it', () =
     ['no type', { delay: 10 }, 'none'],
     ['an empty object', {}, 'none'],
     ['a type of null', { type: null }, 'null'],
-    ['a number', { type: 5 }, '5'],
+    ['a number', { type: 5 }, '5']
   ])('refuses %s', (_label, backoff, given) => {
     expect(jobOptionsProblem({ backoff }, 'opts')).toBe(
-      `opts.backoff.type must be 'fixed' or 'exponential', received ${given}`,
+      `opts.backoff.type must be 'fixed' or 'exponential', received ${given}`
     )
   })
 
   it('names a wrong delay before a wrong type', () => {
     expect(jobOptionsProblem({ backoff: { type: 'mine', delay: -1 } }, 'opts')).toBe(
-      'opts.backoff.delay must be a whole number >= 0, received -1',
+      'opts.backoff.delay must be a whole number >= 0, received -1'
     )
   })
 
   it('names a wrong jitter before a wrong type', () => {
     expect(jobOptionsProblem({ backoff: { type: 'mine', jitter: 2 } }, 'opts')).toBe(
-      'opts.backoff.jitter must be a number from 0 to 1, received 2',
+      'opts.backoff.jitter must be a number from 0 to 1, received 2'
     )
   })
 })

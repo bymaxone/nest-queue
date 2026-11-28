@@ -50,8 +50,8 @@ describe('a key that holds undefined or null is not given', () => {
         metrics: { enabled: unset, cacheTtlMs: unset },
         shutdown: { drainTimeoutMs: unset, drainOnShutdown: unset },
         prefix: unset,
-        commandTimeoutMs: unset,
-      }),
+        commandTimeoutMs: unset
+      })
     )
 
     expect(resolved.flows).toEqual({ enabled: false })
@@ -68,8 +68,8 @@ describe('a key that holds undefined or null is not given', () => {
           defaultJobOptions: { delay: unset, priority: unset },
           metrics: { cacheTtlMs: unset },
           shutdown: { drainTimeoutMs: unset },
-          enqueueTimeoutMs: unset,
-        }),
+          enqueueTimeoutMs: unset
+        })
       )
     }).not.toThrow()
   })
@@ -107,7 +107,7 @@ describe('a group that is a class instance', () => {
 describe('the other groups that are a class instance', () => {
   it('reads an inherited getter of the flows group as a value', () => {
     expect(applyDefaults(optionsWith({ flows: new InstanceFlows(true) })).flows).toEqual({
-      enabled: true,
+      enabled: true
     })
   })
 
@@ -115,7 +115,7 @@ describe('the other groups that are a class instance', () => {
     // A `null` flag is kept, not dropped: it is the same mistake as an unset environment variable, and
     // validation refuses it by name, where a dropped one would read as the default.
     expect(snapshotOptions(optionsWith({ flows: { enabled: null } })).flows).toEqual({
-      enabled: null,
+      enabled: null
     })
     expect(snapshotOptions(optionsWith({ flows: {} })).flows).toEqual({})
     const copy = snapshotOptions(optionsWith({ flows: new InstanceFlows(true) })).flows
@@ -142,8 +142,8 @@ describe('the options are read once', () => {
         get attempts(): number {
           reads += 1
           return reads === 1 ? 4 : -1
-        },
-      },
+        }
+      }
     })
 
     const snapshot = snapshotOptions(options)
@@ -169,7 +169,7 @@ describe('the options are read once', () => {
     expect(byUrl.connection).not.toBe(connection)
     expect({ ...byUrl.connection }).toEqual({
       url: connection.url,
-      options: { host: 'redis.internal' },
+      options: { host: 'redis.internal' }
     })
     expect((byUrl.connection as { options: unknown }).options).not.toBe(options)
   })
@@ -217,7 +217,7 @@ describe('a job option the host defined as a getter or a hidden field is not dro
     ['continueParentOnFailure', true],
     ['ignoreDependencyOnFailure', true],
     ['removeDependencyOnFailure', true],
-    ['telemetry', { metadata: 'm' }],
+    ['telemetry', { metadata: 'm' }]
   ]
 
   it('names every key of the job option table', () => {

@@ -53,7 +53,7 @@ export class MetricsService {
     private readonly queueService: QueueService,
     private readonly enabled: boolean,
     private readonly ttlMs: number,
-    private readonly collectTimeoutMs: number = DEFAULT_METRICS_COLLECT_TIMEOUT_MS,
+    private readonly collectTimeoutMs: number = DEFAULT_METRICS_COLLECT_TIMEOUT_MS
   ) {}
 
   /**

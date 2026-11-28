@@ -74,7 +74,7 @@ const EVERY_RECORDED_KEY = {
   stringNumbers: true,
   tls: true,
   updateSentinels: true,
-  username: true,
+  username: true
 } as const satisfies Record<keyof RedisOptions, true>
 
 afterEach(() => {
@@ -172,7 +172,7 @@ describe('withOwnKeys', () => {
       keyPrefix: 'p:',
       enableOfflineQueue: false,
       maxRetriesPerRequest: null,
-      commandTimeout: 1234,
+      commandTimeout: 1234
     }
 
     withClient(withOwnKeys(given), (client) => {
@@ -191,7 +191,7 @@ function planted<T>(name: string, enumerable: boolean, marker: string, body: () 
     value: marker,
     configurable: true,
     writable: true,
-    enumerable,
+    enumerable
   })
   try {
     return body()
@@ -222,7 +222,7 @@ describe('a key planted on Object.prototype BEFORE the client is built', () => {
       const read = planted(name, false, marker, () => readBuilt(withOwnKeys(BASE), name))
 
       expect(read).not.toBe(marker)
-    },
+    }
   )
 
   it('is read from a client built without the names own, which is what they prevent', () => {
@@ -253,7 +253,7 @@ describe('a key planted on Object.prototype BEFORE the client is built', () => {
     'showFriendlyErrorStack',
     'socketTimeout',
     'timeout',
-    'tls',
+    'tls'
   ])
 
   // These three are read and used while the client is built, so the planted marker makes the
@@ -261,7 +261,7 @@ describe('a key planted on Object.prototype BEFORE the client is built', () => {
   const THROWS_WHEN_ENUMERABLE: ReadonlySet<string> = new Set([
     'Connector',
     'himportFieldsets',
-    'scripts',
+    'scripts'
   ])
 
   it.each([...DRIVER_OPTION_NAMES])('is read as ioredis reads an enumerable key: %s', (name) => {
@@ -299,7 +299,7 @@ const READ_AFTER_BUILD: readonly string[] = [
   'showFriendlyErrorStack',
   'socketTimeout',
   'timeout',
-  'tls',
+  'tls'
 ]
 
 /** Build a lazy client from `options`, THEN plant `name`, and report what the client reads under it. */
@@ -317,22 +317,22 @@ describe('a key planted on Object.prototype AFTER the client is built', () => {
   // An own `undefined` on the options shadows it, for every name and for both kinds of plant.
   it.each(
     [true, false].flatMap((enumerable) =>
-      DRIVER_OPTION_NAMES.map((name) => [name, enumerable] as const),
-    ),
+      DRIVER_OPTION_NAMES.map((name) => [name, enumerable] as const)
+    )
   )(
     'is not read from a client built with the names own: %s (enumerable %s)',
     (name, enumerable) => {
       const read = readPlantedAfterBuild(withOwnKeys(BASE), name, enumerable)
 
       expect(read).not.toBe(`planted-${name}`)
-    },
+    }
   )
 
   // Control: without the own keys the same plant IS read for these names, so the shadow matters.
   it.each(
     [true, false].flatMap((enumerable) =>
-      READ_AFTER_BUILD.map((name) => [name, enumerable] as const),
-    ),
+      READ_AFTER_BUILD.map((name) => [name, enumerable] as const)
+    )
   )('is read from a client built without the names own: %s (enumerable %s)', (name, enumerable) => {
     const read = readPlantedAfterBuild(BASE, name, enumerable)
 

@@ -23,7 +23,7 @@ describe('shadowJobOptions', () => {
         value: undefined,
         enumerable: false,
         writable: true,
-        configurable: true,
+        configurable: true
       })
     }
     expect(Object.keys(opts)).toEqual([])
@@ -39,13 +39,13 @@ describe('shadowJobOptions', () => {
       value: 3,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     })
     expect(Object.getOwnPropertyDescriptor(opts, 'delay')).toEqual({
       value: 7,
       enumerable: false,
       writable: false,
-      configurable: false,
+      configurable: false
     })
   })
 
@@ -73,7 +73,7 @@ describe('shadowJobOptions', () => {
       value: undefined,
       enumerable: false,
       writable: true,
-      configurable: true,
+      configurable: true
     })
   })
 
@@ -103,13 +103,13 @@ describe('shadowJobOptions', () => {
     ['get', 'x'],
     ['set', 'x'],
     ['get', () => 1],
-    ['set', () => 1],
+    ['set', () => 1]
   ])('still shadows while `%s` holds %p on Object.prototype', (name, planted) => {
     const opts = {}
     Object.defineProperty(Object.prototype, name, {
       value: planted,
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       shadowJobOptions({ opts })

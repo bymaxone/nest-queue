@@ -24,11 +24,11 @@ type MockQueueEventsInstance = EventEmitter & {
 jest.mock('bullmq', () => ({
   QueueEvents: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     }) as MockQueueEventsInstance
     createdQueueEvents.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** The duplicate the registry takes: a real emitter, like an ioredis client. */
@@ -42,7 +42,7 @@ function fakeRedis(duplicate = fakeDuplicate()): Redis {
 
 function fakeConnection(redis?: Redis): ConnectionResolver {
   return {
-    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis()),
+    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis())
   } as unknown as ConnectionResolver
 }
 
@@ -62,7 +62,7 @@ describe('QueueEventsRegistry.getOrCreate — the duplicated connection', () => 
     const lines = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const duplicate = fakeDuplicate()
     new QueueEventsRegistry(fakeConnection(fakeRedis(duplicate)), fakeOptions()).getOrCreate(
-      'email',
+      'email'
     )
 
     expect(duplicate.listenerCount('error')).toBe(1)
@@ -72,7 +72,7 @@ describe('QueueEventsRegistry.getOrCreate — the duplicated connection', () => 
       event: 'QUEUE_CLIENT_ERROR',
       message: 'Redis connection (queue events: email) emitted an error',
       role: 'queue events: email',
-      err: new Error('ECONNRESET'),
+      err: new Error('ECONNRESET')
     })
     lines.mockRestore()
   })
@@ -106,7 +106,7 @@ describe('QueueEventsRegistry.getOrCreate', () => {
     registry.getOrCreate('email')
     expect(MockQueueEvents).toHaveBeenCalledWith(
       'email',
-      expect.objectContaining({ prefix: 'tenant:events' }),
+      expect.objectContaining({ prefix: 'tenant:events' })
     )
   })
 
@@ -201,7 +201,7 @@ describe('QueueEventsRegistry.getConnections', () => {
         message: 'QueueEvents for queue "email" emitted an error',
         kind: 'QueueEvents',
         queue: 'email',
-        err: new Error('Connection is closed'),
+        err: new Error('Connection is closed')
       })
     } finally {
       logSpy.mockRestore()

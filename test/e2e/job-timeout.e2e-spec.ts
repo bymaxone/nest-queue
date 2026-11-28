@@ -15,7 +15,7 @@ import { buildTestModule } from './fixtures/test.module'
 /** Poll `predicate` until it is truthy or the timeout elapses. */
 async function waitFor(
   predicate: () => boolean | Promise<boolean>,
-  timeoutMs: number,
+  timeoutMs: number
 ): Promise<void> {
   const start = Date.now()
   for (;;) {
@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   app = await NestFactory.createApplicationContext(buildTestModule({ url: redis.url }), {
-    logger: false,
+    logger: false
   })
 })
 
@@ -69,7 +69,7 @@ describe('E2E — jobTimeoutMs with a real Worker', () => {
         }
         processed.push(job.id ?? '')
         return Promise.resolve('ok')
-      },
+      }
     })
 
     const hung = await queues.enqueue('hung', 'work', { hang: true }, { attempts: 1 })
@@ -94,7 +94,7 @@ describe('E2E — jobTimeoutMs with a real Worker', () => {
         handler: (_job, signal) => {
           if (signal !== undefined) seen.signal = signal
           return new Promise<unknown>(() => undefined)
-        },
+        }
       })
 
       const job = await queues.enqueue('cancellable', 'work', {}, { attempts: 1 })
@@ -104,6 +104,6 @@ describe('E2E — jobTimeoutMs with a real Worker', () => {
       worker.cancelJob(job.id ?? '')
 
       await waitFor(() => seen.signal?.aborted === true, 4000)
-    },
+    }
   )
 })

@@ -14,7 +14,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 const {
   INTERNAL_SERVER_ERROR: SERVER,
   BAD_REQUEST: BAD,
-  SERVICE_UNAVAILABLE: UNAVAILABLE,
+  SERVICE_UNAVAILABLE: UNAVAILABLE
 } = HttpStatus
 
 /** Every status a code is allowed to carry; a new code or a new status is a deliberate edit here. */
@@ -30,7 +30,7 @@ const ALLOWED: Readonly<Record<string, readonly number[]>> = {
   WORKER_REGISTRATION_FAILED: [SERVER],
   INVALID_OPTIONS: [SERVER, BAD],
   INVALID_JOB_ID: [BAD],
-  STORAGE_FULL: [UNAVAILABLE],
+  STORAGE_FULL: [UNAVAILABLE]
 }
 
 /** Sites whose code or status is a variable, each pinned by a behaviour test instead of this scan. */
@@ -38,7 +38,7 @@ const DYNAMIC_SITES: Readonly<Record<string, number>> = {
   'services/connection-resolver.service.ts': 1,
   // The batch failure repeats the code and status of its first tree when that has one of its own
   // (a timeout or a full Redis); the add-flow-trees spec pins both.
-  'utils/add-flow-trees.ts': 1,
+  'utils/add-flow-trees.ts': 1
 }
 
 const root = resolve(__dirname, '..')
@@ -60,7 +60,7 @@ function withoutComments(text: string): string {
 /** The `[code, status]` of every `new QueueException(` call in a source text, by call. */
 function sites(text: string): { code: string; status: string }[] {
   return [...text.matchAll(/new QueueException\(\s*([^,)]+?)\s*(?:,\s*([^,)]+?)\s*)?[,)]/g)].map(
-    (m) => ({ code: m[1] ?? '', status: m[2] ?? 'HttpStatus.INTERNAL_SERVER_ERROR' }),
+    (m) => ({ code: m[1] ?? '', status: m[2] ?? 'HttpStatus.INTERNAL_SERVER_ERROR' })
   )
 }
 
@@ -68,8 +68,8 @@ describe('error status contract — the source', () => {
   const found = sources(root).flatMap((file) =>
     sites(withoutComments(readFileSync(file, 'utf8'))).map((site) => ({
       ...site,
-      file: file.slice(root.length + 1),
-    })),
+      file: file.slice(root.length + 1)
+    }))
   )
 
   it('finds the throw sites it is meant to scan', () => {
@@ -78,7 +78,7 @@ describe('error status contract — the source', () => {
 
   it('lets every literal throw site carry only a status its code is allowed', () => {
     const literal = found.filter(
-      (s) => s.code.startsWith('QUEUE_ERROR_CODES.') && s.status.startsWith('HttpStatus.'),
+      (s) => s.code.startsWith('QUEUE_ERROR_CODES.') && s.status.startsWith('HttpStatus.')
     )
     const refused = literal.filter((s) => {
       const code = s.code.slice('QUEUE_ERROR_CODES.'.length)
@@ -91,7 +91,7 @@ describe('error status contract — the source', () => {
 
   it('keeps every site that is not literal on the list pinned by a behaviour test', () => {
     const dynamic = found.filter(
-      (s) => !(s.code.startsWith('QUEUE_ERROR_CODES.') && s.status.startsWith('HttpStatus.')),
+      (s) => !(s.code.startsWith('QUEUE_ERROR_CODES.') && s.status.startsWith('HttpStatus.'))
     )
     const byFile: Record<string, number> = {}
     for (const s of dynamic) byFile[s.file] = (byFile[s.file] ?? 0) + 1
@@ -102,8 +102,8 @@ describe('error status contract — the source', () => {
   it('covers every code the library throws', () => {
     const thrown = new Set(
       found.flatMap((s) =>
-        s.code.startsWith('QUEUE_ERROR_CODES.') ? [s.code.slice('QUEUE_ERROR_CODES.'.length)] : [],
-      ),
+        s.code.startsWith('QUEUE_ERROR_CODES.') ? [s.code.slice('QUEUE_ERROR_CODES.'.length)] : []
+      )
     )
     const known = new Set(Object.keys(ALLOWED))
 
@@ -129,8 +129,8 @@ describe('error response contract — no text of an underlying failure in a resp
   const calls = sources(root).flatMap((file) =>
     callTexts(withoutComments(readFileSync(file, 'utf8'))).map((call) => ({
       file: file.slice(root.length + 1),
-      call: call.replace(/\s+/g, ' '),
-    })),
+      call: call.replace(/\s+/g, ' ')
+    }))
   )
 
   it('inventories every construction site it is meant to scan', () => {
@@ -162,7 +162,7 @@ describe('error status contract — the README table', () => {
 
     expect(row).toBeDefined()
     expect([...new Set((row?.[2] ?? '').match(/\d{3}/g)?.map(Number))].sort()).toEqual(
-      [...statuses].sort(),
+      [...statuses].sort()
     )
   })
 })

@@ -26,7 +26,7 @@ describe('withCommandTimeoutCode with a constructor planted before the await', (
     const work = new NativePromise<number>((_, reject) =>
       setTimeout(() => {
         reject(failure)
-      }, 40),
+      }, 40)
     )
     let armed = false
     void Object.defineProperty(proto, 'then', {
@@ -36,7 +36,7 @@ describe('withCommandTimeoutCode with a constructor planted before the await', (
         const target = armed ? NativePromise.resolve(1) : this
         armed = false
         return Reflect.apply(thenOf, target, [onFulfilled, onRejected])
-      },
+      }
     })
     void Object.defineProperty(proto, 'constructor', {
       configurable: true,
@@ -44,7 +44,7 @@ describe('withCommandTimeoutCode with a constructor planted before the await', (
         void Object.defineProperty(proto, 'constructor', realConstructor)
         armed = true
         return Object
-      },
+      }
     })
 
     const result = withCommandTimeoutCode('add', () => 1, work)
@@ -58,7 +58,7 @@ describe('withCommandTimeoutCode with a constructor planted before the await', (
         finish(done, () => {
           expect(error).toBe(failure)
         })
-      },
+      }
     ])
   })
 })
