@@ -127,6 +127,26 @@ describe('QueueEventsRegistry.getOrCreate', () => {
     expect(dupResult.disconnect).toHaveBeenCalledTimes(1)
   })
 
+  it('ends the client a failing QueueEvents had made from the duplicate before it threw', () => {
+    // A constructor that duplicates its connection and then throws must leave neither one open,
+    // whatever the order of the two steps in the installed BullMQ.
+    const { QueueEvents: MockQueueEvents } = jest.requireMock<{
+      QueueEvents: jest.Mock
+    }>('bullmq')
+    MockQueueEvents.mockImplementationOnce((_name: string, options: { connection: Redis }) => {
+      options.connection.duplicate()
+      throw new Error('subscribe failed')
+    })
+    const blocking = fakeDuplicate()
+    const duplicate = Object.assign(fakeDuplicate(), { duplicate: jest.fn(() => blocking) })
+    const registry = new QueueEventsRegistry(fakeConnection(fakeRedis(duplicate)), fakeOptions())
+
+    expect(() => registry.getOrCreate('email')).toThrow('subscribe failed')
+
+    expect(blocking.disconnect).toHaveBeenCalledTimes(1)
+    expect(blocking.listenerCount('error')).toBe(1)
+  })
+
   it('returns the same instance on subsequent calls (idempotent)', () => {
     // Idempotency is critical — no second Redis connection must be opened.
     const registry = new QueueEventsRegistry(fakeConnection(), fakeOptions())

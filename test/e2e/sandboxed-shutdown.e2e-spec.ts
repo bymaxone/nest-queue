@@ -15,6 +15,9 @@ import { startRedisContainer, type RedisContainer } from './setup/testcontainers
 /** How long the harness lets the host live before it kills it. */
 const HOST_CAP_MS = 30_000
 
+/** The cap for a worker thread, which BullMQ may let run about 30 s before it terminates it. */
+const THREAD_HOST_CAP_MS = 45_000
+
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
 let redis: RedisContainer
@@ -33,8 +36,11 @@ afterAll(async () => {
   await redis.stop()
 })
 
-/** Run the fixture host until it exits, or kill it after `HOST_CAP_MS`. */
-async function runHost(env: Record<string, string>): Promise<{
+/** Run the fixture host until it exits, or kill it after `capMs`. */
+async function runHost(
+  env: Record<string, string>,
+  capMs = HOST_CAP_MS
+): Promise<{
   killedByHarness: boolean
   closed: boolean
   stderr: string
@@ -48,7 +54,7 @@ async function runHost(env: Record<string, string>): Promise<{
   child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()))
   child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()))
   const running = (): boolean => child.exitCode === null && child.signalCode === null
-  const waitUntil = Date.now() + HOST_CAP_MS
+  const waitUntil = Date.now() + capMs
   while (running() && Date.now() < waitUntil) await sleep(100)
   const killedByHarness = running()
   if (killedByHarness) child.kill('SIGKILL')
@@ -85,11 +91,10 @@ describe('E2E — a sandboxed job that outlasts the drain budget', () => {
   }, 90_000)
 
   it('leaves a worker-thread job to be run again instead of recording it as failed', async () => {
-    const host = await runHost({
-      QUEUE_NAME: 'late-thread',
-      JOB_MS: '60000',
-      USE_THREADS: 'true'
-    })
+    const host = await runHost(
+      { QUEUE_NAME: 'late-thread', JOB_MS: '60000', USE_THREADS: 'true' },
+      THREAD_HOST_CAP_MS
+    )
 
     expect(host.closed).toBe(true)
     expect(await stateOfJob('late-thread')).toBe('active')

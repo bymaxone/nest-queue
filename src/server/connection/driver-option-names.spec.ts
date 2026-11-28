@@ -44,6 +44,10 @@ const EVERY_RECORDED_KEY = {
   keyPrefix: true,
   lazyConnect: true,
   maxLoadingRetryTime: true,
+  maintEndpointType: true,
+  maintNotifications: true,
+  maintRelaxedCommandTimeout: true,
+  maintRelaxedSocketTimeout: true,
   maxRetriesPerRequest: true,
   monitor: true,
   name: true,
@@ -75,7 +79,14 @@ const EVERY_RECORDED_KEY = {
   tls: true,
   updateSentinels: true,
   username: true
-} as const satisfies Record<keyof RedisOptions, true>
+} as const satisfies Record<keyof RedisOptions, true> &
+  Record<
+    | 'maintEndpointType'
+    | 'maintNotifications'
+    | 'maintRelaxedCommandTimeout'
+    | 'maintRelaxedSocketTimeout',
+    true
+  >
 
 afterEach(() => {
   const extra = Object.getOwnPropertyNames(Object.prototype).filter((n) => !STANDARD.has(n))
@@ -238,7 +249,16 @@ describe('a key planted on Object.prototype BEFORE the client is built', () => {
   // ioredis's own, which therefore receive the planted value. The refusal of a polluted prototype
   // before the client is built (see the resolver) is what covers them. If ioredis changes this walk,
   // this list is the thing to shrink.
+  // Names the installed ioredis may or may not give a default of its own.
+  const WITHOUT_DEFAULT_HERE = [
+    'maintEndpointType',
+    'maintNotifications',
+    'maintRelaxedCommandTimeout',
+    'maintRelaxedSocketTimeout'
+  ].filter((name) => !withClient({ lazyConnect: true }, (c) => Object.hasOwn(c.options, name)))
+
   const READ_WHEN_ENUMERABLE: ReadonlySet<string> = new Set([
+    ...WITHOUT_DEFAULT_HERE,
     'blockingTimeout',
     'commandQueue',
     'commandTimeout',

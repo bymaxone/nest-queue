@@ -1,9 +1,10 @@
 /**
  * @fileoverview The forced disconnect of a client with no open stream leaves no 2 s timer behind.
- * ioredis arms a teardown timer (`disconnectTimeout`, 2 000 ms by default) on `disconnect()` and
- * clears it only when the stream emits `close`; a client that is reconnecting has no stream to
- * close, so the timer outlives the shutdown and holds the host process. Real ioredis, with the
- * timer function spied so every delay it is given can be read.
+ * An ioredis that arms a teardown timer (`disconnectTimeout`, 2 000 ms by default) on
+ * `disconnect()` clears it only when the stream emits `close`; a client that is reconnecting has no
+ * stream to close, so that timer outlives the shutdown and holds the host process. Not every
+ * supported ioredis arms it for such a client. Real ioredis, with the timer function spied so every
+ * delay it is given can be read.
  * @layer server/services
  */
 
@@ -73,15 +74,15 @@ async function timerDelaysDuring(work: () => Promise<void>): Promise<unknown[]> 
 }
 
 describe('ConnectionResolver teardown of a reconnecting client', () => {
-  it('arms the short teardown timer and no 2 000 ms one', async () => {
+  it('carries the short disconnectTimeout and arms no 2 000 ms timer', async () => {
     const resolver = await reconnectingResolver()
     const client = resolver.getClient()
     expect(client.status).toBe('reconnecting')
 
     const delays = await timerDelaysDuring(() => resolver.teardown(5_000))
 
-    // The forced disconnect armed ioredis's teardown timer with the short value, and no other.
-    expect(delays).toContain(1)
+    // Whatever teardown timer the installed ioredis arms, it is armed with the short value.
+    expect(client.options.disconnectTimeout).toBe(1)
     expect(delays).not.toContain(2_000)
   })
 
@@ -91,7 +92,8 @@ describe('ConnectionResolver teardown of a reconnecting client', () => {
     const delays = await timerDelaysDuring(() => resolver.teardown(5_000))
 
     expect(resolver.getClient().options.disconnectTimeout).toBe(500)
-    expect(delays).toContain(500)
+    expect(delays).not.toContain(1)
+    expect(delays).not.toContain(2_000)
   })
 })
 

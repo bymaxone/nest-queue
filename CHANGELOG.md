@@ -13,6 +13,12 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Changed
+
+- The library supplies its own key, `undefined` unless you set it, for the four maintenance-notification options of ioredis (`maintEndpointType`, `maintNotifications`, `maintRelaxedCommandTimeout`, `maintRelaxedSocketTimeout`), as it does for the other ioredis option names.
+- Tested against bullmq 6.7.10, ioredis 6.1.0 and bullmq-otel 2.0.1, and against 6.0.0, 6.0.0 and 2.0.0. The peer ranges are unchanged.
+- Troubleshooting documents the `TS7016` that ioredis 6.1.0 raises under `skipLibCheck: false`.
+
 ---
 
 ## [1.2.37] — 2026-11-28

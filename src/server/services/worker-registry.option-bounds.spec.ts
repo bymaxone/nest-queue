@@ -7,7 +7,7 @@
 
 import { EventEmitter } from 'node:events'
 import type { Redis } from 'ioredis'
-import { Worker, type WorkerOptions as BullWorkerOptions } from 'bullmq'
+import { Worker } from 'bullmq'
 import { WorkerRegistry } from './worker-registry.service'
 import type { QueueException } from '../errors/queue-exception'
 import type { ConnectionResolver } from './connection-resolver.service'
@@ -116,14 +116,20 @@ describe('WorkerRegistry — lockDuration and stalledInterval', () => {
 })
 
 describe('WorkerRegistry — maxStalledCount', () => {
-  const built = (options: WorkerOptions): BullWorkerOptions | undefined => {
+  /** The options the last mocked BullMQ `Worker` was built with, whichever overload typed the call. */
+  const workerOptions = (): unknown => {
+    const calls: readonly (readonly unknown[])[] = jest.mocked(Worker).mock.calls
+    return calls[0]?.[2]
+  }
+
+  const built = (options: WorkerOptions): unknown => {
     jest.mocked(Worker).mockClear()
     new WorkerRegistry(fakeConnection(), resolved).register({
       queueName: 'q',
       handler: () => Promise.resolve(),
       options
     })
-    return jest.mocked(Worker).mock.calls[0]?.[2]
+    return workerOptions()
   }
 
   it.each([
@@ -140,7 +146,7 @@ describe('WorkerRegistry — maxStalledCount', () => {
   })
 
   it.each([0, 1, 5, Number.MAX_SAFE_INTEGER])('hands %s to the BullMQ worker', (value) => {
-    expect(built({ maxStalledCount: value })?.maxStalledCount).toBe(value)
+    expect(built({ maxStalledCount: value })).toHaveProperty('maxStalledCount', value)
   })
 
   it('leaves the BullMQ default in place when the option is not given', () => {
@@ -156,7 +162,6 @@ describe('WorkerRegistry — maxStalledCount', () => {
       processorFile: '/srv/processor.js',
       options: { maxStalledCount: 3 }
     })
-    const options = jest.mocked(Worker).mock.calls[0]?.[2]
-    expect(options?.maxStalledCount).toBe(3)
+    expect(workerOptions()).toHaveProperty('maxStalledCount', 3)
   })
 })

@@ -36,28 +36,6 @@ updates:
           - minor
           - patch
 
-      # BullMQ and ioredis are one type graph, not two packages. BullMQ's
-      # `ConnectionOptions` accepts an ioredis `Redis`, and that assignment only
-      # typechecks while a single copy of ioredis resolves in the tree. Bump one
-      # without the other and the copies diverge:
-      #
-      #   error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'
-      #
-      # on every site that hands a client to a Queue, Worker, QueueEvents or
-      # FlowProducer, while the very same versions applied together typecheck
-      # cleanly. Grouping all update types keeps them moving as the pair they are.
-      # The workspace `overrides` in pnpm-workspace.yaml enforce the other half of
-      # the invariant: one resolved copy across the root and every example.
-      bullmq-stack:
-        patterns:
-          - 'bullmq'
-          - 'bullmq-otel'
-          - 'ioredis'
-        update-types:
-          - major
-          - minor
-          - patch
-
       # The NestJS runtime packages are one release train, not independent packages.
       # `@nestjs/core` deep-imports internals of `@nestjs/common` while declaring a
       # peer range of `^11.0.0` on it, so the range does not describe the real
@@ -94,12 +72,6 @@ updates:
       # breaking-change decision made deliberately, not by an automated minor bump.
       - dependency-name: '@nestjs/*'
         update-types: [version-update:semver-major]
-      - dependency-name: bullmq
-        update-types: [version-update:semver-major]
-      - dependency-name: bullmq-otel
-        update-types: [version-update:semver-major]
-      - dependency-name: ioredis
-        update-types: [version-update:semver-major]
       - dependency-name: reflect-metadata
         update-types: [version-update:semver-major]
       # Held for the whole 1.x line: a major here is a dependency migration, and those are taken in 2.0.
@@ -113,6 +85,21 @@ updates:
       # support. Raise the floor in `engines` first, then lift this hold.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # These three are pinned by `overrides` in pnpm-workspace.yaml, which wins over any manifest
+      # range, so a version update could not move the installed version: they are bumped by hand,
+      # together, since `Redis` is assignable to BullMQ's `ConnectionOptions` only while one copy
+      # of ioredis resolves. Only version updates are held: `update-types` conditions are not
+      # applied to security updates, so those still arrive. Do not add `versions` here, which is.
+      # https://github.com/dependabot/dependabot-core/blob/main/common/lib/dependabot/config/ignore_condition.rb
+      - dependency-name: bullmq
+        update-types:
+          [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: bullmq-otel
+        update-types:
+          [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: ioredis
+        update-types:
+          [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
 
   # The workflow actions themselves (checkout, setup-node, pnpm, etc.).
   - package-ecosystem: github-actions
