@@ -14,8 +14,10 @@ on:
   pull_request:
     branches: [main]
 
+# A run outside a pull request gets its own group, so a newer push to main does not cancel the
+# secret scan of an earlier push's commit range.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -101,6 +103,8 @@ jobs:
           fi
       - name: Script tests
         run: pnpm test:scripts
+      - name: TruffleHog runs the release its pin names
+        run: pnpm check:trufflehog-version
       - name: Build all subpaths
         run: pnpm build
       - name: Verify build output integrity
@@ -225,7 +229,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # A pull request or a push scans its commit range, which needs the history. A manual or
+          # scheduled run has no range: one commit holds the checked-out tree, and that is scanned.
+          fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 1 || 0 }}
           # The scan reads the history already checked out and never pushes or fetches; the
           # token must not stay in the repository's git configuration for the scanner to read.
           persist-credentials: false
