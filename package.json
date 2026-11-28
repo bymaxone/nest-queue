@@ -127,7 +127,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@bymax-one/nest-cache": "1.2.40",
-    "@bymax-one/nest-core": "1.6.23",
+    "@bymax-one/nest-core": "1.6.26",
     "@commitlint/cli": "^21.2.1",
     "@commitlint/config-conventional": "^21.2.0",
     "@eslint/js": "^10.0.1",

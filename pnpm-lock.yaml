@@ -43,10 +43,10 @@ importers:
         version: 0.18.5
       '@bymax-one/nest-cache':
         specifier: 1.2.40
-        version: 1.2.40(@bymax-one/nest-core@1.6.23(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(ioredis@6.0.0(supports-color@8.1.1))(prom-client@15.1.3)(reflect-metadata@0.2.2)
+        version: 1.2.40(@bymax-one/nest-core@1.6.26(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(ioredis@6.0.0(supports-color@8.1.1))(prom-client@15.1.3)(reflect-metadata@0.2.2)
       '@bymax-one/nest-core':
-        specifier: 1.6.23
-        version: 1.6.23(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: 1.6.26
+        version: 1.6.26(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@commitlint/cli':
         specifier: ^21.2.1
         version: 21.2.4(conventional-commits-parser@7.1.3)(typescript@6.0.3)
@@ -573,8 +573,8 @@ packages:
       prom-client:
         optional: true
 
-  '@bymax-one/nest-core@1.6.23':
-    resolution: {integrity: sha512-8zm+cgpTLa1uTYobYtQD9ZyjoImjxeCO/tt7hB65VIUu2np1/fGqRNUiRyBOucneNbSvzeamKW/bGwU3c7JgqQ==}
+  '@bymax-one/nest-core@1.6.26':
+    resolution: {integrity: sha512-76Due66QL/nPjF18Exy6acsQW1kh4sMPyAd+oHnigM0CfOy49EjcqIU4B+EnGEaZgdTmhzYYiqjUCFH2yXFMvQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@nestjs/common': ^11.0.16
@@ -4724,17 +4724,17 @@ snapshots:
 
   '@braidai/lang@1.1.2': {}
 
-  '@bymax-one/nest-cache@1.2.40(@bymax-one/nest-core@1.6.23(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(ioredis@6.0.0(supports-color@8.1.1))(prom-client@15.1.3)(reflect-metadata@0.2.2)':
+  '@bymax-one/nest-cache@1.2.40(@bymax-one/nest-core@1.6.26(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(ioredis@6.0.0(supports-color@8.1.1))(prom-client@15.1.3)(reflect-metadata@0.2.2)':
     dependencies:
       '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2)
       ioredis: 6.0.0(supports-color@8.1.1)
       reflect-metadata: 0.2.2
     optionalDependencies:
-      '@bymax-one/nest-core': 1.6.23(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@bymax-one/nest-core': 1.6.26(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       prom-client: 15.1.3
 
-  '@bymax-one/nest-core@1.6.23(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@bymax-one/nest-core@1.6.26(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@opentelemetry/api@1.10.0)(prom-client@15.1.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
       '@nestjs/common': 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -7060,7 +7060,7 @@ snapshots:
 
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.8
+      minimatch: 11.0.9
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -8347,7 +8347,7 @@ snapshots:
     dependencies:
       '@istanbuljs/schema': 0.1.6
       glob: 14.0.6
-      minimatch: 11.0.8
+      minimatch: 11.0.9
 
   testcontainers@12.2.2(bare-buffer@3.7.3)(supports-color@8.1.1):
     dependencies:
