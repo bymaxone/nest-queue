@@ -10,6 +10,7 @@ import type { EventEmitter } from 'node:events'
 import { Logger } from '@nestjs/common'
 import type { Redis } from 'ioredis'
 import { WorkerRegistry } from './worker-registry.service'
+import { QueueObserverRegistry } from '../observability/queue-observer'
 import { loggedEvents, loggedText } from '../utils/log-lines'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
@@ -189,5 +190,27 @@ describe('WorkerRegistry — the log of a failed job', () => {
         errorClass: 'SmtpRefused'
       }
     ])
+  })
+})
+
+describe('WorkerRegistry — a job failed without its processor', () => {
+  it('is told to the observers for an in-process worker, and not for a sandboxed one', () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const observers = new QueueObserverRegistry()
+    const unrun: unknown[] = []
+    observers.register({ jobFailedWithoutRun: (event) => unrun.push(event) })
+    const registry = new WorkerRegistry(
+      fakeConnection(),
+      { prefix: 'bull' } as unknown as ResolvedQueueOptions,
+      observers
+    )
+    const inProcess = registry.register({ queueName: 'email', handler: () => Promise.resolve() })
+    const sandboxed = registry.registerSandboxed({ queueName: 'video', processorFile: '/tmp/p.js' })
+
+    const stalled = Object.assign(new Error(), { name: 'UnrecoverableError' })
+    inProcess.emit('failed', job(1) as never, stalled, 'active')
+    sandboxed.emit('failed', job(1) as never, stalled, 'active')
+
+    expect(unrun).toEqual([{ queue: 'email' }])
   })
 })

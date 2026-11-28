@@ -495,14 +495,14 @@ export class AppModule {}
 
 | Metric                             | Type      | Labels             | Meaning                                                                                                                                                                                                                                                                                        |
 | ---------------------------------- | --------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bymax_queue_jobs_total`           | counter   | `queue`, `outcome` | Attempts that ended in this process: `completed`, `retried` (BullMQ moved the job to be run again) or `failed` (it did not).                                                                                                                                                                   |
+| `bymax_queue_jobs_total`           | counter   | `queue`, `outcome` | Attempts that ended in this process: `completed`, `retried` (BullMQ moved the job to be run again) or `failed` (it did not). `failed` also counts a job that failed without its processor having run.                                                                                          |
 | `bymax_queue_job_duration_seconds` | histogram | `queue`            | Time the processor ran for one attempt, with the default `prom-client` buckets.                                                                                                                                                                                                                |
 | `bymax_queue_depth`                | gauge     | `queue`, `state`   | Jobs in a queue by `waiting`, `active`, `delayed` or `failed`, read from `MetricsService`, so a scrape reads Redis at most once per `metrics.cacheTtlMs`. It has no samples while `metrics.enabled` is off, or when Redis fails the read or does not answer within `metrics.collectTimeoutMs`. |
 
 Known limit: `bymax_queue_jobs_total` has no `dead_lettered` outcome. A dead-letter queue is a recipe in this README, not something the library knows, so count its jobs from that queue.
 
 - The `failed` outcome does not say whether your listener moved a job to a dead-letter queue.
-- BullMQ fails some jobs without running the processor: an unscheduled one that stalled more often than `maxStalledCount` allows, or a flow parent whose child failed with `failParentOnFailure`. The `failed` event fires, so the dead-letter recipe can move them, and the counter does not change. A sandboxed worker's jobs are not counted either.
+- BullMQ fails some jobs without running the processor: an unscheduled one that stalled more often than `maxStalledCount` allows, or a flow parent whose child failed with `failParentOnFailure`. It does the same to a job started more often than `maxStartedAttempts` allows. The `failed` event fires, so the dead-letter recipe can move them, `bymax_queue_jobs_total` counts each as `failed`, and the duration histogram gets no sample, since no processor ran. A sandboxed worker's jobs are not counted.
 - With the `metrics` option on, `bymax_queue_depth` has series for the dead-letter queue in a process that has opened it, as the recipe's `enqueue` does. They show its `waiting`, `active`, `delayed` and `failed` counts from the cached snapshot, not how many jobs were ever moved there.
 
 `bymax_queue_depth` has four series per queue. Refreshing its cached snapshot reads Redis for every queue the library has opened, about seven commands per queue (measured with BullMQ 6.3.4 and Redis 7), so 100 queues are 400 series and about 700 commands per refresh. A scrape inside `metrics.cacheTtlMs` costs no read, so with many queues raise `metrics.cacheTtlMs` to spread the reads, or leave `metrics.enabled` off to have no depth samples at all.
@@ -556,6 +556,9 @@ export function observe(observers: QueueObserverRegistry): () => void {
   const observer: QueueObserver = {
     jobFinished: ({ queue, outcome, durationSeconds }) => {
       console.log(queue, outcome, durationSeconds)
+    },
+    jobFailedWithoutRun: ({ queue }) => {
+      console.log(queue, 'failed without running')
     }
   }
   return observers.register(observer)
@@ -563,6 +566,8 @@ export function observe(observers: QueueObserverRegistry): () => void {
 ```
 
 A hook must not break the job it watches, and the registry holds it to that. A hook that throws, or that returns a promise which rejects (an `async` function is accepted for any hook), is ignored and logged as `QUEUE_OBSERVER_FAILED` with the hook's name, unless it only rethrows the error of the operation; nothing it threw is logged. For `traceEnqueue` and `traceProcess` that means the enqueue or the attempt still runs once, and the error of the enqueue or of the processor reaches the caller whatever the observer does with it (the hook is shown [a Redis reply](#redis-replies) by its code), and an operation the observer starts and does not await can never leave an unhandled rejection. Each observer receives its own frozen copy of the `jobFinished` event, so one observer cannot change what the next one hears. A promise returned by `jobFinished` is not awaited.
+
+`jobFinished` tells of attempts a processor ran. `jobFailedWithoutRun` tells of a job an in-process worker reports as `failed` without having run its processor: one that stalled more often than `maxStalledCount` allows (a job scheduler's job excepted), one started more often than `maxStartedAttempts` allows, or a flow parent whose child failed with `failParentOnFailure`. It gets the queue and no duration, in its own frozen copy, under the same rules. Both hooks are optional.
 
 ---
 

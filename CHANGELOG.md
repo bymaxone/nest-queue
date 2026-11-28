@@ -13,11 +13,24 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Added
+
+- `QueueObserver` has an optional `jobFailedWithoutRun` hook, and `QueueObserverRegistry` the method that calls it, for a job an in-process worker reports as failed without having run its processor: stalled past `maxStalledCount`, started past `maxStartedAttempts`, or a flow parent whose child failed with `failParentOnFailure`. An observer without the hook is unaffected.
+
+### Fixed
+
+- `bymax_queue_jobs_total` counts those jobs as `failed`. The duration histogram gets no sample for them.
+
 ### Changed
 
 - The library supplies its own key, `undefined` unless you set it, for the maintenance-notification options of ioredis, as it does for the other ioredis option names.
 - Tested against bullmq 6.7.10, ioredis 6.1.0 and bullmq-otel 2.0.1, and against 6.0.0, 6.0.0 and 2.0.0. The peer ranges are unchanged.
 - Troubleshooting documents the `TS7016` that the declarations of ioredis 6.1.0 raise with `skipLibCheck` off and `noImplicitAny` on.
+
+### Apply to a derived backend
+
+- `bymax_queue_jobs_total{outcome="failed"}` now also counts jobs failed without having run their processor: an alert or ratio against the duration histogram's count sees them.
+- To hear of those jobs in your own observer, implement `jobFailedWithoutRun`.
 
 ---
 

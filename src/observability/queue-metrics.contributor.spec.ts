@@ -62,6 +62,17 @@ describe('QueueMetricsContributor', () => {
     ])
   })
 
+  it('counts a job failed without a run as failed, with no duration sample', async () => {
+    const { observers, registry } = setup(() => Promise.resolve([]))
+
+    observers.jobFailedWithoutRun({ queue: 'email' })
+
+    expect(await samples(registry, 'bymax_queue_jobs_total')).toEqual([
+      'bymax_queue_jobs_total{queue="email",outcome="failed"} 1'
+    ])
+    expect(await samples(registry, 'bymax_queue_job_duration_seconds_count')).toEqual([])
+  })
+
   it('observes the duration in seconds by queue', async () => {
     const { observers, registry } = setup(() => Promise.resolve([]))
 

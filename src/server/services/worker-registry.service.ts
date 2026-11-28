@@ -192,7 +192,7 @@ export class WorkerRegistry {
       )
     }
 
-    attachWorkerListeners(worker, this.logger, queueName)
+    attachWorkerListeners(worker, this.logger, queueName, this.observers)
     this.#entries.set(queueName, { worker, connection: conn })
     return worker
   }

@@ -299,6 +299,12 @@ export type _FinishedEventCarriesQueueOutcomeAndDuration = Expect<
     { readonly queue: string; readonly outcome: JobOutcome; readonly durationSeconds: number }
   >
 >
+export type _UnrunHookCarriesTheQueueOnly = Expect<
+  Equal<
+    Parameters<NonNullable<QueueObserver['jobFailedWithoutRun']>>,
+    [event: { readonly queue: string }]
+  >
+>
 export type _CarrierIsAStringRecord = Expect<Equal<TraceCarrier, Record<string, string>>>
 export type _RegisterReturnsTheRemover = Expect<
   Equal<ReturnType<QueueObserverRegistry['register']>, () => void>

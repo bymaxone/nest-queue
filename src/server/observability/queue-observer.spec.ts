@@ -199,6 +199,63 @@ describe('QueueObserverRegistry — jobFinished and removal', () => {
 })
 
 /** The hook types, without the `undefined` an optional member adds. */
+describe('QueueObserverRegistry — jobFailedWithoutRun', () => {
+  it('tells each observer with a frozen copy of its own', () => {
+    const registry = new QueueObserverRegistry()
+    const heard: object[] = []
+    registry.register({ jobFailedWithoutRun: (event) => heard.push(event) })
+    registry.register({ jobFailedWithoutRun: (event) => heard.push(event) })
+    const event = { queue: 'q' }
+
+    registry.jobFailedWithoutRun(event)
+
+    expect(heard).toEqual([event, event])
+    expect(heard.every((one) => Object.isFrozen(one) && one !== event)).toBe(true)
+    expect(heard[0]).not.toBe(heard[1])
+  })
+
+  it('leaves an observer without the hook as it was, with nothing logged', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const registry = new QueueObserverRegistry()
+    const jobFinished = jest.fn()
+    registry.register({ jobFinished })
+
+    registry.jobFailedWithoutRun({ queue: 'q' })
+
+    expect(jobFinished).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'throws',
+      (): void => {
+        throw new Error('SENTINEL-observer-value')
+      }
+    ],
+    ['rejects', (): Promise<void> => Promise.reject(new Error('SENTINEL-observer-value'))]
+  ])('logs a hook that %s under its own name, and tells the next one', async (_label, hook) => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const registry = new QueueObserverRegistry()
+    const next = jest.fn()
+    registry.register({ jobFailedWithoutRun: hook })
+    registry.register({ jobFailedWithoutRun: next })
+
+    registry.jobFailedWithoutRun({ queue: 'q' })
+    await new Promise<void>((resolve) => setImmediate(resolve))
+
+    expect(next).toHaveBeenCalledTimes(1)
+    expect(loggedEvents(warn)).toStrictEqual([
+      {
+        event: 'QUEUE_OBSERVER_FAILED',
+        message:
+          'A queue observer threw from jobFailedWithoutRun; it is ignored and the job is not affected',
+        hook: 'jobFailedWithoutRun'
+      }
+    ])
+  })
+})
+
 type FinishedHook = NonNullable<QueueObserver['jobFinished']>
 
 /** A hook typed to return nothing that returns something anyway, as an `async` function does. */
