@@ -1123,16 +1123,11 @@ onlyBuiltDependencies:
 
 Skipping the build is also fine: `msgpackr` falls back to pure JavaScript, only without the native accelerator.
 
-### `TS7016` for `redis-errors` with `skipLibCheck: false`
+### `TS7016` for `redis-errors` with `skipLibCheck` off
 
-The type declarations of ioredis 6.1.0 import `redis-errors`, which ships none of its own, so a
-project that checks library declarations (`skipLibCheck: false`) fails with `TS7016`. This comes
-from ioredis: a project with only `ioredis` and TypeScript installed fails the same way, and one on
-ioredis 6.0.0 does not. Install the declarations:
-
-```bash
-pnpm add -D @types/redis-errors
-```
+**Known limit.** The type declarations of `ioredis` 6.1.0 import `redis-errors`, which ships no types, so a project that
+compiles them with [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/#skipLibCheck) off and `noImplicitAny` on
+reports `TS7016` inside `ioredis`. Add the types with `npm i -D @types/redis-errors`, or set `skipLibCheck` to `true`.
 
 ### `CONNECTION_REQUIRES_NULL_RETRIES`
 
