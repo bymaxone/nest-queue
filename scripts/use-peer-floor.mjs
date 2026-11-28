@@ -5,6 +5,7 @@
  * @layer scripts
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 /** The packages whose override this moves, each a peer dependency with a `^x.y.z` range. */
 const STACK = ['bullmq', 'bullmq-otel', 'ioredis']
@@ -29,7 +30,7 @@ export function useFloor(workspace, peers) {
   }, workspace)
 }
 
-if (import.meta.main) {
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   const path = 'pnpm-workspace.yaml'
   writeFileSync(path, useFloor(readFileSync(path, 'utf8'), manifest.peerDependencies))

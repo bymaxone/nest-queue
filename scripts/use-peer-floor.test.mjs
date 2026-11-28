@@ -4,8 +4,12 @@
  * @layer scripts
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { useFloor } from './use-peer-floor.mjs'
 
 const peers = { bullmq: '^6.0.0', 'bullmq-otel': '^2.0.0', ioredis: '^6.0.0' }
@@ -31,4 +35,18 @@ test('refuses a range that is not a caret range', () => {
 
 test('refuses a workspace with no override line for a package', () => {
   assert.throws(() => useFloor(workspace.replace("  'ioredis': '6.1.0'\n", ''), peers), /ioredis/)
+})
+
+test('rewrites the workspace file of the directory it is run in', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'peer-floor-'))
+  try {
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({ peerDependencies: peers }))
+    writeFileSync(join(directory, 'pnpm-workspace.yaml'), workspace)
+    const script = fileURLToPath(new URL('use-peer-floor.mjs', import.meta.url))
+    execFileSync(process.execPath, [script], { cwd: directory })
+    const written = readFileSync(join(directory, 'pnpm-workspace.yaml'), 'utf8')
+    assert.match(written, /^ +'ioredis': '6\.0\.0'$/m)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
