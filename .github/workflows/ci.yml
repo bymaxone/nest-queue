@@ -3,7 +3,7 @@
 # The generic library jobs (lint, typecheck, unit+coverage, mutation) run via
 # node-lib-ci.yml so every repo shares one definition. This library's build +
 # bundle-size budget, its Testcontainers Redis e2e, the in-repo example build,
-# and a verified-secret scan stay here (repo-specific). Mutation runs only on a
+# and a secret scan stay here (repo-specific). Mutation runs only on a
 # push to main / manual dispatch, never on PRs.
 name: CI
 
