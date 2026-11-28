@@ -116,6 +116,3 @@ overrides:
   # Stryker's mutation-server-protocol, a dev dependency; remove once that range
   # requires 4.6.6. Scoped by major so a future 3.x transitive is not forced onto 4.x.
   'zod@4': '^4.6.6'
-
-minimumReleaseAgeExclude:
-  - bullmq@6.3.4

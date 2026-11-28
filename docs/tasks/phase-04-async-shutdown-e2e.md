@@ -40,15 +40,15 @@ What is still missing is everything that makes the package **production-safe and
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 4.1 | `forRootAsync()` — factory/class/existing async configuration | ✅ Done | P0 | M | 1.8, 3.1, 3.5 |
-| 4.2 | `QueueLifecycle` — bounded graceful shutdown | ✅ Done | P0 | L | 1.5, 2.2, 2.3, 3.1 |
-| 4.3 | At-least-once semantics & handler idempotency documentation | ✅ Done | P1 | S | 4.2 |
-| 4.4 | Dead-letter-queue (DLQ) pattern via `@OnWorkerEvent('failed')` | ✅ Done | P1 | S | 4.3 |
-| 4.5 | E2E suite with Testcontainers Redis (7 scenarios) | ✅ Done | P0 | L | 4.1, 4.2 |
-| 4.6 | Mutation-testing baseline (Stryker `break 95`) | ✅ Done | P1 | M | 4.5 |
-| 4.7 | Phase 4 index exports, lifecycle tests & validation | ✅ Done | P0 | M | 4.1–4.6 |
+| ID  | Task                                                           | Status  | Priority | Size | Depends on         |
+| --- | -------------------------------------------------------------- | ------- | -------- | ---- | ------------------ |
+| 4.1 | `forRootAsync()` — factory/class/existing async configuration  | ✅ Done | P0       | M    | 1.8, 3.1, 3.5      |
+| 4.2 | `QueueLifecycle` — bounded graceful shutdown                   | ✅ Done | P0       | L    | 1.5, 2.2, 2.3, 3.1 |
+| 4.3 | At-least-once semantics & handler idempotency documentation    | ✅ Done | P1       | S    | 4.2                |
+| 4.4 | Dead-letter-queue (DLQ) pattern via `@OnWorkerEvent('failed')` | ✅ Done | P1       | S    | 4.3                |
+| 4.5 | E2E suite with Testcontainers Redis (7 scenarios)              | ✅ Done | P0       | L    | 4.1, 4.2           |
+| 4.6 | Mutation-testing baseline (Stryker `break 95`)                 | ✅ Done | P1       | M    | 4.5                |
+| 4.7 | Phase 4 index exports, lifecycle tests & validation            | ✅ Done | P0       | M    | 4.1–4.6            |
 
 > Cross-phase dependencies reference **Phase 1** `1.5` (`ConnectionResolver`), `1.8` (`forRoot` + barrel); **Phase 2** `2.2` (`WorkerRegistry`), `2.3` (`QueueEventsRegistry`); **Phase 3** `3.1` (`FlowService`), `3.5` (`MetricsService`).
 
@@ -395,7 +395,7 @@ Document the at-least-once delivery contract as a first-class, prominent part of
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on the @bymax-one/nest-queue project.
 
 PROJECT: @bymax-one/nest-queue — a public NestJS wrapper over BullMQ. Delivery is at-least-once
@@ -459,7 +459,7 @@ Completion Protocol (after you finish):
 5. Update the Phase 4 row in `docs/development_plan.md` (§1.3 Phase summary) and its header `Last updated`.
 6. Recompute the overall progress in `docs/development_plan.md`.
 7. Append a completion-log entry: `- 4.3 ✅ <YYYY-MM-DD> — <one-line summary>`.
-````
+```
 
 ---
 
@@ -725,7 +725,7 @@ Run Stryker once to establish a mutation-score baseline on the critical files, c
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript test/quality engineer working on the @bymax-one/nest-queue project.
 
 PROJECT: @bymax-one/nest-queue — a public NestJS wrapper over BullMQ. Quality floor: 100% line/branch
@@ -786,7 +786,7 @@ Completion Protocol (after you finish):
 5. Update the Phase 4 row in `docs/development_plan.md` (§1.3 Phase summary) and its header `Last updated`.
 6. Recompute the overall progress in `docs/development_plan.md`.
 7. Append a completion-log entry: `- 4.6 ✅ <YYYY-MM-DD> — <one-line summary>`.
-````
+```
 
 ---
 
@@ -819,7 +819,7 @@ Close the phase: wire the new symbols into the server barrel (`QueueLifecycle` e
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer closing Phase 4 of the @bymax-one/nest-queue project.
 
 PROJECT: @bymax-one/nest-queue — a public NestJS wrapper over BullMQ (typed queues, workers, flows,
@@ -879,7 +879,7 @@ Completion Protocol (after you finish):
 5. Update the Phase 4 row in `docs/development_plan.md` (§1.3 Phase summary) and its header `Last updated`.
 6. Recompute the overall progress in `docs/development_plan.md`.
 7. Append a completion-log entry: `- 4.7 ✅ <YYYY-MM-DD> — <one-line summary>`.
-````
+```
 
 ---
 

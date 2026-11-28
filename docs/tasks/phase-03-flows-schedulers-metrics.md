@@ -30,7 +30,7 @@ By the end of Phase 3 you can compose hierarchical flows, schedule recurring job
 1. **TypeScript strict, zero `any`.** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` are on. BullMQ signatures that leak `any` are re-exported on the lib's public API as `unknown`.
 2. **JSDoc on every exported symbol** (class, function, interface, constant), with `@example` where it clarifies usage.
 3. **English everywhere** — identifiers, comments, JSDoc, error messages, docs.
-4. **Timeless comments** — never reference a roadmap phase, task id, or sprint inside any committed file; explain *what* and *why*, never *which stage created it*.
+4. **Timeless comments** — never reference a roadmap phase, task id, or sprint inside any committed file; explain _what_ and _why_, never _which stage created it_.
 5. **No suppression** — no `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `// prettier-ignore`. Fix the cause, not the symptom.
 6. **Recurring jobs use the current BullMQ Job Schedulers API only** — `upsertJobScheduler` / `removeJobScheduler` / `getJobSchedulers`. The deprecated `addRepeatable` / `removeRepeatable` / `getRepeatableJobs` / `RepeatableJobOptions` surface must not appear anywhere.
 7. **Cron is validated with `cron-parser`, never a hand-rolled regex** — a custom cron regex is incorrect for 6-field (seconds) patterns and is a ReDoS risk.
@@ -53,14 +53,14 @@ By the end of Phase 3 you can compose hierarchical flows, schedule recurring job
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 3.1 | FlowService — opt-in FlowProducer wrapper | ✅ Done | P0 | M | 1.5, 1.8 |
-| 3.2 | Job Schedulers in QueueService + cron validation util | ✅ Done | P0 | M | 1.2, 1.7 |
-| 3.3 | Native deduplication options on `enqueue` | ✅ Done | P1 | S | 1.7 |
-| 3.4 | Telemetry passthrough (OpenTelemetry) to Queue/Worker/FlowProducer | ✅ Done | P1 | S | 1.7, 2.2, 3.1 |
-| 3.5 | MetricsService — cached getJobCounts + getMetrics delegation + health-check docs | ✅ Done | P0 | M | 1.7, 1.8 |
-| 3.6 | Index exports + Phase 3 integration tests + validation | ✅ Done | P0 | S | 3.1, 3.2, 3.3, 3.4, 3.5 |
+| ID  | Task                                                                             | Status  | Priority | Size | Depends on              |
+| --- | -------------------------------------------------------------------------------- | ------- | -------- | ---- | ----------------------- |
+| 3.1 | FlowService — opt-in FlowProducer wrapper                                        | ✅ Done | P0       | M    | 1.5, 1.8                |
+| 3.2 | Job Schedulers in QueueService + cron validation util                            | ✅ Done | P0       | M    | 1.2, 1.7                |
+| 3.3 | Native deduplication options on `enqueue`                                        | ✅ Done | P1       | S    | 1.7                     |
+| 3.4 | Telemetry passthrough (OpenTelemetry) to Queue/Worker/FlowProducer               | ✅ Done | P1       | S    | 1.7, 2.2, 3.1           |
+| 3.5 | MetricsService — cached getJobCounts + getMetrics delegation + health-check docs | ✅ Done | P0       | M    | 1.7, 1.8                |
+| 3.6 | Index exports + Phase 3 integration tests + validation                           | ✅ Done | P0       | S    | 3.1, 3.2, 3.3, 3.4, 3.5 |
 
 > Cross-phase dependencies reference **Phase 1** task IDs: `1.2` (shared types/constants), `1.5` (`ConnectionResolver`), `1.7` (base `QueueService`), `1.8` (`forRoot` + server barrel); and **Phase 2** `2.2` (`WorkerRegistry`).
 
