@@ -76,7 +76,7 @@
     "check:dist-fresh": "node scripts/check-dist-fresh.mjs",
     "check:published": "node scripts/check-published-surface.mjs",
     "clean": "rm -rf dist coverage",
-    "lint": "eslint src scripts test",
+    "lint": "eslint src scripts test && node --test scripts/check-mutation-directives.test.mjs",
     "lint:fix": "eslint src scripts test --fix",
     "format:check": "prettier --check .",
     "mutation:const-tables": "node scripts/mutate-const-tables.mjs -- pnpm exec jest --config jest.mutants.config.ts --findRelatedTests {file} --coverage=false --silent",
