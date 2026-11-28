@@ -464,6 +464,17 @@ function checkInternalNames() {
   }
 }
 
+/** Every hook of `QueueObserver` as published is named in the README, where a host reads of them. */
+function checkObserverHooks() {
+  const declarations = readFileSync(join(ROOT, 'dist/server/index.d.ts'), 'utf8')
+  const body = /^interface QueueObserver \{$([\s\S]*?)^\}$/m.exec(declarations)?.[1]
+  const hooks = [...(body ?? '').matchAll(/^ {4}(\w+)\?[<(]/gm)].map((m) => m[1])
+  if (hooks.length === 0) fail('observer', 'no hook of QueueObserver was found in the declarations')
+  for (const hook of hooks) {
+    if (!README.includes(`\`${hook}\``)) fail('observer', `the README does not name \`${hook}\``)
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 console.log(`Published-surface gate — ${PKG.name}@${PKG.version}`)
@@ -471,6 +482,7 @@ await checkLinks()
 checkChangelog()
 checkSnippets(fail)
 checkInternalNames()
+checkObserverHooks()
 
 if (failures.length > 0) {
   console.error(`\n✖ ${failures.length} problem(s):\n`)

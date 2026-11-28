@@ -7,6 +7,8 @@
  */
 
 import type { Logger } from '@nestjs/common'
+import { observeUnrunFailures } from '../observability/observe-attempt'
+import type { QueueObserverRegistry } from '../observability/queue-observer'
 import { attachDefaultErrorListener } from './attach-error-listener'
 import { logEvent, QUEUE_LOG_EVENTS, writeLog } from './log-event'
 
@@ -56,18 +58,27 @@ function identify(job: unknown): Record<string, string | number> {
 }
 
 /**
- * Give a worker its fallback `error` listener, and log each failed attempt of its jobs as a
+ * Give a worker its fallback `error` listener, tell `observers`, when given, of the jobs it fails
+ * without running its processor, and log each failed attempt of its jobs as a
  * `QUEUE_JOB_FAILED` warning, one for each attempt and not one for each job. BullMQ decides what failed: it emits `failed` once it has moved the
  * job, and not for a job the processor handed back (a delay, a rate limit, a wait).
  *
  * @param worker - The worker to listen to.
  * @param logger - Where the lines are written.
  * @param queue - The queue of the worker.
+ * @param observers - The observers of an in-process worker; omitted for a sandboxed one, which is
+ *   not observed.
  * @example
  * attachWorkerListeners(worker, this.logger, 'email')
  */
-export function attachWorkerListeners(worker: WorkerEmitter, logger: Logger, queue: string): void {
+export function attachWorkerListeners(
+  worker: WorkerEmitter,
+  logger: Logger,
+  queue: string,
+  observers?: QueueObserverRegistry
+): void {
   attachDefaultErrorListener(worker, logger, 'Worker', queue)
+  if (observers !== undefined) observeUnrunFailures(worker, observers, queue)
   worker.on('failed', (job, error) => {
     writeLog(
       logger,

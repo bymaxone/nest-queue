@@ -17,7 +17,8 @@ const DEPTH_STATES = ['waiting', 'active', 'delayed', 'failed'] as const
 
 /**
  * Registers `bymax_queue_jobs_total`, `bymax_queue_job_duration_seconds` and `bymax_queue_depth`.
- * The first two are fed by the attempts this process runs; the depth is read from
+ * The first two are fed by the attempts this process runs, and the counter also by the jobs
+ * in-process workers fail without running the processor; the depth is read from
  * {@link MetricsService}, whose cache bounds how often a scrape reaches Redis, and is empty while
  * the module's `metrics` option is off or Redis does not answer within
  * `metrics.collectTimeoutMs`.
@@ -48,7 +49,7 @@ export class QueueMetricsContributor implements IMetricsContributor {
   registerMetrics(registry: MetricsRegistry): void {
     const jobs = new Counter({
       name: 'bymax_queue_jobs_total',
-      help: 'Attempts of a job that ended, by queue and outcome (completed, failed, retried).',
+      help: 'Attempts that ended, and jobs failed without one, by queue and outcome (completed, failed, retried).',
       labelNames: ['queue', 'outcome'],
       registers: [registry]
     })
@@ -62,6 +63,9 @@ export class QueueMetricsContributor implements IMetricsContributor {
       jobFinished: ({ queue, outcome, durationSeconds }) => {
         jobs.labels(queue, outcome).inc()
         duration.labels(queue).observe(durationSeconds)
+      },
+      jobFailedWithoutRun: ({ queue }) => {
+        jobs.labels(queue, 'failed').inc()
       }
     })
     const metrics = this.metrics

@@ -10,6 +10,32 @@ import { optionsOf, reportFailedMove } from './job-outcome'
 import type { QueueObserverRegistry } from './queue-observer'
 import { readTraceMetadata } from './trace-carrier'
 
+/** The jobs whose processor was run under observation, by the object the worker holds. */
+const attempted = new WeakSet<Job>()
+
+/**
+ * Tell the observers of each job BullMQ failed on `worker` without running its processor, which
+ * {@link observeAttempt} therefore never saw. BullMQ fails such a job with its `UnrecoverableError`.
+ * A `failed` with another error and no run is an attempt that ended before the processor, which may
+ * be retried, and is not told.
+ *
+ * @param worker - A worker whose processor runs through {@link observeAttempt}.
+ * @param registry - The observers of the module.
+ * @param queue - The queue of the worker.
+ */
+export function observeUnrunFailures(
+  worker: { on(event: 'failed', listener: (job: unknown, error: unknown) => void): unknown },
+  registry: QueueObserverRegistry,
+  queue: string
+): void {
+  worker.on('failed', (job, error) => {
+    // BullMQ's types allow `failed` to carry no job.
+    if (job === undefined || attempted.has(job as Job)) return
+    // By name, as BullMQ itself recognises it besides `instanceof`.
+    if ((error as Error).name === 'UnrecoverableError') registry.jobFailedWithoutRun({ queue })
+  })
+}
+
 /**
  * Observe one attempt of `job`.
  *
@@ -28,6 +54,7 @@ export async function observeAttempt<TResult>(
   job: Job,
   run: () => Promise<TResult>
 ): Promise<TResult> {
+  attempted.add(job)
   const started = performance.now()
   const seconds = (): number => (performance.now() - started) / 1000
   let result: TResult

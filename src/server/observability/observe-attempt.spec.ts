@@ -5,10 +5,16 @@
  * @layer server/observability
  */
 
-import { DelayedError, RateLimitError, WaitingChildrenError, WaitingError } from 'bullmq'
+import {
+  DelayedError,
+  RateLimitError,
+  UnrecoverableError,
+  WaitingChildrenError,
+  WaitingError
+} from 'bullmq'
 import type { Job } from 'bullmq'
 import { optionsOf } from './job-outcome'
-import { observeAttempt } from './observe-attempt'
+import { observeAttempt, observeUnrunFailures } from './observe-attempt'
 import { QueueObserverRegistry } from './queue-observer'
 import type { JobFinishedEvent } from './queue-observer'
 
@@ -181,5 +187,71 @@ describe('observeAttempt', () => {
     await observeAttempt(registry, 'email', jobWith(written), () => Promise.resolve())
 
     expect(seen).toMatchObject([{ carrier: { traceparent: 'tp', tracestate: 'a=b' } }])
+  })
+})
+
+describe('observeUnrunFailures', () => {
+  /** A worker's `failed` emitter, wired to a registry that records the unrun failures. */
+  function watched(): {
+    fail: (job: Job | undefined, error?: Error) => void
+    unrun: unknown[]
+  } {
+    const registry = new QueueObserverRegistry()
+    const unrun: unknown[] = []
+    registry.register({ jobFailedWithoutRun: (event) => unrun.push(event) })
+    let listener: (job: unknown, error: unknown) => void = () => undefined
+    observeUnrunFailures(
+      {
+        on: (_event, heard) => {
+          listener = heard
+        }
+      },
+      registry,
+      'email'
+    )
+    return {
+      fail: (job, error = new UnrecoverableError('job stalled more than allowable limit')) => {
+        listener(job, error)
+      },
+      unrun
+    }
+  }
+
+  it('tells of a failed job whose processor never ran', () => {
+    const { fail, unrun } = watched()
+
+    fail(jobWith(undefined))
+
+    expect(unrun).toEqual([{ queue: 'email' }])
+  })
+
+  it('says nothing for an attempt that ended before the processor with another error', () => {
+    const { fail, unrun } = watched()
+
+    fail(jobWith(undefined), new Error('Connection is closed.'))
+
+    expect(unrun).toEqual([])
+  })
+
+  it('says nothing for a failed job whose processor ran', async () => {
+    const { fail, unrun } = watched()
+    const job = jobWith(undefined)
+    await expect(
+      observeAttempt(new QueueObserverRegistry(), 'email', job, () =>
+        Promise.reject(new Error('boom'))
+      )
+    ).rejects.toThrow('boom')
+
+    fail(job)
+
+    expect(unrun).toEqual([])
+  })
+
+  it('says nothing when `failed` carries no job', () => {
+    const { fail, unrun } = watched()
+
+    fail(undefined)
+
+    expect(unrun).toEqual([])
   })
 })

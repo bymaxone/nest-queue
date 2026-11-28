@@ -75,6 +75,18 @@ export interface QueueObserver {
    * returns is not awaited: its rejection is logged, and nothing waits for it to settle.
    */
   jobFinished?(event: JobFinishedEvent): void
+  /**
+   * Hear that a job failed without its processor having run. BullMQ does that to a job that stalled
+   * more often than the worker's `maxStalledCount` allows (one of a job scheduler excepted), to a job
+   * started more often than its `maxStartedAttempts` allows, and to a flow parent whose child failed
+   * with `failParentOnFailure`. `jobFinished` is not called for that failure and there is no duration.
+   * It is heard when an in-process worker emits `failed` with BullMQ's `UnrecoverableError` and the
+   * processor did not run. Another failure before the processor, such as a refused job whose move
+   * back to the delayed set failed, may be retried and is not told. The event, which carries the
+   * queue of the job and nothing else, is a frozen copy made for this observer, and a returned
+   * promise is treated as in {@link QueueObserver.jobFinished}.
+   */
+  jobFailedWithoutRun?(event: { readonly queue: string }): void
 }
 
 /**
@@ -189,17 +201,32 @@ export class QueueObserverRegistry {
    * @param event - The outcome of the attempt.
    */
   jobFinished(event: JobFinishedEvent): void {
+    this.#tell('jobFinished', event)
+  }
+
+  /**
+   * Tell every observer that BullMQ failed a job without running its processor, under the rules of
+   * {@link QueueObserverRegistry.jobFinished}.
+   *
+   * @param event - The queue of the job.
+   */
+  jobFailedWithoutRun(event: { readonly queue: string }): void {
+    this.#tell('jobFailedWithoutRun', event)
+  }
+
+  /** Call one outcome hook of every observer with its own frozen copy of `event`. */
+  #tell(hook: 'jobFinished' | 'jobFailedWithoutRun', event: object): void {
     for (const observer of [...this.#observers]) {
       try {
-        const finished = readByName(observer, 'jobFinished') as QueueObserver['jobFinished']
-        const returned: unknown = finished?.call(observer, Object.freeze({ ...event }))
+        const heard = readByName(observer, hook) as ((copy: object) => unknown) | undefined
+        const returned: unknown = heard?.call(observer, Object.freeze({ ...event }))
         // A hook typed to return nothing can still be an `async` function, and its rejection would
         // reach no one: the registry does not await it, so it is caught here.
         Promise.resolve(returned).catch(() => {
-          this.#failed('jobFinished')
+          this.#failed(hook)
         })
       } catch {
-        this.#failed('jobFinished')
+        this.#failed(hook)
       }
     }
   }
