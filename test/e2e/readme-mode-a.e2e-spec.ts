@@ -68,7 +68,7 @@ describe('E2E — the README Mode A wiring', () => {
     const snippet = readmeModeASnippet()
     expect(snippet).toContain('inject: [ConnectionManager]')
     expect(snippet).toContain('useFactory: (cache: ConnectionManager) => ({')
-    expect(snippet).toContain('connection: { client: cache.getClient() as Redis },')
+    expect(snippet).toContain('connection: { client: cache.getClient() as Redis }')
   })
 
   it('queues on the cache client and processes a job through it', async () => {
