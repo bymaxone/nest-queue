@@ -180,6 +180,43 @@ jobs:
       - name: Lint the consumer app
         run: pnpm --filter nest-queue-consumer-app lint
 
+  # The other jobs install the newest supported bullmq, ioredis and bullmq-otel, as the
+  # `overrides` in pnpm-workspace.yaml pin them. This one installs the oldest version each peer
+  # range admits, so both ends of the ranges are exercised.
+  peer-floor:
+    name: Peer floor (oldest supported bullmq and ioredis)
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The install steps run the pull request's own scripts; the read-only token must
+          # not stay in the repository's git configuration for them to read.
+          persist-credentials: false
+      - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+      - name: Install the oldest supported peers
+        run: |
+          node scripts/use-peer-floor.mjs
+          pnpm install --no-frozen-lockfile
+          pnpm why bullmq ioredis bullmq-otel
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Type-level API tests
+        run: pnpm test:types
+      - name: Unit tests with coverage
+        run: pnpm test:cov:all
+      - name: Build all subpaths
+        run: pnpm build
+      - name: Smoke test the packed package
+        run: pnpm smoke
+      - name: Pre-pull pinned Redis image (cache for Testcontainers)
+        run: docker pull redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+      - name: E2E tests
+        run: pnpm test:e2e
+      - name: Typecheck the consumer app
+        run: pnpm --filter nest-queue-consumer-app build
+
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest
@@ -225,7 +262,7 @@ jobs:
   ci-pass:
     name: CI passed
     if: always()
-    needs: [ci, verify, e2e, consumer-app, secret-scan, security]
+    needs: [ci, verify, e2e, consumer-app, peer-floor, secret-scan, security]
     runs-on: ubuntu-latest
     # Once this is the required check, a hung runner holds every merge behind it
     # for GitHub's default of six hours. The job is one comparison, so a short

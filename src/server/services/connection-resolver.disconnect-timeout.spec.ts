@@ -1,9 +1,11 @@
 /**
  * @fileoverview The forced disconnect of a client with no open stream leaves no 2 s timer behind.
- * ioredis arms a teardown timer (`disconnectTimeout`, 2 000 ms by default) on `disconnect()` and
- * clears it only when the stream emits `close`; a client that is reconnecting has no stream to
- * close, so the timer outlives the shutdown and holds the host process. Real ioredis, with the
- * timer function spied so every delay it is given can be read.
+ * An ioredis that arms a teardown timer (`disconnectTimeout`, 2 000 ms by default) on
+ * `disconnect()` clears it only when the stream emits `close`; a client that is reconnecting has no
+ * stream to close, so that timer outlives the shutdown and holds the host process. Not every
+ * supported ioredis arms it for such a client, so what is expected of the timer is read from a plain
+ * client of the installed one. Real ioredis, with the timer function spied so every delay it is
+ * given can be read.
  * @layer server/services
  */
 
@@ -53,7 +55,12 @@ async function reconnectingResolver(
     connection: { url: `redis://127.0.0.1:${String(port)}`, options: { ...STARTUP, ...options } }
   })
   await resolver.init()
-  const client = resolver.getClient()
+  await drop(server, resolver.getClient())
+  return resolver
+}
+
+/** Close the server under a connected client and wait for the client to see it. */
+async function drop(server: Server, client: Redis): Promise<void> {
   const dropped = new Promise<void>((resolve) => {
     client.once('close', () => {
       resolve()
@@ -62,36 +69,57 @@ async function reconnectingResolver(
   server.close()
   client.stream.destroy()
   await dropped
-  return resolver
 }
 
 /** Every delay a timer was armed with while `work` ran. */
 async function timerDelaysDuring(work: () => Promise<void>): Promise<unknown[]> {
   const spy = jest.spyOn(global, 'setTimeout')
   await work()
-  return spy.mock.calls.map((call) => call[1])
+  const delays = spy.mock.calls.map((call) => call[1])
+  spy.mockRestore()
+  return delays
+}
+
+/** Whether a plain client of the installed ioredis arms its timer when ended while reconnecting. */
+async function armsATimerWhenReconnecting(): Promise<boolean> {
+  const value = 7_777
+  const { port, server } = await silentServer()
+  const client = new Redis({ ...STARTUP, host: '127.0.0.1', port, disconnectTimeout: value })
+  clients.push(client)
+  client.on('error', () => undefined)
+  await new Promise<void>((resolve) => client.once('ready', resolve))
+  await drop(server, client)
+  const delays = await timerDelaysDuring(() => {
+    client.disconnect()
+    return Promise.resolve()
+  })
+  return delays.includes(value)
 }
 
 describe('ConnectionResolver teardown of a reconnecting client', () => {
-  it('arms the short teardown timer and no 2 000 ms one', async () => {
+  it('arms any teardown timer with the short disconnectTimeout, never with 2 000 ms', async () => {
+    const armed = await armsATimerWhenReconnecting()
     const resolver = await reconnectingResolver()
     const client = resolver.getClient()
     expect(client.status).toBe('reconnecting')
 
     const delays = await timerDelaysDuring(() => resolver.teardown(5_000))
 
-    // The forced disconnect armed ioredis's teardown timer with the short value, and no other.
-    expect(delays).toContain(1)
+    expect(client.options.disconnectTimeout).toBe(1)
+    expect(delays.includes(1)).toBe(armed)
     expect(delays).not.toContain(2_000)
   })
 
   it('keeps a disconnectTimeout the host chose', async () => {
+    const armed = await armsATimerWhenReconnecting()
     const resolver = await reconnectingResolver({ disconnectTimeout: 500 })
 
     const delays = await timerDelaysDuring(() => resolver.teardown(5_000))
 
     expect(resolver.getClient().options.disconnectTimeout).toBe(500)
-    expect(delays).toContain(500)
+    expect(delays.includes(500)).toBe(armed)
+    expect(delays).not.toContain(1)
+    expect(delays).not.toContain(2_000)
   })
 })
 

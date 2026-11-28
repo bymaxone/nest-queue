@@ -74,8 +74,9 @@ function assertValidCron(
 }
 
 /**
- * Every option BullMQ's `RepeatOptions` has, held to that type by the compiler. Each is read by name,
- * once, so a schedule the host built as a class with getters is sent as it was checked.
+ * Every option BullMQ's `RepeatOptions` has, held to that type by the compiler, and `count`, which
+ * BullMQ reads and not every supported version lists there. Each is read by name, once, so a schedule
+ * the host built as a class with getters is sent as it was checked.
  */
 const REPEAT_OPTION_TABLE = {
   endDate: true,
@@ -90,7 +91,7 @@ const REPEAT_OPTION_TABLE = {
   prevMillis: true,
   jobId: true,
   tz: true
-} as const satisfies Record<keyof RepeatOptions, true>
+} as const satisfies Record<keyof RepeatOptions, true> & Record<'count', true>
 const REPEAT_OPTION_KEYS: readonly string[] = Object.keys(REPEAT_OPTION_TABLE)
 
 /**

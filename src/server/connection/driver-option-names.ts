@@ -9,6 +9,13 @@
 
 import type { RedisOptions } from 'ioredis'
 
+/** Names that not every supported ioredis lists in the type of its options. */
+type NamesNotEveryVersionTypes =
+  | 'maintEndpointType'
+  | 'maintNotifications'
+  | 'maintRelaxedCommandTimeout'
+  | 'maintRelaxedSocketTimeout'
+
 /** Every key of the options of a client; a name ioredis adds fails the type check here. */
 const TYPED_OPTION_NAMES = {
   Connector: true,
@@ -37,6 +44,10 @@ const TYPED_OPTION_NAMES = {
   keyPrefix: true,
   lazyConnect: true,
   maxLoadingRetryTime: true,
+  maintEndpointType: true,
+  maintNotifications: true,
+  maintRelaxedCommandTimeout: true,
+  maintRelaxedSocketTimeout: true,
   maxRetriesPerRequest: true,
   monitor: true,
   name: true,
@@ -68,7 +79,7 @@ const TYPED_OPTION_NAMES = {
   tls: true,
   updateSentinels: true,
   username: true
-} as const satisfies Record<keyof RedisOptions, true>
+} as const satisfies Record<keyof RedisOptions, true> & Record<NamesNotEveryVersionTypes, true>
 
 /** The names ioredis reads and does not type. */
 const UNTYPED_OPTION_NAMES = ['timeout'] as const

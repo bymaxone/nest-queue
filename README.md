@@ -1123,6 +1123,12 @@ onlyBuiltDependencies:
 
 Skipping the build is also fine: `msgpackr` falls back to pure JavaScript, only without the native accelerator.
 
+### `TS7016` for `redis-errors` with `skipLibCheck` off
+
+**Known limit.** The type declarations of `ioredis` 6.1.0 import `redis-errors`, which ships no types, so a project that
+compiles them with [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/#skipLibCheck) off and `noImplicitAny` on
+reports `TS7016` inside `ioredis`. Add the types with `npm i -D @types/redis-errors`, or set `skipLibCheck` to `true`.
+
 ### `CONNECTION_REQUIRES_NULL_RETRIES`
 
 BullMQ workers need `maxRetriesPerRequest: null` to block on Redis operations rather
