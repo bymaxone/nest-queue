@@ -102,8 +102,7 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: reflect-metadata
         update-types: [version-update:semver-major]
-      # TypeScript 6 and ESLint 10 are known to break the lint/typecheck gate and
-      # are intentionally held back until revisited.
+      # Held for the whole 1.x line: a major here is a dependency migration, and those are taken in 2.0.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       - dependency-name: eslint

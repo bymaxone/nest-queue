@@ -51,14 +51,14 @@ Phase 2 makes the queue **process** jobs. It adds the four worker decorators (`@
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 2.1 | Worker decorators & Symbol metadata keys | ✅ Done | P0 | S | 1.3, 1.4 (Phase 1) |
-| 2.2 | WorkerRegistry — programmatic + sandboxed + options validation | ✅ Done | P0 | M | 2.1, 1.4, 1.5 (Phase 1) |
-| 2.3 | QueueEventsRegistry — lazy per-queue QueueEvents | ✅ Done | P1 | S | 1.5 (Phase 1) |
-| 2.4 | ProcessorDiscoveryService — discover, dispatch & wire events | ✅ Done | P0 | L | 2.1, 2.2, 2.3 |
-| 2.5 | Module wiring + server barrel exports | ✅ Done | P1 | S | 2.2, 2.3, 2.4, 1.8 (Phase 1) |
-| 2.6 | Phase 2 unit tests, 100% coverage & phase validation | ✅ Done | P0 | L | 2.1, 2.2, 2.3, 2.4, 2.5 |
+| ID  | Task                                                           | Status  | Priority | Size | Depends on                   |
+| --- | -------------------------------------------------------------- | ------- | -------- | ---- | ---------------------------- |
+| 2.1 | Worker decorators & Symbol metadata keys                       | ✅ Done | P0       | S    | 1.3, 1.4 (Phase 1)           |
+| 2.2 | WorkerRegistry — programmatic + sandboxed + options validation | ✅ Done | P0       | M    | 2.1, 1.4, 1.5 (Phase 1)      |
+| 2.3 | QueueEventsRegistry — lazy per-queue QueueEvents               | ✅ Done | P1       | S    | 1.5 (Phase 1)                |
+| 2.4 | ProcessorDiscoveryService — discover, dispatch & wire events   | ✅ Done | P0       | L    | 2.1, 2.2, 2.3                |
+| 2.5 | Module wiring + server barrel exports                          | ✅ Done | P1       | S    | 2.2, 2.3, 2.4, 1.8 (Phase 1) |
+| 2.6 | Phase 2 unit tests, 100% coverage & phase validation           | ✅ Done | P0       | L    | 2.1, 2.2, 2.3, 2.4, 2.5      |
 
 > Cross-phase dependencies reference **Phase 1** task IDs: `1.3` (interfaces), `1.4` (constants/DI tokens), `1.5` (`ConnectionResolver` + connection utils + `QueueException`), `1.8` (`forRoot` + server barrel).
 
@@ -662,7 +662,7 @@ Author the unit suites for every file implemented in Phase 2 and drive line/bran
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript test engineer working on @bymax-one/nest-queue.
 
 PROJECT: @bymax-one/nest-queue — a public, fully-typed NestJS wrapper over BullMQ. Quality floor is
@@ -722,7 +722,7 @@ Completion Protocol:
    row + Last updated) once all six tasks are ✅.
 6. Recompute the overall progress in `docs/development_plan.md`.
 7. Append a completion-log entry: `- 2.6 ✅ <YYYY-MM-DD> — <one-line summary>`.
-````
+```
 
 ---
 

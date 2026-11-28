@@ -3,7 +3,7 @@
 # The generic library jobs (lint, typecheck, unit+coverage, mutation) run via
 # node-lib-ci.yml so every repo shares one definition. This library's build +
 # bundle-size budget, its Testcontainers Redis e2e, the in-repo example build,
-# and a verified-secret scan stay here (repo-specific). Mutation runs only on a
+# and a secret scan stay here (repo-specific). Mutation runs only on a
 # push to main / manual dispatch, never on PRs.
 name: CI
 
@@ -25,7 +25,6 @@ jobs:
   ci:
     uses: bymaxone/.github/.github/workflows/node-lib-ci.yml@v1
     with:
-      run-format-check: false # no format:check script; prettier runs via lint/pre-commit
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov:all
       run-mutation: true
@@ -193,15 +192,11 @@ jobs:
           # The scan reads the history already checked out and never pushes or fetches; the
           # token must not stay in the repository's git configuration for the scanner to read.
           persist-credentials: false
-      - name: Scan for verified secrets
+      - name: Scan for secrets
         uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
-        with:
-          extra_args: --only-verified
 
   security:
-    # Dependency review needs the dependency graph (public repos, or private + GHAS).
-    # Gated on visibility so it starts running automatically once this repo is public.
-    if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public'
+    if: github.event_name == 'pull_request'
     uses: bymaxone/.github/.github/workflows/security.yml@v1
     with:
       fail-on-severity: high

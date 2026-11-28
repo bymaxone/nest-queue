@@ -11,27 +11,27 @@ Tasks live **one file per phase** in this folder (`docs/tasks/phase-NN-<slug>.md
 
 ## Phase files (folder index)
 
-| Phase | File | Tasks | Status |
-|---|---|---|---|
-| 1 | [`phase-01-foundation.md`](./phase-01-foundation.md) | 8 / 8 | ✅ Done |
-| 2 | [`phase-02-workers.md`](./phase-02-workers.md) | 6 / 6 | ✅ Done |
-| 3 | [`phase-03-flows-schedulers-metrics.md`](./phase-03-flows-schedulers-metrics.md) | 6 / 6 | ✅ Done |
-| 4 | [`phase-04-async-shutdown-e2e.md`](./phase-04-async-shutdown-e2e.md) | 7 / 7 | ✅ Done |
-| 5 | [`phase-05-release.md`](./phase-05-release.md) | 8 / 8 | ✅ Done |
-| | **Total** | **35 / 35** | ✅ 100% |
+| Phase | File                                                                             | Tasks       | Status  |
+| ----- | -------------------------------------------------------------------------------- | ----------- | ------- |
+| 1     | [`phase-01-foundation.md`](./phase-01-foundation.md)                             | 8 / 8       | ✅ Done |
+| 2     | [`phase-02-workers.md`](./phase-02-workers.md)                                   | 6 / 6       | ✅ Done |
+| 3     | [`phase-03-flows-schedulers-metrics.md`](./phase-03-flows-schedulers-metrics.md) | 6 / 6       | ✅ Done |
+| 4     | [`phase-04-async-shutdown-e2e.md`](./phase-04-async-shutdown-e2e.md)             | 7 / 7       | ✅ Done |
+| 5     | [`phase-05-release.md`](./phase-05-release.md)                                   | 8 / 8       | ✅ Done |
+|       | **Total**                                                                        | **35 / 35** | ✅ 100% |
 
 ---
 
 ## Status legend
 
-| Emoji | Status | Meaning |
-|---|---|---|
-| 📋 | ToDo | Not started |
-| 🔄 | In Progress | Being worked on |
-| 👀 | Review | Implementation done, under review |
-| ✅ | Done | Completed and verified (all acceptance criteria met) |
-| ⛔ | Blocked | Blocked by a dependency |
-| 🟡 | Partial | Some acceptance criteria unmet — never mark a phase ✅ while a §1.4 Global Done criterion is open |
+| Emoji | Status      | Meaning                                                                                           |
+| ----- | ----------- | ------------------------------------------------------------------------------------------------- |
+| 📋    | ToDo        | Not started                                                                                       |
+| 🔄    | In Progress | Being worked on                                                                                   |
+| 👀    | Review      | Implementation done, under review                                                                 |
+| ✅    | Done        | Completed and verified (all acceptance criteria met)                                              |
+| ⛔    | Blocked     | Blocked by a dependency                                                                           |
+| 🟡    | Partial     | Some acceptance criteria unmet — never mark a phase ✅ while a §1.4 Global Done criterion is open |
 
 Task sizes: **XS/S** (< ~100 LoC), **M** (~100–250), **L** (~250+). Priorities: **P0** (blocking), **P1** (important), **P2** (nice-to-have).
 
