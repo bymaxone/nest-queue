@@ -193,11 +193,11 @@ jobs:
           # token must not stay in the repository's git configuration for the scanner to read.
           persist-credentials: false
       - name: Scan for secrets
-        uses: trufflesecurity/trufflehog@d232362a64a09a9e7d58267b8f5acef00ae90e23 # v3.100.0
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         # The action runs the scanner image tagged by this input, which defaults to `latest`, so the
         # commit pin above does not fix the binary. Keep it at the release named in that pin.
         with:
-          version: 3.100.0
+          version: 3.100.1
 
   security:
     if: github.event_name == 'pull_request'
