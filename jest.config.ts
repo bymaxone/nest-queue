@@ -26,12 +26,11 @@ const config: Config = {
   },
   clearMocks: true,
   restoreMocks: true,
-  // A filtered local run that matches nothing is not an error. In CI it is: a `roots` or
-  // `testMatch` that stops matching would otherwise pass having run no test.
-  passWithNoTests: process.env['CI'] !== 'true',
+  // A `roots` or `testMatch` that stops matching must not pass having run no test. A filtered
+  // run that is allowed to match nothing says so with `--passWithNoTests`.
+  passWithNoTests: false,
   maxWorkers: '50%',
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts', '!src/**/index.ts'],
-  coveragePathIgnorePatterns: ['/node_modules/', '/dist/'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts'],
 }
 
 export default config

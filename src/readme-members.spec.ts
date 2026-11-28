@@ -42,7 +42,7 @@ function names(text: string, name: string): boolean {
 function publicMembers(entries: string[]): string[] {
   const program = ts.createProgram(
     entries.map((entry) => join(ROOT, entry)),
-    { skipLibCheck: true, experimentalDecorators: true },
+    { experimentalDecorators: true },
   )
   const checker = program.getTypeChecker()
   const found: string[] = []

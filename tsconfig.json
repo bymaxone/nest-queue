@@ -22,7 +22,6 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "esModuleInterop": true,
-    "skipLibCheck": true,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": false,
     // The type-level API tests import through the package specifiers a consumer

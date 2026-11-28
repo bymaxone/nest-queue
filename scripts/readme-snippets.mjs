@@ -12,9 +12,9 @@
  *   imported, so an example that omits the import still makes a checked claim.
  * - The names a snippet takes from its surrounding prose are declared, typed, in
  *   `readme-prelude.d.ts`, so a call through one of them is checked instead of resolving to `any`,
- *   and any other undeclared name is an error. The prelude is compiled as a `.ts` file: a
- *   declaration file is never diagnosed under `skipLibCheck`, and a prelude type that stopped
- *   resolving would become `any` unnoticed.
+ *   and any other undeclared name is an error. The prelude is compiled as a `.ts` file, so it
+ *   is diagnosed whatever `skipLibCheck` says: a prelude type that stopped resolving would
+ *   otherwise become `any` unnoticed.
  *
  * No syntax error is tolerated. A bare `...` standing for omitted arguments, elements or
  * properties is one, and so is anything else the parser rejects: filling the gap would hide the
@@ -91,8 +91,8 @@ function scaffoldConsumer() {
     )}\n`,
   )
   // The names a snippet uses without introducing them, typed for real. Copied with a `.ts`
-  // extension: the repository tsconfig sets `skipLibCheck`, a declaration file is never
-  // diagnosed, and a prelude type that stopped resolving would turn into `any` unnoticed.
+  // extension, so it is diagnosed whatever `skipLibCheck` says: a prelude type that stopped
+  // resolving would otherwise turn into `any` unnoticed.
   copyFileSync(join(ROOT, 'scripts', 'readme-prelude.d.ts'), join(GATE_DIR, 'prelude.ts'))
 }
 
@@ -270,7 +270,7 @@ function boundNames(code) {
  * further down still makes a claim about the module's options. */
 function publicImports(taken) {
   const entry = join(ROOT, 'dist', 'server', 'index.d.ts')
-  const program = ts.createProgram({ rootNames: [entry], options: { skipLibCheck: true } })
+  const program = ts.createProgram({ rootNames: [entry], options: {} })
   const checker = program.getTypeChecker()
   const source = program.getSourceFile(entry)
   const moduleSymbol = source && checker.getSymbolAtLocation(source)
