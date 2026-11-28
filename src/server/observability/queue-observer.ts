@@ -76,13 +76,13 @@ export interface QueueObserver {
    */
   jobFinished?(event: JobFinishedEvent): void
   /**
-   * Hear that a job failed without its processor having run. BullMQ does that on three paths: a job
-   * that stalled more often than the worker's `maxStalledCount` allows (one of a job scheduler
-   * excepted), a job started more often than its `maxStartedAttempts` allows, and a flow parent whose
-   * child failed with `failParentOnFailure`. No attempt ran, so `jobFinished` is not called for it and
-   * there is no duration. It is heard when an in-process worker emits `failed`. The event, which
-   * carries the queue of the job and nothing else, is a frozen copy made for this observer, and a
-   * returned promise is treated as in {@link QueueObserver.jobFinished}.
+   * Hear that a job failed without its processor having run. BullMQ does that to a job that stalled
+   * more often than the worker's `maxStalledCount` allows (one of a job scheduler excepted), to a job
+   * started more often than its `maxStartedAttempts` allows, and to a flow parent whose child failed
+   * with `failParentOnFailure`. `jobFinished` is not called for that failure and there is no duration.
+   * It is heard when an in-process worker emits `failed`. The event, which carries the queue of the
+   * job and nothing else, is a frozen copy made for this observer, and a returned promise is treated
+   * as in {@link QueueObserver.jobFinished}.
    */
   jobFailedWithoutRun?(event: { readonly queue: string }): void
 }

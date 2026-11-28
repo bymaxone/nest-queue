@@ -1,9 +1,7 @@
 /**
- * @fileoverview Counts, against a real Redis, the jobs BullMQ fails without running the processor:
- * one that stalled more often than `maxStalledCount` allows, one started more often than
- * `maxStartedAttempts` allows, and a flow parent whose child failed with `failParentOnFailure`. Each
- * is a `failed` in `bymax_queue_jobs_total` and no sample of the duration histogram, which times a
- * processor. Each row uses its own queue, so its counts are its own.
+ * @fileoverview Counts, against a real Redis, the jobs BullMQ fails without running the processor.
+ * Each such failure is a `failed` in `bymax_queue_jobs_total` and no sample of the duration
+ * histogram, which times a processor. Each test uses its own queues, so its counts are its own.
  * @layer test/e2e
  */
 

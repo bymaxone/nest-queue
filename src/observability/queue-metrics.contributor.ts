@@ -17,8 +17,8 @@ const DEPTH_STATES = ['waiting', 'active', 'delayed', 'failed'] as const
 
 /**
  * Registers `bymax_queue_jobs_total`, `bymax_queue_job_duration_seconds` and `bymax_queue_depth`.
- * The first two are fed by the attempts this process runs, and the counter also by the jobs its
- * workers fail without running the processor; the depth is read from
+ * The first two are fed by the attempts this process runs, and the counter also by the jobs
+ * in-process workers fail without running the processor; the depth is read from
  * {@link MetricsService}, whose cache bounds how often a scrape reaches Redis, and is empty while
  * the module's `metrics` option is off or Redis does not answer within
  * `metrics.collectTimeoutMs`.
