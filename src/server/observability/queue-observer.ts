@@ -80,9 +80,11 @@ export interface QueueObserver {
    * more often than the worker's `maxStalledCount` allows (one of a job scheduler excepted), to a job
    * started more often than its `maxStartedAttempts` allows, and to a flow parent whose child failed
    * with `failParentOnFailure`. `jobFinished` is not called for that failure and there is no duration.
-   * It is heard when an in-process worker emits `failed`. The event, which carries the queue of the
-   * job and nothing else, is a frozen copy made for this observer, and a returned promise is treated
-   * as in {@link QueueObserver.jobFinished}.
+   * It is heard when an in-process worker emits `failed` with BullMQ's `UnrecoverableError` and the
+   * processor did not run. Another failure before the processor, such as a refused job whose move
+   * back to the delayed set failed, may be retried and is not told. The event, which carries the
+   * queue of the job and nothing else, is a frozen copy made for this observer, and a returned
+   * promise is treated as in {@link QueueObserver.jobFinished}.
    */
   jobFailedWithoutRun?(event: { readonly queue: string }): void
 }
