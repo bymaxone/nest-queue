@@ -29,10 +29,10 @@ beforeAll(async () => {
     {
       module: RootModule,
       imports: [
-        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } }),
-      ],
+        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } })
+      ]
     },
-    { logger: false },
+    { logger: false }
   )
 }, 60_000)
 
@@ -68,7 +68,7 @@ async function keysOf(name: string): Promise<number> {
 const BAD_DELAYS: [string, number][] = [
   ['Infinity', Infinity],
   ['NaN', NaN],
-  ['-1', -1],
+  ['-1', -1]
 ]
 
 describe('E2E — a bad option on any node is refused with nothing stored', () => {
@@ -84,15 +84,15 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
           data: {},
           opts: { jobId: 'root' },
           children: [
-            { name: 'child', queueName: 'tree', data: {}, opts: { jobId: 'child', delay } },
-          ],
-        }),
+            { name: 'child', queueName: 'tree', data: {}, opts: { jobId: 'child', delay } }
+          ]
+        })
       )
 
       expect(err.code).toBe('queue.invalid_options')
       expect(err.reason).toContain('flow.children[0].opts.delay')
       expect(await keysOf('tree')).toBe(0)
-    },
+    }
   )
 
   it('addBulk refuses the whole batch when only the second tree has a bad grandchild', async () => {
@@ -111,11 +111,11 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
               name: 'c',
               queueName: 'bulk',
               data: {},
-              children: [{ name: 'g', queueName: 'bulk', data: {}, opts: { delay: NaN } }],
-            },
-          ],
-        },
-      ]),
+              children: [{ name: 'g', queueName: 'bulk', data: {}, opts: { delay: NaN } }]
+            }
+          ]
+        }
+      ])
     )
 
     expect(err.reason).toContain('flows[1].children[0].children[0].opts.delay')
@@ -129,8 +129,8 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
     const many = await refusal(() =>
       queues.enqueueBulk('batch', [
         { name: 'j', data: {}, options: { jobId: 'ok' } },
-        { name: 'j', data: {}, options: { attempts: NaN } },
-      ]),
+        { name: 'j', data: {}, options: { attempts: NaN } }
+      ])
     )
 
     expect(one.reason).toContain('options.delay')
@@ -144,7 +144,7 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
     const flows = app.get(FlowService)
 
     const job = await refusal(() =>
-      queues.enqueue('p', 'j', {}, { parent: { id: 'failed', queue: 'bull:p' } }),
+      queues.enqueue('p', 'j', {}, { parent: { id: 'failed', queue: 'bull:p' } })
     )
     const child = await refusal(() =>
       flows.add({
@@ -156,10 +156,10 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
             name: 'c',
             queueName: 'p',
             data: {},
-            opts: { parent: { id: 'wait', queue: 'bull:p' } } as JobsOptions,
-          },
-        ],
-      }),
+            opts: { parent: { id: 'wait', queue: 'bull:p' } } as JobsOptions
+          }
+        ]
+      })
     )
 
     expect(job.code).toBe('queue.invalid_job_id')
@@ -175,7 +175,7 @@ describe('E2E — a bad option on any node is refused with nothing stored', () =
       queueName: 'fine',
       data: {},
       opts: { jobId: 'root' },
-      children: [{ name: 'c', queueName: 'fine', data: {}, opts: { jobId: 'child', delay: 1000 } }],
+      children: [{ name: 'c', queueName: 'fine', data: {}, opts: { jobId: 'child', delay: 1000 } }]
     })
 
     expect(await maintenance.exists('bull:fine:root', 'bull:fine:child')).toBe(2)

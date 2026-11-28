@@ -83,7 +83,7 @@ export function defineOwn(target: object, name: PropertyKey, value: unknown): vo
   Object.defineProperty(
     target,
     name,
-    descriptorOf({ value, enumerable: true, writable: true, configurable: true }),
+    descriptorOf({ value, enumerable: true, writable: true, configurable: true })
   )
 }
 
@@ -103,7 +103,7 @@ export function defineOwn(target: object, name: PropertyKey, value: unknown): vo
 export function splitField(
   source: object,
   key: string,
-  known: readonly string[],
+  known: readonly string[]
 ): { value: unknown; rest: Record<PropertyKey, unknown> } {
   const value = readByName(source, key)
   const rest = Object.create(null) as Record<PropertyKey, unknown>

@@ -24,11 +24,11 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn().mockResolvedValue({ id: 'created' }),
       addBulk: jest.fn().mockResolvedValue([]),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
@@ -36,11 +36,11 @@ const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
 /** A service over a stub connection, with the given observers and module telemetry. */
 function makeService(
   observers?: QueueObserverRegistry,
-  telemetry?: Telemetry,
+  telemetry?: Telemetry
 ): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -53,7 +53,7 @@ function makeService(
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
     enqueueTimeoutMs: 10000,
-    ...(telemetry === undefined ? {} : { telemetry }),
+    ...(telemetry === undefined ? {} : { telemetry })
   }
   const service =
     observers === undefined
@@ -74,7 +74,7 @@ function writing(): { observers: QueueObserverRegistry; infos: unknown[] } {
       infos.push(info)
       carrier.traceparent = traceparent
       return run()
-    },
+    }
   })
   return { observers, infos }
 }
@@ -94,7 +94,7 @@ describe('QueueService — enqueue under observers', () => {
     expect(queue.add).toHaveBeenCalledWith(
       'send',
       { to: 'a' },
-      { attempts: 2, telemetry: { metadata: JSON.stringify({ traceparent }) } },
+      { attempts: 2, telemetry: { metadata: JSON.stringify({ traceparent }) } }
     )
   })
 
@@ -107,8 +107,8 @@ describe('QueueService — enqueue under observers', () => {
       'send',
       {},
       {
-        telemetry: { metadata: JSON.stringify({ traceparent }) },
-      },
+        telemetry: { metadata: JSON.stringify({ traceparent }) }
+      }
     )
   })
 
@@ -162,14 +162,14 @@ describe('QueueService — bulk enqueue under observers', () => {
 
     await service.enqueueBulk('email', [
       { name: 'a', data: 1, options: { attempts: 2 } },
-      { name: 'b', data: 2 },
+      { name: 'b', data: 2 }
     ])
 
     expect(infos).toStrictEqual([{ queue: 'email' }])
     const metadata = JSON.stringify({ traceparent })
     expect(queue.addBulk).toHaveBeenCalledWith([
       { name: 'a', data: 1, opts: { attempts: 2, telemetry: { metadata } } },
-      { name: 'b', data: 2, opts: { telemetry: { metadata } } },
+      { name: 'b', data: 2, opts: { telemetry: { metadata } } }
     ])
   })
 

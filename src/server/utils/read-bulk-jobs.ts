@@ -18,7 +18,7 @@ import { kindOf } from './job-defaults-problem'
 function refuse(reason: string, extra: Record<string, unknown> = {}): never {
   throw new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, HttpStatus.BAD_REQUEST, {
     reason,
-    ...extra,
+    ...extra
   })
 }
 
@@ -53,8 +53,8 @@ export function readBulkJobs<T>(jobs: readonly BulkJob<T>[], limit: number): Bul
           const options = readByName(entry, 'options') as BulkJob<T>['options']
           return options === undefined ? { name, data } : { name, data, options }
         },
-        bulkUnreadable,
-      ),
+        bulkUnreadable
+      )
     )
   }
   return copy

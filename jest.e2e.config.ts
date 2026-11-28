@@ -16,9 +16,9 @@ const config: Config = {
     '^.+\\.ts$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.e2e-jest.json',
-      },
-    ],
+        tsconfig: 'tsconfig.e2e-jest.json'
+      }
+    ]
   },
   roots: ['<rootDir>/test/e2e'],
   testMatch: ['<rootDir>/test/e2e/**/*.e2e-spec.ts'],
@@ -30,8 +30,8 @@ const config: Config = {
   moduleNameMapper: {
     '^@bymax-one/nest-queue/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-queue/observability$': '<rootDir>/src/observability/index.ts',
-    '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts',
-  },
+    '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts'
+  }
 }
 
 export default config

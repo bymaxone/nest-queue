@@ -21,8 +21,8 @@ describe('QueueException', () => {
       QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       HttpStatus.INTERNAL_SERVER_ERROR,
       {
-        timeoutMs: 10_000,
-      },
+        timeoutMs: 10_000
+      }
     )
     const body = bodyOf(exception)
 

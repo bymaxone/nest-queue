@@ -103,8 +103,8 @@ const REPLACED: readonly [string, object, PropertyKey][] = [
   [
     'the iterator prototype [Symbol.iterator]',
     Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())),
-    Symbol.iterator,
-  ],
+    Symbol.iterator
+  ]
 ]
 
 describe('a replaced built-in is refused on a clean Object.prototype', () => {
@@ -174,7 +174,7 @@ describe('a replaced built-in is refused on a clean Object.prototype', () => {
       }
 
       expect(error).toBeInstanceOf(QueueException)
-    },
+    }
   )
 })
 
@@ -182,7 +182,7 @@ describe('Promise and Date are exempt', () => {
   it.each([
     ['Promise.prototype.then', Promise.prototype, 'then'],
     ['Date.now', Date, 'now'],
-    ['Date.prototype[Symbol.toPrimitive]', Date.prototype, Symbol.toPrimitive],
+    ['Date.prototype[Symbol.toPrimitive]', Date.prototype, Symbol.toPrimitive]
   ] as const)('stays quiet while %s is replaced', (_label, owner, name) => {
     expect(outcomeWhileReplaced(owner, name)).toBeUndefined()
   })
@@ -211,7 +211,7 @@ describe('the refusal cannot be changed after the import', () => {
     const normal = bodyOf(
       outcomeOf(() => {
         swapped(Array.prototype, 'join', 1, assertPrototypeClean)
-      }),
+      })
     )
     let error: unknown
     try {
@@ -225,8 +225,8 @@ describe('the refusal cannot be changed after the import', () => {
             Array.prototype,
             'join',
             () => 'planted-join',
-            () => outcomeOf(assertPrototypeClean),
-          ),
+            () => outcomeOf(assertPrototypeClean)
+          )
       )
     } finally {
       Reflect.deleteProperty(Object.prototype, 'message')
@@ -272,8 +272,8 @@ describe('the count of a refusal', () => {
             } finally {
               Reflect.deleteProperty(Object.prototype, 'zzCount')
             }
-          },
-        ),
+          }
+        )
     )
 
     expect(bodyOf(error).details.count).toBe(3)
@@ -327,7 +327,7 @@ describe('the baseline of a runtime that lacks one of the built-ins', () => {
       expect(
         outcomeOf(() => {
           loaded?.assertPrototypeClean()
-        }),
+        })
       ).toBeUndefined()
     } finally {
       holder.JSON = original
@@ -345,7 +345,7 @@ function redefined<T>(
   owner: object,
   name: PropertyKey,
   change: PropertyDescriptor,
-  body: () => T,
+  body: () => T
 ): T {
   const original = Object.getOwnPropertyDescriptor(owner, name)
   if (original === undefined) throw new Error('nothing to redefine')
@@ -361,7 +361,7 @@ describe('each attribute of a baselined entry counts on its own', () => {
   // `RegExp.$1` is an accessor with a getter and a setter, both functions of the engine.
   it('refuses while only the getter of an accessor is replaced', () => {
     const error = redefined(RegExp, '$1', { get: () => 'other' }, () =>
-      outcomeOf(assertPrototypeClean),
+      outcomeOf(assertPrototypeClean)
     )
 
     expect(bodyOf(error).details.count).toBe(1)
@@ -369,7 +369,7 @@ describe('each attribute of a baselined entry counts on its own', () => {
 
   it('refuses while only the setter of an accessor is replaced', () => {
     const error = redefined(RegExp, '$1', { set: () => undefined }, () =>
-      outcomeOf(assertPrototypeClean),
+      outcomeOf(assertPrototypeClean)
     )
 
     expect(bodyOf(error).details.count).toBe(1)
@@ -377,7 +377,7 @@ describe('each attribute of a baselined entry counts on its own', () => {
 
   it('refuses while only the enumerable flag of a data property is flipped', () => {
     const error = redefined(Number, 'isSafeInteger', { enumerable: true }, () =>
-      outcomeOf(assertPrototypeClean),
+      outcomeOf(assertPrototypeClean)
     )
 
     expect(bodyOf(error).details.count).toBe(1)
@@ -402,7 +402,7 @@ describe('the engine’s own text for a native function', () => {
       Object.defineProperty(Function.prototype, 'toString', {
         value: spaced,
         writable: true,
-        configurable: true,
+        configurable: true
       })
       jest.isolateModules(() => {
         const loaded = jest.requireActual<{ assertPrototypeClean: () => void }>('./prototype-guard')
@@ -414,7 +414,7 @@ describe('the engine’s own text for a native function', () => {
       Object.defineProperty(Function.prototype, 'toString', {
         value: realToString,
         writable: true,
-        configurable: true,
+        configurable: true
       })
       jest.dontMock('@nestjs/common')
       jest.dontMock('../errors/queue-exception')

@@ -18,7 +18,7 @@ import {
   FlowChildProcessor,
   FlowLeafProcessor,
   FlowRecorder,
-  FlowRootProcessor,
+  FlowRootProcessor
 } from './processors/flow.processors'
 
 /** Empty host module; all wiring is supplied by {@link buildTestModule}. */
@@ -42,9 +42,9 @@ export function buildTestModule(connection: QueueConnectionConfig): DynamicModul
           connection,
           flows: { enabled: true },
           metrics: { enabled: true },
-          shutdown: { drainTimeoutMs: 5_000 },
-        }),
-      }),
+          shutdown: { drainTimeoutMs: 5_000 }
+        })
+      })
     ],
     providers: [
       EchoProcessor,
@@ -56,7 +56,7 @@ export function buildTestModule(connection: QueueConnectionConfig): DynamicModul
       FlowRecorder,
       FlowLeafProcessor,
       FlowChildProcessor,
-      FlowRootProcessor,
-    ],
+      FlowRootProcessor
+    ]
   }
 }

@@ -13,7 +13,7 @@ describe('copyFields', () => {
     ['a number', 7],
     ['null', null],
     ['undefined', undefined],
-    ['an array', [1, 2]],
+    ['an array', [1, 2]]
   ])('returns %s as it is, for validation to judge', (_label, value) => {
     expect(copyFields(value)).toBe(value)
   })
@@ -62,7 +62,7 @@ describe('copyFields', () => {
       get host(): string {
         reads += 1
         return 'redis'
-      },
+      }
     }
 
     copyFields(source)
@@ -84,7 +84,7 @@ describe('copyFields — the shape of the copy', () => {
     expect(Object.getOwnPropertyDescriptor(copy, 'host')).toMatchObject({
       writable: true,
       configurable: true,
-      enumerable: true,
+      enumerable: true
     })
   })
 })

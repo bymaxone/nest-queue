@@ -11,7 +11,7 @@ import {
   isOutOfMemory,
   timeoutException,
   unavailableException,
-  withCommandTimeoutCode,
+  withCommandTimeoutCode
 } from './command-timeout'
 import { REDIS_FAILURE_MESSAGE } from './redact-redis-error'
 import { runFlowBulk } from './add-flow-trees'
@@ -42,7 +42,7 @@ describe('isOutOfMemory', () => {
   it('recognizes the reply a refused write gets, with or without the script suffix', () => {
     expect(isOutOfMemory(replyError(OOM_TEXT))).toBe(true)
     expect(
-      isOutOfMemory(replyError("OOM command not allowed when used memory > 'maxmemory'.")),
+      isOutOfMemory(replyError("OOM command not allowed when used memory > 'maxmemory'."))
     ).toBe(true)
   })
 
@@ -65,7 +65,7 @@ describe('isOutOfMemory', () => {
     "ERR OOM command not allowed when used memory > 'maxmemory'",
     'oom command not allowed when used memory',
     'Command timed out',
-    'MISCONF Redis is configured to save RDB snapshots',
+    'MISCONF Redis is configured to save RDB snapshots'
   ])('leaves %j alone', (message) => {
     expect(isOutOfMemory(replyError(message))).toBe(false)
   })
@@ -74,7 +74,7 @@ describe('isOutOfMemory', () => {
     'leaves the non-error %j alone',
     (value) => {
       expect(isOutOfMemory(value)).toBe(false)
-    },
+    }
   )
 })
 
@@ -90,8 +90,8 @@ describe('withCommandTimeoutCode — out of memory', () => {
       error: {
         code: QUEUE_ERROR_CODES.STORAGE_FULL,
         message: expect.any(String) as unknown,
-        details: { operation: 'enqueue', reason: 'out_of_memory' },
-      },
+        details: { operation: 'enqueue', reason: 'out_of_memory' }
+      }
     })
     expect(JSON.stringify(err.getResponse())).not.toMatch(/maxmemory|script|user_script/)
     // Only the reply's code survives: ioredis hangs the command, with the job data in its
@@ -105,12 +105,12 @@ describe('withCommandTimeoutCode — out of memory', () => {
 
   it('does not report a transaction abort that carries another reply', async () => {
     const abort = replyError('EXECABORT Transaction discarded because of previous errors.', {
-      previousErrors: [replyError('ERR syntax error')],
+      previousErrors: [replyError('ERR syntax error')]
     })
 
     await expect(rejection(Promise.reject(abort))).resolves.toMatchObject({
       name: 'RedisCommandError',
-      code: 'EXECABORT',
+      code: 'EXECABORT'
     })
   })
 })
@@ -127,24 +127,24 @@ describe('the cause of a library error never carries the command of a job', () =
     expect(JSON.stringify(timeoutException('enqueue', 100, reply).cause)).not.toContain(SENTINEL)
     expect(JSON.stringify(unavailableException('enqueue', reply).cause)).not.toContain(SENTINEL)
     expect((timeoutException('enqueue', 100, reply).cause as Error).message).toBe(
-      REDIS_FAILURE_MESSAGE,
+      REDIS_FAILURE_MESSAGE
     )
   })
 
   it('applies to a failed flow batch, whatever the first failure was', async () => {
     const reply = replyWithCommand(
-      'WRONGTYPE Operation against a key holding the wrong kind of value',
+      'WRONGTYPE Operation against a key holding the wrong kind of value'
     )
     const run = runFlowBulk(
       [{ name: 'a', queueName: 'q' }],
       () => Promise.reject(reply),
       'addFlowBulk',
-      2,
+      2
     )
 
     const err = await run.done.then(
       () => undefined,
-      (e: unknown) => e as QueueException,
+      (e: unknown) => e as QueueException
     )
 
     expect(err?.cause).toBeDefined()

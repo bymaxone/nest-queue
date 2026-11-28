@@ -108,7 +108,7 @@ describe('quitWithin runs the guard before it quits and before it waits', () => 
 
     expect(disconnect).toHaveBeenCalledTimes(1)
     expect(loggedEvents(logger.error)).toMatchObject([
-      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'teardown' },
+      { event: QUEUE_LOG_EVENTS.GUARD_REFUSED, site: 'teardown' }
     ])
   })
 })
@@ -118,7 +118,7 @@ describe('withDeadline runs the guard before it waits', () => {
     plantWhenTimerIsArmed()
 
     const seen = await settled(
-      withDeadline(answersCleanLater('answer'), 1000, () => new Error('deadline')),
+      withDeadline(answersCleanLater('answer'), 1000, () => new Error('deadline'))
     )
 
     expect(seen).not.toHaveProperty('value')
@@ -131,7 +131,7 @@ describe('MetricsService.getAllWithinBound runs the guard before it waits', () =
   it('rejects with the refusal for a read that answered after the prototype was polluted and cleaned', async () => {
     const queues = {
       getCachedQueues: () => new Map([['email', {}]]),
-      getMetrics: () => answersCleanLater({ queue: 'email' }),
+      getMetrics: () => answersCleanLater({ queue: 'email' })
     } as unknown as QueueService
     const service = new MetricsService(queues, true, 0, 1000)
     plantWhenTimerIsArmed()
@@ -167,8 +167,8 @@ describe('reportRefusal', () => {
         event: QUEUE_LOG_EVENTS.GUARD_REFUSED,
         message: 'The prototype guard refused; failed closed',
         site: 'health',
-        err,
-      },
+        err
+      }
     ])
   })
 

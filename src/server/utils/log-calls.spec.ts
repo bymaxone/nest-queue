@@ -33,7 +33,7 @@ describe('the log lines of the library', () => {
     const offenders = sources(SRC)
       .filter((file) => relative(SRC, file) !== join('server', 'utils', 'log-event.ts'))
       .flatMap((file) =>
-        directLogCalls(file).map((line) => `${relative(SRC, file)}: ${line.trim()}`),
+        directLogCalls(file).map((line) => `${relative(SRC, file)}: ${line.trim()}`)
       )
 
     expect(offenders).toEqual([])

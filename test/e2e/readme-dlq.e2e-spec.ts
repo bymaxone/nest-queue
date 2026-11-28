@@ -23,7 +23,7 @@ import {
   OnWorkerEvent,
   Process,
   Processor,
-  QueueService,
+  QueueService
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
@@ -49,10 +49,10 @@ function loadRecipe(): RecipeClass {
     .replace(/^import .*\n/gm, '')
     .replace('export class', 'class')
   const js = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, experimentalDecorators: true },
+    compilerOptions: { target: ts.ScriptTarget.ES2022, experimentalDecorators: true }
   }).outputText
   const build = runInThisContext(
-    `(function (Injectable, Inject, Processor, Process, OnWorkerEvent, QueueService) {\n${js}\nreturn OrdersProcessor })`,
+    `(function (Injectable, Inject, Processor, Process, OnWorkerEvent, QueueService) {\n${js}\nreturn OrdersProcessor })`
   ) as (...decorators: unknown[]) => RecipeClass
   return build(Injectable, Inject, Processor, Process, OnWorkerEvent, QueueService)
 }
@@ -103,7 +103,7 @@ let app: INestApplicationContext | undefined
 async function bootWith(recipe: RecipeClass): Promise<INestApplicationContext> {
   @Module({
     imports: [BymaxQueueModule.forRoot({ connection: { url: redis.url } })],
-    providers: [recipe],
+    providers: [recipe]
   })
   class RootModule {}
   return NestFactory.createApplicationContext(RootModule, { logger: false })
@@ -158,13 +158,13 @@ describe('E2E — the README dead-letter recipe', () => {
       'dlq-fatal',
       'dlq-gone',
       'dlq-gone-fatal',
-      'dlq-named',
+      'dlq-named'
     ])
     // Each dead-letter job carries the original data and why the job failed.
     const dataOf = (id: string): unknown => dead.find((j) => j.id === id)?.data
     expect(dataOf('dlq-exhausted')).toEqual({
       original: { orderId: 'exhausted' },
-      failedReason: 'always',
+      failedReason: 'always'
     })
     expect(dataOf('dlq-fatal')).toEqual({ original: { orderId: 'fatal' }, failedReason: 'final' })
     expect(dataOf('dlq-named')).toEqual({ original: { orderId: 'named' }, failedReason: 'final' })

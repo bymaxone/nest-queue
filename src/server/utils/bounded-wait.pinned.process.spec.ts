@@ -74,7 +74,7 @@ describe('a promise whose own constructor cannot be replaced, in a process of it
     // The same waits in this process, which is what tells a mutation run that this spec exercises
     // them and has to run for their mutants.
     expect(() =>
-      own(Object.defineProperty(Promise.resolve(), 'constructor', { value: Object })),
+      own(Object.defineProperty(Promise.resolve(), 'constructor', { value: Object }))
     ).toThrow()
     await expect(outcomeOf(() => Promise.resolve(1))).resolves.toEqual({ state: 'done', v: 1 })
 
@@ -82,7 +82,7 @@ describe('a promise whose own constructor cannot be replaced, in a process of it
     const built = spawnSync(
       join(ROOT, 'node_modules', '.bin', 'tsup'),
       [ENTRY, '--no-config', '--format', 'cjs', '--out-dir', directory, '--silent'],
-      { cwd: ROOT, encoding: 'utf8' },
+      { cwd: ROOT, encoding: 'utf8' }
     )
     expect(built.status).toBe(0)
     const script = join(directory, 'run.cjs')
@@ -91,7 +91,7 @@ describe('a promise whose own constructor cannot be replaced, in a process of it
     const run = spawnSync(process.execPath, [script, bundle], {
       cwd: ROOT,
       encoding: 'utf8',
-      env: { ...process.env, ...strykerMutant(), NODE_PATH: join(ROOT, 'node_modules') },
+      env: { ...process.env, ...strykerMutant(), NODE_PATH: join(ROOT, 'node_modules') }
     })
 
     expect(run.status).toBe(0)

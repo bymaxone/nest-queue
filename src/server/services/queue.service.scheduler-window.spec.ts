@@ -19,18 +19,18 @@ jest.mock('bullmq', () => ({
   Queue: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
       getJobSchedulers: jest.fn().mockResolvedValue([]),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A service over a stub connection, with a queue already created for `email`. */
 function makeService(): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -42,7 +42,7 @@ function makeService(): { service: QueueService; queue: (typeof queues)[number] 
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   const service = new QueueService(connection, options)
   service.getOrCreateQueue('email')
@@ -68,7 +68,7 @@ describe('QueueService — the getJobSchedulers window', () => {
     [5, 4],
     [-1, 10],
     [0.5, 10],
-    [0, Number.NaN],
+    [0, Number.NaN]
   ])('refuses the window %s..%s with INVALID_OPTIONS and never asks BullMQ', async (start, end) => {
     const { service, queue } = makeService()
 
@@ -80,7 +80,7 @@ describe('QueueService — the getJobSchedulers window', () => {
     expect(error.code).toBe('queue.invalid_options')
     expect(error.details).toStrictEqual({
       reason:
-        'getJobSchedulers needs integers with 0 <= start <= end and at most 1000 schedulers per call',
+        'getJobSchedulers needs integers with 0 <= start <= end and at most 1000 schedulers per call'
     })
     expect(queue.getJobSchedulers).not.toHaveBeenCalled()
   })

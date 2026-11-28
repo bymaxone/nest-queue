@@ -14,21 +14,21 @@ import { descriptorOf } from './read-by-name'
 /** A refusal of a module option. */
 export function invalidOptions(what: string): QueueException {
   return new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.INTERNAL_SERVER_ERROR, {
-    reason: `${what} could not be read`,
+    reason: `${what} could not be read`
   })
 }
 
 /** A refusal of a schedule or the template of a scheduler. */
 export function invalidRepeat(what: string): QueueException {
   return new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, HttpStatus.BAD_REQUEST, {
-    reason: `${what} could not be read`,
+    reason: `${what} could not be read`
   })
 }
 
 /** A refusal of a list of jobs for a bulk enqueue. */
 export function bulkUnreadable(what: string): QueueException {
   return new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, HttpStatus.BAD_REQUEST, {
-    reason: `${what} could not be read`,
+    reason: `${what} could not be read`
   })
 }
 
@@ -44,7 +44,7 @@ export function bulkUnreadable(what: string): QueueException {
 export function guarded<T>(
   what: string,
   read: () => T,
-  refuse: (what: string) => QueueException = invalidOptions,
+  refuse: (what: string) => QueueException = invalidOptions
 ): T {
   try {
     return read()
@@ -53,7 +53,7 @@ export function guarded<T>(
     Object.defineProperty(
       refusal,
       'cause',
-      descriptorOf({ value: cause, configurable: true, writable: true }),
+      descriptorOf({ value: cause, configurable: true, writable: true })
     )
     throw refusal
   }

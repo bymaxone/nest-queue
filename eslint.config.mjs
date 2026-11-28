@@ -30,8 +30,8 @@ export default tseslint.config(
       '*.config.ts',
       'jest.*.config.ts',
       // Compiled by the README snippet gate against `dist/` in its own throwaway project.
-      'scripts/readme-prelude.d.ts',
-    ],
+      'scripts/readme-prelude.d.ts'
+    ]
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -58,47 +58,47 @@ export default tseslint.config(
         setTimeout: 'readonly',
         // CommonJS tooling (the commitlint config and plugin) uses `module.exports` and `require`.
         module: 'readonly',
-        require: 'readonly',
-      },
+        require: 'readonly'
+      }
     },
     rules: {
       '@typescript-eslint/explicit-function-return-type': 'off',
       // The release-gate scripts report each assertion with `cond ? pass() : fail()`.
       // The ternary IS the statement there, and spelling it out as if/else nine
       // times obscures the one-line-per-assertion shape the output mirrors.
-      '@typescript-eslint/no-unused-expressions': ['error', { allowTernary: true }],
-    },
+      '@typescript-eslint/no-unused-expressions': ['error', { allowTernary: true }]
+    }
   },
   {
     // `require` is how a CommonJS file loads a module; there is no import form to prefer.
     files: ['**/*.cjs'],
-    rules: { '@typescript-eslint/no-require-imports': 'off' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
   },
   {
     files: ['**/*.ts'],
     languageOptions: {
       parserOptions: {
         project: ['./tsconfig.eslint.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
+        tsconfigRootDir: import.meta.dirname
+      }
     },
     rules: {
       '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true }],
       '@typescript-eslint/consistent-type-imports': [
         'error',
-        { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
+        { prefer: 'type-imports', fixStyle: 'separate-type-imports' }
       ],
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-    },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ]
+    }
   },
   {
     // A Nest module that only lists providers is a decorated class with no members, which is the
     // whole of what the framework needs from it.
     files: ['src/observability/observability.module.ts'],
-    rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] },
+    rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] }
   },
   {
     // AGENTS.md: a function over 50 lines is a finding for what a change introduces. Lines are
@@ -113,9 +113,9 @@ export default tseslint.config(
     rules: {
       'max-lines-per-function': [
         'error',
-        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true },
-      ],
-    },
+        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true }
+      ]
+    }
   },
   {
     files: ['**/*.spec.ts', 'test/**/*.ts'],
@@ -127,8 +127,8 @@ export default tseslint.config(
       // Empty method bodies in test processor stubs are intentional placeholders.
       '@typescript-eslint/no-empty-function': 'off',
       // Test doubles are plain objects typed as the BullMQ, Nest and ioredis classes they stand in for; the rule stays on for src.
-      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
-    },
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off'
+    }
   },
   {
     // The E2E fixtures model a CONSUMER application and are compiled by ts-jest
@@ -141,8 +141,8 @@ export default tseslint.config(
     // undefined, which is how the DLQ and flow E2E suites failed once already.
     files: ['test/e2e/fixtures/**/*.ts'],
     rules: {
-      '@typescript-eslint/consistent-type-imports': 'off',
-    },
+      '@typescript-eslint/consistent-type-imports': 'off'
+    }
   },
   {
     // The README Quick Start is run as written, and its handler is `async` with no `await`
@@ -150,8 +150,8 @@ export default tseslint.config(
     files: ['src/readme-quick-start.spec.ts'],
     rules: {
       '@typescript-eslint/no-invalid-void-type': 'off',
-      '@typescript-eslint/require-await': 'off',
-    },
+      '@typescript-eslint/require-await': 'off'
+    }
   },
   {
     files: ['test/types/**/*.ts'],
@@ -159,8 +159,8 @@ export default tseslint.config(
       // The invariant-equality helper compares two generic signatures that each
       // mention their type parameter once; that single use is the whole point of
       // the idiom, so the "used only once" heuristic does not apply here.
-      '@typescript-eslint/no-unnecessary-type-parameters': 'off',
-    },
+      '@typescript-eslint/no-unnecessary-type-parameters': 'off'
+    }
   },
-  prettier,
+  prettier
 )

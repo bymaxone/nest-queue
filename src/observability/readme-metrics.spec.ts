@@ -31,7 +31,7 @@ function documented(): { name: string; type: string; labels: string[] }[] {
         labels: labels
           .replaceAll('`', '')
           .split(',')
-          .map((label) => label.trim()),
+          .map((label) => label.trim())
       }
     })
 }
@@ -40,12 +40,12 @@ describe('README metrics', () => {
   it('lists each registered metric once, with its type and labels', () => {
     const registry = new Registry()
     new QueueMetricsContributor(new QueueObserverRegistry(), {} as MetricsService).registerMetrics(
-      registry,
+      registry
     )
     const registered = registry.getMetricsAsArray().map((metric) => ({
       name: metric.name,
       type: (metric as unknown as { type: string }).type,
-      labels: [...(metric as unknown as { labelNames: string[] }).labelNames],
+      labels: [...(metric as unknown as { labelNames: string[] }).labelNames]
     }))
 
     expect(documented()).toEqual(registered)

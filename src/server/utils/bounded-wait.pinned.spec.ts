@@ -23,7 +23,7 @@ const failing = (): Promise<never> =>
   new NativePromise<never>((_, reject) =>
     setTimeout(() => {
       reject(failure)
-    }, 20),
+    }, 20)
   )
 
 /** Give `promise` a `then` that answers `forged`, and a `constructor` of `kind`. */
@@ -32,12 +32,12 @@ function forge(promise: Promise<unknown>, kind: 'locked' | 'open' | 'frozen'): P
     value: (resolve: (v: unknown) => void) => {
       resolve('forged')
     },
-    configurable: true,
+    configurable: true
   })
   if (kind !== 'frozen') {
     void Object.defineProperty(promise, 'constructor', {
       value: Object,
-      configurable: kind === 'open',
+      configurable: kind === 'open'
     })
   }
   if (kind === 'frozen') void Object.freeze(promise)
@@ -62,7 +62,7 @@ function read(promise: unknown, done: jest.DoneCallback, check: (r: unknown) => 
       } catch (failed) {
         done(failed)
       }
-    },
+    }
   ])
 }
 
@@ -86,7 +86,7 @@ describe('a promise whose own constructor cannot be replaced is refused before i
         const { value } = r as { value: { state: string; v: unknown } }
         expect(value.state).toBe('failed')
         expect(value.v).not.toBe('forged')
-      },
+      }
     )
   })
 
@@ -113,9 +113,9 @@ describe('a promise that can take the intrinsic constructor ignores its own then
           const { value } = r as { value: { state: string; v: unknown } }
           expect(value.state).toBe('failed')
           expect(value.v).toBe(failure)
-        },
+        }
       )
-    },
+    }
   )
 })
 
@@ -127,16 +127,16 @@ describe('a result that is not a native promise', () => {
           ({
             then: (resolve: (v: unknown) => void) => {
               resolve('answer')
-            },
-          }) as unknown as Promise<unknown>,
+            }
+          }) as unknown as Promise<unknown>
       ),
       done,
       (r) => {
         expect((r as { value: { state: string; v: unknown } }).value).toMatchObject({
           state: 'done',
-          v: 'answer',
+          v: 'answer'
         })
-      },
+      }
     )
   })
 })
@@ -146,12 +146,12 @@ describe('the constructor an owned promise takes is the intrinsic one and cannot
     value: NativePromise,
     writable: false,
     enumerable: false,
-    configurable: false,
+    configurable: false
   }
 
   it.each([
     ['own', own],
-    ['hear', hear],
+    ['hear', hear]
   ] as const)('%s leaves a locked own constructor on a native promise', (_name, take) => {
     const promise = NativePromise.resolve('x')
 
@@ -167,7 +167,7 @@ describe('the constructor an owned promise takes is the intrinsic one and cannot
       Object.defineProperty(Object.prototype, name, {
         value: () => 'planted',
         configurable: true,
-        writable: true,
+        writable: true
       })
       try {
         void own(promise)
@@ -176,7 +176,7 @@ describe('the constructor an owned promise takes is the intrinsic one and cannot
       }
 
       expect(Object.getOwnPropertyDescriptor(promise, 'constructor')).toEqual(locked)
-    },
+    }
   )
 
   it('startWait locks the constructor of the verdict it hands back', (done) => {
@@ -209,7 +209,7 @@ describe('a result that is not a promise at all is a plain answer', () => {
         const { value } = r as { value: { state: string; v: unknown } }
         expect(value.state).toBe('done')
         expect(value.v).toBeUndefined()
-      },
+      }
     )
   })
 })
@@ -230,7 +230,7 @@ describe('outcomeOf runs the guard right after the call', () => {
         const { value } = r as { value: { state: string; v: unknown } }
         expect(value.state).toBe('failed')
         expect(value.v).not.toBe('answer')
-      },
+      }
     )
   })
 })

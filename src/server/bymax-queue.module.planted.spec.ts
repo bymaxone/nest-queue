@@ -11,12 +11,12 @@ describe('forRootAsync does not take a planted isGlobal for the host’s', () =>
     Object.defineProperty(Object.prototype, 'isGlobal', {
       value: false,
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       const sync = BymaxQueueModule.forRoot({ connection: { url: 'redis://localhost:6379' } })
       const asynchronous = BymaxQueueModule.forRootAsync({
-        useFactory: () => ({ connection: { url: 'redis://localhost:6379' } }),
+        useFactory: () => ({ connection: { url: 'redis://localhost:6379' } })
       })
 
       expect(asynchronous.global).toBe(sync.global)
@@ -33,7 +33,7 @@ describe('forRootAsync does not take a planted isGlobal for the host’s', () =>
       get: () => {
         reads += 1
         return reads === 1
-      },
+      }
     })
 
     const registered = BymaxQueueModule.forRootAsync(options)
@@ -54,11 +54,11 @@ describe('forRootAsync keeps the registration fields of a class instance', () =>
 
     const registered = BymaxQueueModule.forRootAsync(new Registration())
     const provider = registered.providers?.find(
-      (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN,
+      (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN
     ) as { useFactory: () => unknown }
 
     expect(await provider.useFactory()).toMatchObject({
-      connection: { url: 'redis://localhost:6379' },
+      connection: { url: 'redis://localhost:6379' }
     })
     expect(registered.global).toBe(true)
   })
@@ -76,17 +76,17 @@ describe('forRootAsync hands Nest an object that inherits nothing, isGlobal give
   }
 
   const factory = (): { connection: { url: string } } => ({
-    connection: { url: 'redis://localhost:6379' },
+    connection: { url: 'redis://localhost:6379' }
   })
 
   it.each([true, undefined])('does not take a planted inject (isGlobal %s)', (isGlobal) => {
     const registered = withPlanted('inject', ['PLANTED'], () =>
       BymaxQueueModule.forRootAsync(
-        isGlobal === undefined ? { useFactory: factory } : { isGlobal, useFactory: factory },
-      ),
+        isGlobal === undefined ? { useFactory: factory } : { isGlobal, useFactory: factory }
+      )
     )
     const provider = registered.providers?.find(
-      (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN,
+      (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN
     ) as { inject?: unknown[] }
 
     expect(provider.inject ?? []).not.toContain('PLANTED')
@@ -96,8 +96,8 @@ describe('forRootAsync hands Nest an object that inherits nothing, isGlobal give
     class Planted {}
     const registered = withPlanted('imports', [Planted], () =>
       BymaxQueueModule.forRootAsync(
-        isGlobal === undefined ? { useFactory: factory } : { isGlobal, useFactory: factory },
-      ),
+        isGlobal === undefined ? { useFactory: factory } : { isGlobal, useFactory: factory }
+      )
     )
 
     expect(registered.imports).not.toContain(Planted)
@@ -107,11 +107,11 @@ describe('forRootAsync hands Nest an object that inherits nothing, isGlobal give
     Object.defineProperty(Object.prototype, 'useFactory', {
       value: factory,
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       const provider = BymaxQueueModule.forRootAsync({ isGlobal: true }).providers?.find(
-        (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN,
+        (candidate) => (candidate as { provide?: unknown }).provide === MODULE_OPTIONS_TOKEN
       ) as { useFactory: () => unknown }
 
       const result = await Promise.resolve()

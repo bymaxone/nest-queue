@@ -55,15 +55,15 @@ describe('discovery after a second reflect-metadata copy loaded', () => {
       .fn<Worker, [unknown]>()
       .mockReturnValue({ on: jest.fn() } as unknown as Worker)
     const discovery = {
-      getProviders: () => [{ instance: new EmailProcessor() } as unknown as InstanceWrapper],
+      getProviders: () => [{ instance: new EmailProcessor() } as unknown as InstanceWrapper]
     } as unknown as DiscoveryService
     const events = {
-      getOrCreate: jest.fn().mockReturnValue({ on: jest.fn() }),
+      getOrCreate: jest.fn().mockReturnValue({ on: jest.fn() })
     } as unknown as QueueEventsRegistry
     new ProcessorDiscoveryService(
       discovery,
       { register } as unknown as WorkerRegistry,
-      events,
+      events
     ).onModuleInit()
 
     expect(register).toHaveBeenCalledTimes(1)

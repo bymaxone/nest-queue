@@ -14,7 +14,7 @@ describe('QueueTracingObserver without an SDK', () => {
     const carrier: Record<string, string> = {}
 
     const result = await observer.traceEnqueue({ queue: 'email' }, carrier, () =>
-      Promise.resolve('added'),
+      Promise.resolve('added')
     )
 
     expect(result).toBe('added')
@@ -25,7 +25,7 @@ describe('QueueTracingObserver without an SDK', () => {
     const observer = new QueueTracingObserver(new QueueObserverRegistry())
 
     await expect(
-      observer.traceProcess({ queue: 'email' }, {}, () => Promise.resolve(7)),
+      observer.traceProcess({ queue: 'email' }, {}, () => Promise.resolve(7))
     ).resolves.toBe(7)
   })
 })

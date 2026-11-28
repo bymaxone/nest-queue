@@ -22,7 +22,7 @@ const WORKER_OPTION_TABLE = {
   lockDuration: true,
   stalledInterval: true,
   maxStalledCount: true,
-  jobTimeoutMs: true,
+  jobTimeoutMs: true
 } as const satisfies Record<keyof WorkerOptions, true>
 const WORKER_OPTION_KEYS: readonly string[] = Object.keys(WORKER_OPTION_TABLE)
 
@@ -31,7 +31,7 @@ function unreadable(what: string): QueueException {
   return new QueueException(
     QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
     HttpStatus.INTERNAL_SERVER_ERROR,
-    { reason: `${what} could not be read` },
+    { reason: `${what} could not be read` }
   )
 }
 
@@ -53,14 +53,14 @@ export function snapshotWorkerOptions<T extends WorkerOptions | undefined>(
     () => {
       const copy = readKeysOf(options as Record<string, unknown> | undefined, [
         ...WORKER_OPTION_KEYS,
-        ...extraKeys,
+        ...extraKeys
       ])
       if (typeof copy === 'object' && 'limiter' in copy) {
         copy.limiter = readKeysOf(copy.limiter, ['max', 'duration'])
       }
       return copy as T
     },
-    unreadable,
+    unreadable
   )
 }
 
@@ -76,6 +76,6 @@ export function readWorkerConfig(config: object, keys: readonly string[]): unkno
   return guarded(
     'the worker configuration',
     () => keys.map((key) => readByName(config, key)),
-    unreadable,
+    unreadable
   )
 }

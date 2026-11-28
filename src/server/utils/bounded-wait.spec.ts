@@ -39,7 +39,7 @@ describe('startWait', () => {
     const thenable = {
       then: (resolve: (value: string) => void): void => {
         resolve('late')
-      },
+      }
     }
     const wait = startWait(thenable as unknown as Promise<string>, 1000)
 
@@ -64,14 +64,14 @@ describe('startWait', () => {
 
   it('settles expired at once for a signal that is already aborted, and when it aborts later', async () => {
     const stopped = startWait(new Promise<never>(() => undefined), 60_000, {
-      signal: AbortSignal.abort(),
+      signal: AbortSignal.abort()
     })
     expect((await stopped.result).state).toBe('expired')
     stopped.release()
 
     const controller = new AbortController()
     const later = startWait(new Promise<never>(() => undefined), 60_000, {
-      signal: controller.signal,
+      signal: controller.signal
     })
     controller.abort()
     expect((await later.result).state).toBe('expired')
@@ -85,7 +85,7 @@ describe('startWait', () => {
       new Promise<string>((resolve) => {
         answer = resolve
       }),
-      100,
+      100
     )
     await jest.advanceTimersByTimeAsync(100)
     answer('late')
@@ -126,7 +126,7 @@ describe('startWait', () => {
       configurable: true,
       get() {
         throw new Error('hostile read')
-      },
+      }
     })
     let wait: ReturnType<typeof startWait<never>>
     try {
@@ -270,8 +270,8 @@ describe('relayOutcome', () => {
         () => Promise.resolve(1),
         () => {
           throw refusal
-        },
-      ),
+        }
+      )
     ).rejects.toBe(refusal)
   })
 
@@ -281,10 +281,10 @@ describe('relayOutcome', () => {
     void relayOutcome(
       () => Promise.resolve(1),
       settled,
-      () => true,
+      () => true
     ).then(
       () => (seen = 'resolved'),
-      () => (seen = 'rejected'),
+      () => (seen = 'rejected')
     )
 
     await new Promise<void>((resolve) => setTimeout(resolve, 20))
@@ -302,7 +302,7 @@ describe('joinAll', () => {
         setTimeout(() => {
           done.push(name)
           resolve()
-        }, ms),
+        }, ms)
       )
 
     await joinAll([after(5, 'fast'), after(30, 'slow')])
@@ -316,7 +316,7 @@ describe('joinAll', () => {
     const first = new Error('first')
 
     await expect(
-      joinAll([Promise.reject(first), Promise.reject(new Error('second'))]),
+      joinAll([Promise.reject(first), Promise.reject(new Error('second'))])
     ).rejects.toBe(first)
     await new Promise<void>((resolve) => setImmediate(resolve))
     process.off('unhandledRejection', unhandled)

@@ -14,7 +14,7 @@ import {
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_RESOLVED_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
-  BYMAX_QUEUE_CONNECTION_MODE,
+  BYMAX_QUEUE_CONNECTION_MODE
 } from './bymax-queue.constants'
 import { ConnectionResolver } from './services/connection-resolver.service'
 import { QueueService } from './services/queue.service'
@@ -26,7 +26,7 @@ import { QueueObserverRegistry } from './observability/queue-observer'
 import { QueueException } from './errors/queue-exception'
 import type {
   BymaxQueueModuleOptions,
-  BymaxQueueOptionsFactory,
+  BymaxQueueOptionsFactory
 } from './interfaces/queue-module-options.interface'
 import type { ResolvedQueueOptions } from './config/resolved-options'
 
@@ -37,24 +37,24 @@ jest.mock('bullmq', () => ({
   QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
   Queue: jest.fn().mockImplementation(() =>
     Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
-    }),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
+    })
   ),
   Worker: jest.fn().mockImplementation(() =>
     Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
-    }),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
+    })
   ),
   QueueEvents: jest.fn().mockImplementation(() =>
     Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
-    }),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
+    })
   ),
   FlowProducer: jest.fn().mockImplementation(() =>
     Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
-    }),
-  ),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
+    })
+  )
 }))
 
 jest.mock('ioredis', () => ({
@@ -71,9 +71,9 @@ jest.mock('ioredis', () => ({
     duplicate: jest.fn().mockReturnValue({
       options: { maxRetriesPerRequest: null },
       on: jest.fn(),
-      disconnect: jest.fn(),
-    }),
-  })),
+      disconnect: jest.fn()
+    })
+  }))
 }))
 
 /** Test whether a provider targets the given injection token or class. */
@@ -125,7 +125,7 @@ describe('BymaxQueueModule.forRoot', () => {
       BYMAX_QUEUE_OPTIONS,
       BYMAX_QUEUE_RESOLVED_OPTIONS,
       BYMAX_QUEUE_REDIS_CLIENT,
-      BYMAX_QUEUE_CONNECTION_MODE,
+      BYMAX_QUEUE_CONNECTION_MODE
     ])
   })
 
@@ -164,7 +164,7 @@ describe('BymaxQueueModule.forRoot', () => {
     const dynamic = BymaxQueueModule.forRoot(baseOptions)
     const provider = findProvider(
       dynamic.providers ?? [],
-      BYMAX_QUEUE_RESOLVED_OPTIONS,
+      BYMAX_QUEUE_RESOLVED_OPTIONS
     ) as ValueProvider
 
     expect(Object.isFrozen(provider.useValue)).toBe(true)
@@ -186,11 +186,11 @@ describe('BymaxQueueModule.forRoot', () => {
     const dynamic = BymaxQueueModule.forRoot(baseOptions)
     const provider = findProvider(
       dynamic.providers ?? [],
-      BYMAX_QUEUE_REDIS_CLIENT,
+      BYMAX_QUEUE_REDIS_CLIENT
     ) as FactoryProvider
     const fakeClient = {} as Redis
     const resolver = {
-      getClient: jest.fn().mockReturnValue(fakeClient),
+      getClient: jest.fn().mockReturnValue(fakeClient)
     } as unknown as ConnectionResolver
 
     expect(provider.inject).toEqual([ConnectionResolver])
@@ -202,10 +202,10 @@ describe('BymaxQueueModule.forRoot', () => {
     const dynamic = BymaxQueueModule.forRoot(baseOptions)
     const provider = findProvider(
       dynamic.providers ?? [],
-      BYMAX_QUEUE_CONNECTION_MODE,
+      BYMAX_QUEUE_CONNECTION_MODE
     ) as FactoryProvider
     const resolver = {
-      getMode: jest.fn().mockReturnValue('mode-b-owned'),
+      getMode: jest.fn().mockReturnValue('mode-b-owned')
     } as unknown as ConnectionResolver
 
     expect(provider.inject).toEqual([ConnectionResolver])
@@ -223,7 +223,7 @@ describe('BymaxQueueModule.forRoot', () => {
     const sync = BymaxQueueModule.forRoot({ ...baseOptions, isGlobal: undefined } as never)
     const async = BymaxQueueModule.forRootAsync({
       useFactory: () => baseOptions,
-      isGlobal: undefined,
+      isGlobal: undefined
     } as never)
 
     expect(sync.global).toBe(true)
@@ -284,7 +284,7 @@ const INJECTED_CLIENT = Symbol('INJECTED_CLIENT')
 /** A module that supplies a pre-built Mode-A client for the inject test. */
 @Module({
   providers: [{ provide: INJECTED_CLIENT, useFactory: (): Redis => makeReadyClient() }],
-  exports: [INJECTED_CLIENT],
+  exports: [INJECTED_CLIENT]
 })
 class InjectedClientModule {}
 
@@ -299,7 +299,7 @@ describe('BymaxQueueModule.forRootAsync', () => {
     // The async path honors an explicit opt-out from global registration.
     const dynamic = BymaxQueueModule.forRootAsync({
       isGlobal: false,
-      useFactory: () => baseOptionsClientMode(),
+      useFactory: () => baseOptionsClientMode()
     })
     expect(dynamic.global).toBe(false)
   })
@@ -325,7 +325,7 @@ describe('BymaxQueueModule.forRootAsync', () => {
     const dynamic = BymaxQueueModule.forRootAsync({ useFactory: () => baseOptionsClientMode() })
     const provider = findProvider(
       dynamic.providers ?? [],
-      BYMAX_QUEUE_RESOLVED_OPTIONS,
+      BYMAX_QUEUE_RESOLVED_OPTIONS
     ) as FactoryProvider
     expect(provider.inject).toEqual([BYMAX_QUEUE_OPTIONS])
     const resolved = provider.useFactory(baseOptionsClientMode()) as { prefix: string }
@@ -352,13 +352,13 @@ describe('BymaxQueueModule.forRootAsync', () => {
         reads += 1
         if (reads > 1) throw new Error('read twice')
         return { enabled: true }
-      },
+      }
     })
     const dynamic = BymaxQueueModule.forRootAsync({ useFactory: () => host as never })
     const options = findProvider(dynamic.providers ?? [], BYMAX_QUEUE_OPTIONS) as FactoryProvider
     const resolved = findProvider(
       dynamic.providers ?? [],
-      BYMAX_QUEUE_RESOLVED_OPTIONS,
+      BYMAX_QUEUE_RESOLVED_OPTIONS
     ) as FactoryProvider
 
     const snapshot: unknown = options.useFactory(host)
@@ -376,7 +376,7 @@ describe('BymaxQueueModule.forRootAsync', () => {
     expect(flow.inject).toEqual([
       ConnectionResolver,
       BYMAX_QUEUE_RESOLVED_OPTIONS,
-      QueueObserverRegistry,
+      QueueObserverRegistry
     ])
     expect(metrics.inject).toEqual([QueueService, BYMAX_QUEUE_RESOLVED_OPTIONS])
 
@@ -384,21 +384,21 @@ describe('BymaxQueueModule.forRootAsync', () => {
     // not collapse to a no-op that returns undefined.
     const resolved = {
       flows: { enabled: true },
-      metrics: { enabled: true, cacheTtlMs: 5000, collectTimeoutMs: 1000 },
+      metrics: { enabled: true, cacheTtlMs: 5000, collectTimeoutMs: 1000 }
     } as unknown as ResolvedQueueOptions
     const resolverStub = { getClient: jest.fn() } as unknown as ConnectionResolver
     const queueServiceStub = {} as unknown as QueueService
     const flowFactory = flow.useFactory as (
       c: ConnectionResolver,
       r: ResolvedQueueOptions,
-      o: QueueObserverRegistry,
+      o: QueueObserverRegistry
     ) => unknown
     const metricsFactory = metrics.useFactory as (
       q: QueueService,
-      r: ResolvedQueueOptions,
+      r: ResolvedQueueOptions
     ) => unknown
     expect(flowFactory(resolverStub, resolved, new QueueObserverRegistry())).toBeInstanceOf(
-      FlowService,
+      FlowService
     )
     expect(metricsFactory(queueServiceStub, resolved)).toBeInstanceOf(MetricsService)
   })
@@ -406,7 +406,7 @@ describe('BymaxQueueModule.forRootAsync', () => {
   it('instantiates the full provider graph from a useFactory', async () => {
     // useFactory with no inject resolves the module and exposes QueueService.
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxQueueModule.forRootAsync({ useFactory: () => baseOptionsClientMode() })],
+      imports: [BymaxQueueModule.forRootAsync({ useFactory: () => baseOptionsClientMode() })]
     }).compile()
     expect(moduleRef.get(QueueService)).toBeInstanceOf(QueueService)
     await moduleRef.close()
@@ -419,9 +419,9 @@ describe('BymaxQueueModule.forRootAsync', () => {
         BymaxQueueModule.forRootAsync({
           imports: [InjectedClientModule],
           inject: [INJECTED_CLIENT],
-          useFactory: (client: unknown) => ({ connection: { client: client as Redis } }),
-        }),
-      ],
+          useFactory: (client: unknown) => ({ connection: { client: client as Redis } })
+        })
+      ]
     }).compile()
     expect(moduleRef.get(ConnectionResolver).getMode()).toBe('mode-a-byo')
     await moduleRef.close()
@@ -430,7 +430,7 @@ describe('BymaxQueueModule.forRootAsync', () => {
   it('registers options through a useClass factory', async () => {
     // useClass instantiates the factory and calls its createQueueOptions method.
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxQueueModule.forRootAsync({ useClass: TestOptionsFactory })],
+      imports: [BymaxQueueModule.forRootAsync({ useClass: TestOptionsFactory })]
     }).compile()
     expect(moduleRef.get(QueueService)).toBeInstanceOf(QueueService)
     await moduleRef.close()
@@ -442,9 +442,9 @@ describe('BymaxQueueModule.forRootAsync', () => {
       imports: [
         BymaxQueueModule.forRootAsync({
           imports: [OptionsFactoryModule],
-          useExisting: TestOptionsFactory,
-        }),
-      ],
+          useExisting: TestOptionsFactory
+        })
+      ]
     }).compile()
     expect(moduleRef.get(QueueService)).toBeInstanceOf(QueueService)
     await moduleRef.close()
@@ -480,7 +480,7 @@ function makeReadyClient(): Redis {
   const client = {
     status: 'ready',
     options: { maxRetriesPerRequest: null },
-    duplicate: jest.fn().mockReturnValue(probe),
+    duplicate: jest.fn().mockReturnValue(probe)
   }
   return client as unknown as Redis
 }

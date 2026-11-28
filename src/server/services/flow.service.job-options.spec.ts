@@ -21,17 +21,17 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn().mockResolvedValue({ job: { id: 'root' } }),
       addBulk: jest.fn().mockResolvedValue([]),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A flow service and its mocked producer. */
 function makeFlow(): { service: FlowService; producer: (typeof producers)[number] } {
   const connection = {
-    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } }),
+    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } })
   } as unknown as ConnectionResolver
   const service = new FlowService(connection, true, 'bull', undefined, 3000)
   const producer = producers.at(-1)
@@ -58,7 +58,7 @@ function deep(opts: JobsOptions): FlowJob {
   return {
     name: 'r',
     queueName: 'q',
-    children: [{ name: 'c', queueName: 'q', children: [{ name: 'g', queueName: 'q', opts }] }],
+    children: [{ name: 'c', queueName: 'q', children: [{ name: 'g', queueName: 'q', opts }] }]
   }
 }
 
@@ -77,14 +77,14 @@ describe('FlowService — job options BullMQ would not honour', () => {
       expect(error.code).toBe(QUEUE_ERROR_CODES.INVALID_OPTIONS)
       expect(error.details.reason).toContain('flow.children[0].children[0].opts.delay')
       expect(producer.add).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('addBulk refuses the batch when the second tree has a bad option, and no tree is sent', async () => {
     const { service, producer } = makeFlow()
 
     const err = await rejection(() =>
-      service.addBulk([deep({ delay: 10 }), deep({ attempts: NaN })]),
+      service.addBulk([deep({ delay: 10 }), deep({ attempts: NaN })])
     )
 
     const { error } = err.getResponse() as { error: { details: { reason: string } } }
@@ -109,7 +109,7 @@ describe('FlowService — the tree that was checked is the tree that is sent', (
       get attempts(): number {
         reads += 1
         return reads === 1 ? 3 : -1
-      },
+      }
     })
   }
   const grandchildOpts = (tree: unknown): JobsOptions | undefined =>
@@ -144,11 +144,11 @@ describe('FlowService — the tree that was checked is the tree that is sent', (
       const { service, producer } = makeFlow()
 
       const err = await rejection(() =>
-        service.add({ name: 'r', queueName: 'q', children } as unknown as FlowJob),
+        service.add({ name: 'r', queueName: 'q', children } as unknown as FlowJob)
       )
 
       expect(err.getStatus()).toBe(400)
       expect(producer.add).not.toHaveBeenCalled()
-    },
+    }
   )
 })

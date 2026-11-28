@@ -16,7 +16,7 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
     built.push(args)
     return Object.assign(new EventEmitter(), { close: jest.fn().mockResolvedValue(undefined) })
-  }),
+  })
 }))
 
 /** A registry over a stub connection. */
@@ -26,8 +26,8 @@ function makeRegistry(): WorkerRegistry {
       options: {},
       duplicate: jest
         .fn()
-        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
-    }),
+        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
+    })
   } as unknown as ConnectionResolver
   return new WorkerRegistry(connection, {} as unknown as ResolvedQueueOptions)
 }
@@ -52,7 +52,7 @@ describe('WorkerRegistry.registerSandboxed reads useWorkerThreads by name', () =
     makeRegistry().registerSandboxed({
       queueName: 'q',
       processorFile: '/tmp/p.js',
-      options: new Options(),
+      options: new Options()
     })
 
     expect(workerOptions().useWorkerThreads).toBe(false)
@@ -61,7 +61,7 @@ describe('WorkerRegistry.registerSandboxed reads useWorkerThreads by name', () =
   it('forwards a useWorkerThreads that is not enumerable', () => {
     const options = Object.defineProperty({}, 'useWorkerThreads', {
       value: true,
-      enumerable: false,
+      enumerable: false
     })
 
     makeRegistry().registerSandboxed({ queueName: 'q', processorFile: '/tmp/p.js', options })
@@ -73,7 +73,7 @@ describe('WorkerRegistry.registerSandboxed reads useWorkerThreads by name', () =
     makeRegistry().registerSandboxed({
       queueName: 'with',
       processorFile: '/tmp/p.js',
-      options: { useWorkerThreads: true },
+      options: { useWorkerThreads: true }
     })
     makeRegistry().registerSandboxed({ queueName: 'without', processorFile: '/tmp/p.js' })
 

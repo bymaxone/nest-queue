@@ -20,7 +20,7 @@ const redisConstructor = jest.fn<Redis, unknown[]>()
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args)),
+  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args))
 }))
 
 /** A controllable fake ioredis client driving the resolver's event paths. */
@@ -81,7 +81,7 @@ describe('ConnectionResolver — Mode A (bring your own client)', () => {
         'The shared client has maxRetriesPerRequest: null, so a command issued while Redis is ' +
         'unreachable stays queued in the client for as long as the outage lasts. QueueService calls ' +
         'are bounded by enqueueTimeoutMs and the caller is released, but the command is not ' +
-        'cancelled. Give the client a finite limit to fail fast.',
+        'cancelled. Give the client a finite limit to fail fast.'
     })
     warn.mockRestore()
   })
@@ -144,7 +144,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     redisConstructor.mockReturnValue(asRedis(client))
 
     const resolver = new ConnectionResolver(
-      optionsWith({ url: 'redis://localhost:6379', options: { db: 1 } }),
+      optionsWith({ url: 'redis://localhost:6379', options: { db: 1 } })
     )
     const init = resolver.init()
     client.status = 'ready'
@@ -157,7 +157,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       commandTimeout: 5000,
       disconnectTimeout: 1,
       enableOfflineQueue: false,
-      Connector: GuardedConnector,
+      Connector: GuardedConnector
     })
     expect(resolver.getMode()).toBe('mode-b-owned')
     expect(resolver.isOwned()).toBe(true)
@@ -174,7 +174,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     redisConstructor.mockReturnValue(asRedis(client))
 
     const resolver = new ConnectionResolver(
-      optionsWith({ options: { host: 'localhost', port: 6379 } }),
+      optionsWith({ options: { host: 'localhost', port: 6379 } })
     )
     await resolver.init()
 
@@ -185,7 +185,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       commandTimeout: 5000,
       disconnectTimeout: 1,
       enableOfflineQueue: false,
-      Connector: GuardedConnector,
+      Connector: GuardedConnector
     })
   })
 
@@ -193,7 +193,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
   // Redis is down; both are policies of the connection the library opens, never of a BYO client.
   it.each([
     ['the module option', { commandTimeoutMs: 2000 }, undefined, 2000],
-    ['the ioredis option, which wins over the module option', { commandTimeoutMs: 2000 }, 777, 777],
+    ['the ioredis option, which wins over the module option', { commandTimeoutMs: 2000 }, 777, 777]
   ])('sets the owned command timeout from %s', async (_label, moduleOpts, ioOpt, expected) => {
     const client = new FakeRedis('ready', null)
     redisConstructor.mockReturnValue(asRedis(client))
@@ -201,9 +201,9 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: 'redis://localhost:6379',
-        ...(ioOpt === undefined ? {} : { options: { commandTimeout: ioOpt } }),
+        ...(ioOpt === undefined ? {} : { options: { commandTimeout: ioOpt } })
       },
-      ...moduleOpts,
+      ...moduleOpts
     })
     await resolver.init()
 
@@ -216,7 +216,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     redisConstructor.mockReturnValue(asRedis(client))
 
     const resolver = new ConnectionResolver(
-      optionsWith({ url: 'redis://localhost:6379', options: { enableOfflineQueue: true } }),
+      optionsWith({ url: 'redis://localhost:6379', options: { enableOfflineQueue: true } })
     )
     await resolver.init()
 
@@ -236,7 +236,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       commandTimeout: 5000,
       disconnectTimeout: 1,
       enableOfflineQueue: false,
-      Connector: GuardedConnector,
+      Connector: GuardedConnector
     })
   })
 
@@ -248,7 +248,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
 
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379', options: {} },
-      connectionReadyTimeoutMs: 1000,
+      connectionReadyTimeoutMs: 1000
     })
     const init = resolver.init()
     const assertion = expect(init).rejects.toBeInstanceOf(QueueException)
@@ -266,7 +266,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
 
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379', options: {} },
-      connectionReadyTimeoutMs: 1000,
+      connectionReadyTimeoutMs: 1000
     })
     const init = resolver.init()
     const assertion = expect(init).rejects.toBeInstanceOf(QueueException)
@@ -287,7 +287,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
 
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379', options: {} },
-      connectionReadyTimeoutMs: 1000,
+      connectionReadyTimeoutMs: 1000
     })
     const init = resolver.init()
     expect(jest.getTimerCount()).toBe(1)
@@ -308,12 +308,12 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
 
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379' },
-      connectionReadyTimeoutMs: 3000,
+      connectionReadyTimeoutMs: 3000
     })
     const init = resolver.init()
     const outcome = init.then(
       () => 'resolved',
-      () => 'rejected',
+      () => 'rejected'
     )
     client.emit('error', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }))
     jest.advanceTimersByTime(1000)
@@ -340,16 +340,16 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
 
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://:s3cr3t@db.internal:6379' },
-      connectionReadyTimeoutMs: 3000,
+      connectionReadyTimeoutMs: 3000
     })
     const init = resolver.init()
     const failure = init.then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     client.emit(
       'error',
-      Object.assign(new Error('connect ECONNREFUSED db.internal:6379'), { code: 'ECONNREFUSED' }),
+      Object.assign(new Error('connect ECONNREFUSED db.internal:6379'), { code: 'ECONNREFUSED' })
     )
     jest.advanceTimersByTime(3000)
     const err = await failure
@@ -359,8 +359,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       error: {
         code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
         message: 'Redis connection timeout',
-        details: { timeoutMs: 3000 },
-      },
+        details: { timeoutMs: 3000 }
+      }
     })
     expect(JSON.stringify(err)).not.toContain('s3cr3t')
     expect(JSON.stringify((err as QueueException).getResponse())).not.toContain('db.internal')
@@ -378,7 +378,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     const init = resolver.init()
     const failure = init.then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     const reply = new Error('WRONGPASS invalid username-password pair')
     reply.name = 'ReplyError'
@@ -389,8 +389,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     expect((err as QueueException).getResponse()).toMatchObject({
       error: {
         code: QUEUE_ERROR_CODES.CONNECTION_INVALID,
-        details: {},
-      },
+        details: {}
+      }
     })
     expect(client.disconnect).toHaveBeenCalledTimes(1)
   })
@@ -409,12 +409,12 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       redisConstructor.mockReturnValue(asRedis(client))
       const init = new ConnectionResolver({
         connection: { url: 'redis://localhost:6379' },
-        connectionReadyTimeoutMs: 1000,
+        connectionReadyTimeoutMs: 1000
       })
         .init()
         .then(
           () => undefined,
-          (err: unknown) => err,
+          (err: unknown) => err
         )
       client.emit('error', error)
       if (how === 'end') client.emit('end')
@@ -436,7 +436,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         'budget',
         { timeoutMs: 1000 },
         503,
-        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
+        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT
       ],
       [
         'the server refuses the credentials',
@@ -444,7 +444,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         'end',
         {},
         500,
-        QUEUE_ERROR_CODES.CONNECTION_INVALID,
+        QUEUE_ERROR_CODES.CONNECTION_INVALID
       ],
       [
         'the client ends after a refused connection',
@@ -452,7 +452,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         'end',
         { operation: 'connect', reason: 'unavailable' },
         503,
-        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
+        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT
       ],
       [
         'the client ends after the ready check timed out',
@@ -460,7 +460,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         'end',
         { operation: 'connect', reason: 'unavailable' },
         503,
-        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
+        QUEUE_ERROR_CODES.CONNECTION_TIMEOUT
       ],
       [
         'the client ends after a code outside the network set',
@@ -468,8 +468,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         'end',
         {},
         500,
-        QUEUE_ERROR_CODES.CONNECTION_INVALID,
-      ],
+        QUEUE_ERROR_CODES.CONNECTION_INVALID
+      ]
     ] as const)(
       'when %s: the status, the exact details, no code in the body, what the redaction leaves of the error as cause',
       async (_label, error, how, details, status, code) => {
@@ -481,7 +481,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         expect(response.error.details).toStrictEqual(details)
         expect(JSON.stringify(response)).not.toMatch(CODES)
         expect(err.cause).toBe(redactRedisError(error))
-      },
+      }
     )
   })
 
@@ -520,7 +520,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     const init = resolver.init()
     const failure = init.then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     client.emit('end')
     const turn = new Promise((resolve) => setImmediate(resolve, 'still pending'))
@@ -529,7 +529,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     expect(err).not.toBe('still pending')
     expect(err).toBeInstanceOf(QueueException)
     expect((err as QueueException).getResponse()).toMatchObject({
-      error: { code: QUEUE_ERROR_CODES.CONNECTION_INVALID },
+      error: { code: QUEUE_ERROR_CODES.CONNECTION_INVALID }
     })
     // No error was recorded, so nothing says Redis was unreachable: only our own disconnect ends a
     // client that way, and a retry cannot change it.
@@ -548,7 +548,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
         .init()
         .then(
           () => undefined,
-          (err: unknown) => err,
+          (err: unknown) => err
         )
       client.emit('error', error)
       client.emit('end')
@@ -559,15 +559,15 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     // code of its attempts and has an empty message: the code is the only thing to read.
     it('is unavailable (503) for the AggregateError a host with several addresses raises', async () => {
       const err = await endedAfter(
-        Object.assign(new AggregateError([], ''), { code: 'ECONNREFUSED' }),
+        Object.assign(new AggregateError([], ''), { code: 'ECONNREFUSED' })
       )
 
       expect(err.getStatus()).toBe(503)
       expect(err.getResponse()).toMatchObject({
         error: {
           code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-          details: { operation: 'connect', reason: 'unavailable' },
-        },
+          details: { operation: 'connect', reason: 'unavailable' }
+        }
       })
     })
 
@@ -579,7 +579,7 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       'ENOTFOUND',
       'EAI_AGAIN',
       'EHOSTUNREACH',
-      'ENETUNREACH',
+      'ENETUNREACH'
     ])('is unavailable (503) for the network code %s', async (code) => {
       const err = await endedAfter(Object.assign(new Error(`connect ${code}`), { code }))
 
@@ -597,13 +597,13 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       ['a code outside the network set', Object.assign(new Error('boom'), { code: 'EACCES' })],
       ['an error with no code and another message', new Error('Connection is closed.')],
       ['an error event with no error object', null],
-      ['a thrown string', 'a thrown string'],
+      ['a thrown string', 'a thrown string']
     ])('stays CONNECTION_INVALID (500) for %s', async (_label, error) => {
       const err = await endedAfter(error)
 
       expect(err.getStatus()).toBe(500)
       expect(err.getResponse()).toMatchObject({
-        error: { code: QUEUE_ERROR_CODES.CONNECTION_INVALID },
+        error: { code: QUEUE_ERROR_CODES.CONNECTION_INVALID }
       })
     })
   })
@@ -658,7 +658,7 @@ describe('ConnectionResolver — error events after startup', () => {
       event: 'QUEUE_CLIENT_ERROR',
       message: 'Redis connection (owned) emitted an error',
       role: 'owned',
-      err: new Error('ECONNREFUSED'),
+      err: new Error('ECONNREFUSED')
     }
     expect(loggedEvents(lines)).toEqual([refused, refused])
   })
@@ -671,7 +671,7 @@ describe('ConnectionResolver — error events after startup', () => {
     redisConstructor.mockReturnValue(asRedis(client))
     const init = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379' },
-      connectionReadyTimeoutMs: 1,
+      connectionReadyTimeoutMs: 1
     }).init()
 
     await expect(init).rejects.toBeInstanceOf(QueueException)
@@ -694,7 +694,7 @@ describe('ConnectionResolver — error events after startup', () => {
       event: 'QUEUE_CLIENT_ERROR',
       message: 'Redis connection (probe) emitted an error',
       role: 'probe',
-      err: new Error('ECONNRESET'),
+      err: new Error('ECONNRESET')
     })
   })
 })
@@ -768,7 +768,7 @@ describe('ConnectionResolver — exception details', () => {
     redisConstructor.mockReturnValue(asRedis(client))
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379' },
-      connectionReadyTimeoutMs: 1234,
+      connectionReadyTimeoutMs: 1234
     })
     const init = resolver.init()
     const assertion = init.catch((err: unknown) => {
@@ -789,7 +789,7 @@ describe('ConnectionResolver — exception details', () => {
     const client = new FakeRedis('ready')
     redisConstructor.mockReturnValue(asRedis(client))
     const resolver = new ConnectionResolver({
-      connection: { url: `redis://default:${secret}@127.0.0.1:6379` },
+      connection: { url: `redis://default:${secret}@127.0.0.1:6379` }
     })
 
     expect(Object.keys(resolver)).not.toContain('client')

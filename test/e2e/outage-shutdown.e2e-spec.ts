@@ -36,7 +36,7 @@ async function runHost(env: Record<string, string>): Promise<{
 }> {
   const child = spawn(process.execPath, [resolve(__dirname, 'fixtures/outage-host.child.mjs')], {
     env: { ...process.env, REDIS_URL: redis.url, ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe']
   })
   let output = ''
   child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
@@ -53,14 +53,14 @@ describe('E2E — a shutdown while Redis refuses the host', () => {
   it.each([
     ['an idle worker, Redis refusing before the shutdown', 'idle', '0', '2000'],
     ['a job that ends within the drain budget', 'ends-in-budget', '2000', '6000'],
-    ['a job that outlasts the drain budget', 'over-budget', '4000', '1500'],
+    ['a job that outlasts the drain budget', 'over-budget', '4000', '1500']
   ])(
     'leaves nothing reconnecting: %s',
     async (_name, queueName, jobMs, drainMs) => {
       const host = await runHost({
         QUEUE_NAME: queueName,
         JOB_MS: jobMs,
-        DRAIN_TIMEOUT_MS: drainMs,
+        DRAIN_TIMEOUT_MS: drainMs
       })
 
       expect(host.closed).toBe(true)
@@ -68,6 +68,6 @@ describe('E2E — a shutdown while Redis refuses the host', () => {
       expect(host.output).not.toContain('CHILD ERROR')
       expect(host.output).not.toContain('Unhandled error event')
     },
-    90_000,
+    90_000
   )
 })

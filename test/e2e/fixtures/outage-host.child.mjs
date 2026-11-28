@@ -47,9 +47,9 @@ Module({
   imports: [
     BymaxQueueModule.forRoot({
       connection: { url: `redis://127.0.0.1:${String(proxy.address().port)}` },
-      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS) },
-    }),
-  ],
+      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS) }
+    })
+  ]
 })(Host)
 
 try {
@@ -61,7 +61,7 @@ try {
     handler: async () => {
       active = true
       await sleep(jobMs)
-    },
+    }
   })
   await sleep(500)
   if (jobMs > 0) {

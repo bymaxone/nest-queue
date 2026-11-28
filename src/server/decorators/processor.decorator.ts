@@ -43,9 +43,9 @@ export function Processor(queueName: string, options?: WorkerOptions): ClassDeco
       workerOptions: {
         concurrency: DEFAULT_WORKER_CONCURRENCY,
         autorun: true,
-        ...options,
+        ...options
       },
-      ...(concurrencyOmitted ? { _warnedNoConcurrency: true } : {}),
+      ...(concurrencyOmitted ? { _warnedNoConcurrency: true } : {})
     }
     Reflect.defineMetadata(PROCESSOR_METADATA_KEY, metadata, target)
   }

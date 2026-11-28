@@ -33,11 +33,11 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
     workerConstructorArgs.push(args)
     const instance = Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     }) as MockWorkerInstance
     createdWorkers.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A minimal fake Redis that satisfies `ConnectionResolver.getClient()`. Each
@@ -49,15 +49,15 @@ function fakeRedis(): Redis {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
 }
 
 /** Build a `ConnectionResolver` stub with a controllable `getClient`. */
 function fakeConnection(redis?: Redis): ConnectionResolver {
   return {
-    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis()),
+    getClient: jest.fn<Redis, []>().mockReturnValue(redis ?? fakeRedis())
   } as unknown as ConnectionResolver
 }
 
@@ -73,7 +73,7 @@ function makeOptions(telemetry?: ResolvedQueueOptions['telemetry']): ResolvedQue
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   if (telemetry !== undefined) base.telemetry = telemetry
   return base
@@ -112,14 +112,14 @@ describe('WorkerRegistry.register', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     registry.register({ queueName: 'email', handler: noopHandler })
     expect(() => registry.register({ queueName: 'email', handler: noopHandler })).toThrow(
-      QueueException,
+      QueueException
     )
     try {
       registry.register({ queueName: 'email', handler: noopHandler })
     } catch (err) {
       const qe = err as QueueException
       expect((qe.getResponse() as { error: { code: string } }).error.code).toBe(
-        QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR,
+        QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR
       )
     }
   })
@@ -128,7 +128,7 @@ describe('WorkerRegistry.register', () => {
     // concurrency < 1 is always invalid — BullMQ would process nothing.
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.register({ queueName: 'email', handler: noopHandler, options: { concurrency: 0 } }),
+      registry.register({ queueName: 'email', handler: noopHandler, options: { concurrency: 0 } })
     ).toThrow(QueueException)
   })
 
@@ -139,8 +139,8 @@ describe('WorkerRegistry.register', () => {
       registry.register({
         queueName: 'email',
         handler: noopHandler,
-        options: { concurrency: -1 },
-      }),
+        options: { concurrency: -1 }
+      })
     ).toThrow(QueueException)
   })
 
@@ -151,8 +151,8 @@ describe('WorkerRegistry.register', () => {
       registry.register({
         queueName: 'email',
         handler: noopHandler,
-        options: { concurrency: 1_001 },
-      }),
+        options: { concurrency: 1_001 }
+      })
     ).toThrow(QueueException)
   })
 
@@ -162,7 +162,7 @@ describe('WorkerRegistry.register', () => {
     const worker = registry.register({
       queueName: 'email',
       handler: noopHandler,
-      options: { concurrency: 10 },
+      options: { concurrency: 10 }
     })
     expect(worker).toBeDefined()
   })
@@ -174,8 +174,8 @@ describe('WorkerRegistry.register', () => {
       registry.register({
         queueName: 'email',
         handler: noopHandler,
-        options: { limiter: { max: 0, duration: 1000 } },
-      }),
+        options: { limiter: { max: 0, duration: 1000 } }
+      })
     ).toThrow(QueueException)
   })
 
@@ -186,8 +186,8 @@ describe('WorkerRegistry.register', () => {
       registry.register({
         queueName: 'email',
         handler: noopHandler,
-        options: { limiter: { max: 5, duration: 0 } },
-      }),
+        options: { limiter: { max: 5, duration: 0 } }
+      })
     ).toThrow(QueueException)
   })
 
@@ -201,7 +201,7 @@ describe('WorkerRegistry.register', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() => registry.register({ queueName: 'email', handler: noopHandler })).toThrow(
-      QueueException,
+      QueueException
     )
   })
 
@@ -229,7 +229,7 @@ describe('WorkerRegistry.register', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() => registry.register({ queueName: 'email', handler: noopHandler })).toThrow(
-      QueueException,
+      QueueException
     )
   })
 
@@ -239,7 +239,7 @@ describe('WorkerRegistry.register', () => {
     const worker = registry.register({
       queueName: 'email',
       handler: noopHandler,
-      options: { lockDuration: 60_000, stalledInterval: 15_000 },
+      options: { lockDuration: 60_000, stalledInterval: 15_000 }
     })
     expect(worker).toBeDefined()
   })
@@ -250,7 +250,7 @@ describe('WorkerRegistry.register', () => {
     const worker = registry.register({
       queueName: 'email',
       handler: noopHandler,
-      options: { limiter: { max: 10, duration: 1000 } },
+      options: { limiter: { max: 10, duration: 1000 } }
     })
     expect(worker).toBeDefined()
   })
@@ -264,7 +264,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const worker = registry.registerSandboxed({
       queueName: 'sandboxed',
-      processorFile: '/tmp/processor.js',
+      processorFile: '/tmp/processor.js'
     })
     const logSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
 
@@ -277,7 +277,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
         message: 'Worker for queue "sandboxed" emitted an error',
         kind: 'Worker',
         queue: 'sandboxed',
-        err: new Error('Connection is closed'),
+        err: new Error('Connection is closed')
       })
     } finally {
       logSpy.mockRestore()
@@ -289,7 +289,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const worker = registry.registerSandboxed({
       queueName: 'sandboxed',
-      processorFile: '/tmp/processor.js',
+      processorFile: '/tmp/processor.js'
     })
     expect(worker).toBeDefined()
     expect(registry.list()).toContain('sandboxed')
@@ -301,7 +301,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const worker = registry.registerSandboxed({
       queueName: 'sandboxed',
-      processorFile: '/tmp/p.js',
+      processorFile: '/tmp/p.js'
     })
     expect(registry.getAll().get('sandboxed')).toBe(worker)
     expect(registry.getConnections().get('sandboxed')).toBeDefined()
@@ -312,7 +312,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     registry.registerSandboxed({ queueName: 'sandboxed', processorFile: '/tmp/p.js' })
     expect(() =>
-      registry.registerSandboxed({ queueName: 'sandboxed', processorFile: '/tmp/p.js' }),
+      registry.registerSandboxed({ queueName: 'sandboxed', processorFile: '/tmp/p.js' })
     ).toThrow(QueueException)
   })
 
@@ -322,7 +322,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     registry.registerSandboxed({
       queueName: 'threaded',
       processorFile: '/tmp/p.js',
-      options: { useWorkerThreads: true },
+      options: { useWorkerThreads: true }
     })
     expect(createdWorkers).toHaveLength(1)
   })
@@ -335,7 +335,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.registerSandboxed({ queueName: 'sb', processorFile: '/bad/path.js' }),
+      registry.registerSandboxed({ queueName: 'sb', processorFile: '/bad/path.js' })
     ).toThrow(QueueException)
   })
 
@@ -348,7 +348,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.registerSandboxed({ queueName: 'sb', processorFile: '/bad/path.js' }),
+      registry.registerSandboxed({ queueName: 'sb', processorFile: '/bad/path.js' })
     ).toThrow(QueueException)
   })
 
@@ -361,7 +361,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const redis = fakeRedis()
     const registry = new WorkerRegistry(fakeConnection(redis), makeOptions())
     expect(() =>
-      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' }),
+      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' })
     ).toThrow()
     const dupResult = (redis.duplicate as jest.Mock).mock.results[0]!.value as {
       disconnect: jest.Mock
@@ -373,7 +373,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     // Relative paths may traverse outside the project root — always reject them.
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.registerSandboxed({ queueName: 'rel', processorFile: './processor.js' }),
+      registry.registerSandboxed({ queueName: 'rel', processorFile: './processor.js' })
     ).toThrow(QueueException)
   })
 
@@ -381,7 +381,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     // Only .js, .cjs, and .mjs are accepted — prevent arbitrary file execution.
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.registerSandboxed({ queueName: 'ext', processorFile: '/tmp/processor.ts' }),
+      registry.registerSandboxed({ queueName: 'ext', processorFile: '/tmp/processor.ts' })
     ).toThrow(QueueException)
   })
 
@@ -391,8 +391,8 @@ describe('WorkerRegistry.registerSandboxed', () => {
     expect(() =>
       registry.registerSandboxed({
         queueName: 'url',
-        processorFile: new URL('https://example.com/processor.js'),
-      }),
+        processorFile: new URL('https://example.com/processor.js')
+      })
     ).toThrow(QueueException)
   })
 
@@ -401,7 +401,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const worker = registry.registerSandboxed({
       queueName: 'fileurl',
-      processorFile: new URL('file:///tmp/processor.js'),
+      processorFile: new URL('file:///tmp/processor.js')
     })
     expect(worker).toBeDefined()
   })
@@ -412,8 +412,8 @@ describe('WorkerRegistry.registerSandboxed', () => {
     expect(() =>
       registry.registerSandboxed({
         queueName: 'fileurl-ext',
-        processorFile: new URL('file:///tmp/processor.sh'),
-      }),
+        processorFile: new URL('file:///tmp/processor.sh')
+      })
     ).toThrow(QueueException)
   })
 
@@ -427,8 +427,8 @@ describe('WorkerRegistry.registerSandboxed', () => {
       registry.registerSandboxed({
         queueName: 'sb-bad-options',
         processorFile: '/tmp/p.js',
-        options: { concurrency: 0 },
-      }),
+        options: { concurrency: 0 }
+      })
     )
     expect(details.reason).toBe('concurrency must be >= 1')
     expect(MockWorker).not.toHaveBeenCalled()
@@ -500,7 +500,7 @@ function lastWorkerOptions(): BullWorkerOptions {
   const args = workerConstructorArgs[workerConstructorArgs.length - 1] as [
     string,
     unknown,
-    BullWorkerOptions,
+    BullWorkerOptions
   ]
   return args[2]
 }
@@ -554,8 +554,8 @@ describe('WorkerRegistry — constructor option forwarding', () => {
       options: {
         limiter: { max: 10, duration: 1000 },
         lockDuration: 60_000,
-        stalledInterval: 15_000,
-      },
+        stalledInterval: 15_000
+      }
     })
     const opts = lastWorkerOptions()
     expect(opts.limiter).toEqual({ max: 10, duration: 1000 })
@@ -589,7 +589,7 @@ describe('WorkerRegistry — constructor option forwarding', () => {
     registry.registerSandboxed({
       queueName: 'threaded',
       processorFile: '/tmp/p.js',
-      options: { useWorkerThreads: true },
+      options: { useWorkerThreads: true }
     })
     expect((lastWorkerOptions() as { useWorkerThreads?: boolean }).useWorkerThreads).toBe(true)
 
@@ -603,14 +603,14 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     // Exactly 1 and exactly MAX_WORKER_CONCURRENCY are valid (boundary inclusive).
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(() =>
-      registry.register({ queueName: 'a', handler: noopHandler, options: { concurrency: 1 } }),
+      registry.register({ queueName: 'a', handler: noopHandler, options: { concurrency: 1 } })
     ).not.toThrow()
     expect(() =>
       registry.register({
         queueName: 'b',
         handler: noopHandler,
-        options: { concurrency: MAX_WORKER_CONCURRENCY },
-      }),
+        options: { concurrency: MAX_WORKER_CONCURRENCY }
+      })
     ).not.toThrow()
   })
 
@@ -621,8 +621,8 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
       registry.register({
         queueName: 'a',
         handler: noopHandler,
-        options: { limiter: { max: 1, duration: 1 } },
-      }),
+        options: { limiter: { max: 1, duration: 1 } }
+      })
     ).not.toThrow()
   })
 
@@ -630,7 +630,7 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     // The exception carries the actual value and a descriptive reason.
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const tooLow = detailsOf(() =>
-      registry.register({ queueName: 'a', handler: noopHandler, options: { concurrency: 0 } }),
+      registry.register({ queueName: 'a', handler: noopHandler, options: { concurrency: 0 } })
     )
     expect(tooLow).toEqual({ reason: 'concurrency must be >= 1', actual: 0 })
 
@@ -638,8 +638,8 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
       registry.register({
         queueName: 'b',
         handler: noopHandler,
-        options: { concurrency: MAX_WORKER_CONCURRENCY + 1 },
-      }),
+        options: { concurrency: MAX_WORKER_CONCURRENCY + 1 }
+      })
     )
     expect(tooHigh.actual).toBe(MAX_WORKER_CONCURRENCY + 1)
     expect(String(tooHigh.reason)).toContain(String(MAX_WORKER_CONCURRENCY))
@@ -653,18 +653,18 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
         registry.register({
           queueName: 'a',
           handler: noopHandler,
-          options: { limiter: { max: 0, duration: 1000 } },
-        }),
-      ),
+          options: { limiter: { max: 0, duration: 1000 } }
+        })
+      )
     ).toEqual({ reason: 'limiter.max must be >= 1', actual: 0 })
     expect(
       detailsOf(() =>
         registry.register({
           queueName: 'b',
           handler: noopHandler,
-          options: { limiter: { max: 5, duration: 0 } },
-        }),
-      ),
+          options: { limiter: { max: 5, duration: 0 } }
+        })
+      )
     ).toEqual({ reason: 'limiter.duration must be >= 1', actual: 0 })
   })
 
@@ -673,9 +673,9 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     registry.register({ queueName: 'email', handler: noopHandler })
     expect(
-      detailsOf(() => registry.register({ queueName: 'email', handler: noopHandler })),
+      detailsOf(() => registry.register({ queueName: 'email', handler: noopHandler }))
     ).toEqual({
-      queueName: 'email',
+      queueName: 'email'
     })
   })
 
@@ -689,10 +689,10 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const thrown = thrownException(() =>
-      registry.register({ queueName: 'email', handler: noopHandler }),
+      registry.register({ queueName: 'email', handler: noopHandler })
     )
     expect((thrown.getResponse() as { error: { details: unknown } }).error.details).toStrictEqual({
-      queueName: 'email',
+      queueName: 'email'
     })
     expect(JSON.stringify(thrown.getResponse())).not.toContain('db.internal')
     expect(thrown.cause).toBe(failure)
@@ -707,10 +707,10 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     })
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     const thrown = thrownException(() =>
-      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' }),
+      registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' })
     )
     expect((thrown.getResponse() as { error: { details: unknown } }).error.details).toStrictEqual({
-      queueName: 'sb',
+      queueName: 'sb'
     })
     expect(JSON.stringify(thrown.getResponse())).not.toContain('db.internal')
     expect(thrown.cause).toBe(failure)
@@ -721,13 +721,13 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     for (const file of ['/tmp/p.js', '/tmp/p.cjs', '/tmp/p.mjs']) {
       expect(() =>
-        registry.registerSandboxed({ queueName: file, processorFile: file }),
+        registry.registerSandboxed({ queueName: file, processorFile: file })
       ).not.toThrow()
     }
     expect(
-      detailsOf(() => registry.registerSandboxed({ queueName: 'x', processorFile: '/tmp/p.ts' })),
+      detailsOf(() => registry.registerSandboxed({ queueName: 'x', processorFile: '/tmp/p.ts' }))
     ).toEqual({
-      reason: 'processorFile must have a .js, .cjs, or .mjs extension',
+      reason: 'processorFile must have a .js, .cjs, or .mjs extension'
     })
   })
 
@@ -735,17 +735,17 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
     // Both rejected forms surface their own descriptive reason.
     const registry = new WorkerRegistry(fakeConnection(), makeOptions())
     expect(
-      detailsOf(() => registry.registerSandboxed({ queueName: 'a', processorFile: './p.js' })),
+      detailsOf(() => registry.registerSandboxed({ queueName: 'a', processorFile: './p.js' }))
     ).toEqual({
-      reason: 'processorFile must be an absolute path',
+      reason: 'processorFile must be an absolute path'
     })
     expect(
       detailsOf(() =>
         registry.registerSandboxed({
           queueName: 'b',
-          processorFile: new URL('https://example.com/p.js'),
-        }),
-      ),
+          processorFile: new URL('https://example.com/p.js')
+        })
+      )
     ).toEqual({ reason: 'processorFile URL must use the file: protocol' })
   })
 
@@ -770,7 +770,7 @@ describe('WorkerRegistry — validation boundaries and error details', () => {
         message: 'Worker for queue "email" emitted an error',
         kind: 'Worker',
         queue: 'email',
-        err: new Error('Connection is closed'),
+        err: new Error('Connection is closed')
       })
     } finally {
       logSpy.mockRestore()

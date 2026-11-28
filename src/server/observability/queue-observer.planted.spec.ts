@@ -11,7 +11,7 @@ import type { QueueObserver } from './queue-observer'
 /** Plant `hook` on the root prototype as a function that counts its calls, and run `body`. */
 async function withPlantedHook(
   hook: string,
-  body: (calls: () => number) => Promise<void>,
+  body: (calls: () => number) => Promise<void>
 ): Promise<void> {
   let calls = 0
   Object.defineProperty(Object.prototype, hook, {
@@ -20,7 +20,7 @@ async function withPlantedHook(
       return args.at(-1) instanceof Function ? (args.at(-1) as () => unknown)() : undefined
     },
     configurable: true,
-    writable: true,
+    writable: true
   })
   try {
     await body(() => calls)
@@ -36,7 +36,7 @@ describe('QueueObserverRegistry ignores a hook planted on the root prototype', (
       registry.register({})
 
       await expect(
-        registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve('done')),
+        registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve('done'))
       ).resolves.toBe('done')
       expect(calls()).toBe(0)
     })
@@ -48,7 +48,7 @@ describe('QueueObserverRegistry ignores a hook planted on the root prototype', (
       registry.register({})
 
       await expect(
-        registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done')),
+        registry.traceProcess({ queue: 'q' }, {}, () => Promise.resolve('done'))
       ).resolves.toBe('done')
       expect(calls()).toBe(0)
     })
@@ -79,7 +79,7 @@ describe('QueueObserverRegistry ignores a hook planted on the root prototype', (
       traceEnqueue: <T>(_i: unknown, _c: unknown, run: () => Promise<T>): Promise<T> => {
         seen.push('own')
         return run()
-      },
+      }
     })
 
     await registry.traceEnqueue({ queue: 'q' }, () => Promise.resolve(1))

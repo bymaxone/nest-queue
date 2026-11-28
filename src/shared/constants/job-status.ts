@@ -16,5 +16,5 @@ export const JOB_STATUS = {
   ACTIVE: 'active',
   COMPLETED: 'completed',
   FAILED: 'failed',
-  DELAYED: 'delayed',
+  DELAYED: 'delayed'
 } as const

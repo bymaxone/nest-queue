@@ -30,7 +30,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
-  writeFileSync,
+  writeFileSync
 } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -82,13 +82,13 @@ function scaffoldConsumer() {
           noUnusedParameters: false,
           // A React snippet is JSX; without this it fails to parse for a reason
           // that says nothing about the published API. Inert when there is none.
-          jsx: 'react-jsx',
+          jsx: 'react-jsx'
         },
-        include: ['*.ts', '*.tsx', TYPE_TESTS_GLOB],
+        include: ['*.ts', '*.tsx', TYPE_TESTS_GLOB]
       },
       null,
-      2,
-    )}\n`,
+      2
+    )}\n`
   )
   // The names a snippet uses without introducing them, typed for real. Copied with a `.ts`
   // extension, so it is diagnosed whatever `skipLibCheck` says: a prelude type that stopped
@@ -236,7 +236,7 @@ function writeReceiverDeclarations(bindings) {
     .join('\n')
   writeFileSync(
     join(GATE_DIR, 'receivers.d.ts'),
-    `import type { ${imports} } from '${PKG.name}'\n\ndeclare global {\n${consts}\n}\n`,
+    `import type { ${imports} } from '${PKG.name}'\n\ndeclare global {\n${consts}\n}\n`
   )
 }
 
@@ -291,7 +291,7 @@ function snippetExports(blocks) {
   blocks.forEach(({ code }, i) => {
     const file = `snippet-${String(i + 1).padStart(2, '0')}`
     for (const m of code.matchAll(
-      /^export\s+(?:abstract\s+|declare\s+)?(?:class|function|const|let|interface|type|enum)\s+(\w+)/gm,
+      /^export\s+(?:abstract\s+|declare\s+)?(?:class|function|const|let|interface|type|enum)\s+(\w+)/gm
     )) {
       exporters.set(m[1], file)
     }
@@ -308,7 +308,7 @@ function resolveRelativeImports(importText, exporters) {
       const imported = [...head.matchAll(/\b([A-Za-z_]\w*)\b/g)].map((m) => m[1])
       const file = imported.map((n) => exporters.get(n)).find((f) => f !== undefined)
       return file === undefined ? whole : `${head}${quote}./${file}${quote}`
-    },
+    }
   )
 }
 
@@ -450,7 +450,7 @@ export function checkSnippets(fail) {
   // file or it does not parse.
   const blocks = [...README.matchAll(/^```(ts|typescript|tsx)\n([\s\S]*?)^```$/gm)].map((m) => ({
     ext: m[1] === 'tsx' ? 'tsx' : 'ts',
-    code: m[2],
+    code: m[2]
   }))
   if (!blocks.some((b) => importsPackage(b.code))) {
     fail('snippets', 'no README snippet imports the package — the gate would be vacuous')
@@ -465,7 +465,7 @@ export function checkSnippets(fail) {
     if (real.length > 0) {
       fail(
         'snippets',
-        `${real.length} README snippet error(s) about the published API:\n${real.map((l) => `      ${l}`).join('\n')}`,
+        `${real.length} README snippet error(s) about the published API:\n${real.map((l) => `      ${l}`).join('\n')}`
       )
     }
     const ignored = lines.length - real.length
@@ -473,7 +473,7 @@ export function checkSnippets(fail) {
       `  snippets: ${blocks.length} compiled against dist/` +
         (ignored > 0
           ? ` (${ignored} diagnostic(s) ignored: an import listed in UNCHECKED_IMPORTS)`
-          : ''),
+          : '')
     )
   } finally {
     rmSync(GATE_DIR, { recursive: true, force: true })

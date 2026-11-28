@@ -26,8 +26,8 @@ afterEach(async () => {
           server.close(() => {
             resolve()
           })
-        }),
-    ),
+        })
+    )
   )
 })
 
@@ -46,11 +46,11 @@ const STARTUP = { enableReadyCheck: false, protocol: 2, disableClientInfo: true 
 
 /** A started resolver whose server has gone: the client is reconnecting, with no stream. */
 async function reconnectingResolver(
-  options: Record<string, unknown> = {},
+  options: Record<string, unknown> = {}
 ): Promise<ConnectionResolver> {
   const { port, server } = await silentServer()
   const resolver = new ConnectionResolver({
-    connection: { url: `redis://127.0.0.1:${String(port)}`, options: { ...STARTUP, ...options } },
+    connection: { url: `redis://127.0.0.1:${String(port)}`, options: { ...STARTUP, ...options } }
   })
   await resolver.init()
   const client = resolver.getClient()

@@ -21,7 +21,7 @@ function leadingComment(text: string): string {
 function trackedSpecs(): string[] {
   const out = execFileSync('git', ['ls-files', '-z', '--', 'src', 'test'], {
     cwd: ROOT,
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
   return out.split('\0').filter((path) => path.endsWith('.spec.ts') || path.endsWith('.test-d.ts'))
 }

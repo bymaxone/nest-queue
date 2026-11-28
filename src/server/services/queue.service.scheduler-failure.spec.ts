@@ -25,16 +25,16 @@ jest.mock('bullmq', () => ({
   QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
   defaultRepeatStrategy: jest.fn(
     jest.requireActual<{ defaultRepeatStrategy: (...args: unknown[]) => unknown }>('bullmq')
-      .defaultRepeatStrategy,
+      .defaultRepeatStrategy
   ),
   Queue: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
       upsertJobScheduler: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     }) as MockQueue
     queueInstances.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** The ioredis reply error: the error a Redis server answer becomes, which carries no `code`. */
@@ -44,7 +44,7 @@ const RedisReplyError = ReplyError as new (message: string) => Error
 function makeService(queueOptions: ResolvedQueueOptions['queueOptions'] = {}): QueueService {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -56,7 +56,7 @@ function makeService(queueOptions: ResolvedQueueOptions['queueOptions'] = {}): Q
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   return new QueueService(connection, options)
 }
@@ -69,9 +69,9 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
   it.each([
     [
       'READONLY (a replica refused the write)',
-      "READONLY You can't write against a read only replica.",
+      "READONLY You can't write against a read only replica."
     ],
-    ['NOAUTH (the connection is not authenticated)', 'NOAUTH Authentication required.'],
+    ['NOAUTH (the connection is not authenticated)', 'NOAUTH Authentication required.']
   ])(
     'rejects a Redis reply by its code, not as an invalid pattern: %s',
     async (_label, message) => {
@@ -83,9 +83,9 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
       queueInstances[0]?.upsertJobScheduler.mockRejectedValue(refused)
 
       await expect(
-        service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' }),
+        service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' })
       ).rejects.toMatchObject({ name: 'RedisCommandError', code: message.split(' ')[0] })
-    },
+    }
   )
 
   it('reports an out-of-memory refusal as STORAGE_FULL (503), keeping the reply code in the cause', async () => {
@@ -105,7 +105,7 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
 
     expect(err?.getStatus()).toBe(503)
     expect(err?.getResponse()).toMatchObject({
-      error: { code: 'queue.storage_full', details: { operation: 'upsertJobScheduler' } },
+      error: { code: 'queue.storage_full', details: { operation: 'upsertJobScheduler' } }
     })
     expect(err?.cause).toMatchObject({ name: 'RedisCommandError', code: 'OOM' })
     expect(err?.cause).not.toBe(refused)
@@ -128,22 +128,22 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
       expect(body.error.code).toBe(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS)
       expect((err as QueueException).getStatus()).toBe(400)
       expect(queueInstances[0]?.upsertJobScheduler).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it.each([
     [
       'its next run falls after its end date',
-      () => ({ pattern: '0 0 1 1 *', endDate: Date.now() + 3_600_000 }),
+      () => ({ pattern: '0 0 1 1 *', endDate: Date.now() + 3_600_000 })
     ],
     [
       'its iteration limit is already reached',
-      () => ({ pattern: '0 3 * * *', limit: 1, count: 1 }),
+      () => ({ pattern: '0 3 * * *', limit: 1, count: 1 })
     ],
     [
       'it starts in the far future',
-      () => ({ pattern: '0 3 * * *', startDate: '2090-01-01T00:00:00Z' }),
-    ],
+      () => ({ pattern: '0 3 * * *', startDate: '2090-01-01T00:00:00Z' })
+    ]
   ])('hands a valid pattern to BullMQ even when %s', async (_label, build) => {
     // A finished or not-yet-started schedule is valid: BullMQ's own upsert accepts it (it simply
     // adds no job), so the pre-check must not turn it into INVALID_REPEAT_OPTIONS. (A past
@@ -162,8 +162,8 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
     ['a time zone that does not exist', { pattern: '0 3 * * *', tz: 'Not/AZone' }],
     [
       'a malformed pattern on a schedule whose limit is reached',
-      { pattern: 'not a cron', limit: 1, count: 1 },
-    ],
+      { pattern: 'not a cron', limit: 1, count: 1 }
+    ]
   ])('rejects %s as INVALID_REPEAT_OPTIONS', async (_label, repeat) => {
     // The parser refuses the first two on its own, and BullMQ's upsert would raise the same throw.
     // The last is refused here even though BullMQ returns before parsing a schedule whose limit is
@@ -217,13 +217,13 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
 
     await service.upsertJobScheduler('cleanup', 'nightly', {
       pattern: '0 3 * * *',
-      tz: 'America/Sao_Paulo',
+      tz: 'America/Sao_Paulo'
     })
 
     expect(queueInstances[0]?.upsertJobScheduler).toHaveBeenCalledWith(
       'nightly',
       { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-      { name: 'nightly', data: {} },
+      { name: 'nightly', data: {} }
     )
   })
 })

@@ -163,10 +163,10 @@ import { EmailModule } from './email.module'
 @Module({
   imports: [
     BymaxQueueModule.forRoot({
-      connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+      connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' }
     }),
-    EmailModule,
-  ],
+    EmailModule
+  ]
 })
 export class AppModule {}
 ```
@@ -220,7 +220,7 @@ import { EmailProcessor } from './email.processor'
 import { EmailService } from './email.service'
 
 @Module({
-  providers: [EmailService, EmailProcessor],
+  providers: [EmailService, EmailProcessor]
 })
 export class EmailModule {}
 ```
@@ -282,8 +282,8 @@ import type { Redis } from 'ioredis'
 BymaxQueueModule.forRootAsync({
   inject: [ConnectionManager],
   useFactory: (cache: ConnectionManager) => ({
-    connection: { client: cache.getClient() as Redis },
-  }),
+    connection: { client: cache.getClient() as Redis }
+  })
 })
 ```
 
@@ -295,7 +295,7 @@ BymaxQueueModule.forRootAsync({
 ```typescript
 // URL form
 BymaxQueueModule.forRoot({
-  connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+  connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' }
 })
 
 // Options form
@@ -305,9 +305,9 @@ BymaxQueueModule.forRoot({
       host: process.env.REDIS_HOST ?? 'localhost',
       port: Number(process.env.REDIS_PORT),
       password: process.env.REDIS_PASSWORD ?? undefined,
-      tls: {},
-    },
-  },
+      tls: {}
+    }
+  }
 })
 ```
 
@@ -395,7 +395,7 @@ await this.queue.upsertJobScheduler(
   'notifications',
   'daily-digest',
   { pattern: '0 9 * * *' },
-  { name: 'send-digest', data: { type: 'daily' } },
+  { name: 'send-digest', data: { type: 'daily' } }
 )
 
 // Interval-based (every 5 minutes)
@@ -403,7 +403,7 @@ await this.queue.upsertJobScheduler(
   'health-check',
   'ping',
   { every: 5 * 60 * 1000 },
-  { name: 'ping', data: {} },
+  { name: 'ping', data: {} }
 )
 
 // Remove
@@ -439,7 +439,7 @@ await this.queue.enqueue(
   'email',
   'welcome',
   { userId },
-  { deduplication: { id, ttl: 5_000, extend: true, replace: true } },
+  { deduplication: { id, ttl: 5_000, extend: true, replace: true } }
 )
 ```
 
@@ -462,7 +462,7 @@ import { BullMQOtel } from 'bullmq-otel'
 
 BymaxQueueModule.forRoot({
   connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-  telemetry: new BullMQOtel({ tracerName: 'my-service' }),
+  telemetry: new BullMQOtel({ tracerName: 'my-service' })
 })
 ```
 
@@ -481,10 +481,10 @@ import { BymaxQueueObservabilityModule } from '@bymax-one/nest-queue/observabili
   imports: [
     BymaxQueueModule.forRoot({
       connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-      metrics: { enabled: true },
+      metrics: { enabled: true }
     }),
-    BymaxQueueObservabilityModule,
-  ],
+    BymaxQueueObservabilityModule
+  ]
 })
 export class AppModule {}
 ```
@@ -556,7 +556,7 @@ export function observe(observers: QueueObserverRegistry): () => void {
   const observer: QueueObserver = {
     jobFinished: ({ queue, outcome, durationSeconds }) => {
       console.log(queue, outcome, durationSeconds)
-    },
+    }
   }
   return observers.register(observer)
 }
@@ -669,8 +669,8 @@ export class OrdersProcessor {
         { original: job.data, failedReason: job.failedReason },
         {
           // BullMQ refuses a custom job id that contains a colon.
-          jobId: `dlq-${job.id}`,
-        },
+          jobId: `dlq-${job.id}`
+        }
       )
     }
   }
@@ -687,7 +687,7 @@ Tune `drainTimeoutMs` when jobs may run longer than 30 s:
 ```typescript
 BymaxQueueModule.forRoot({
   connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-  shutdown: { drainTimeoutMs: 60_000 },
+  shutdown: { drainTimeoutMs: 60_000 }
 })
 ```
 
@@ -805,7 +805,7 @@ import type { QueueService } from '@bymax-one/nest-queue'
 
 async function inspectFailed(
   queueService: QueueService,
-  inspect: (job: unknown) => Promise<void>,
+  inspect: (job: unknown) => Promise<void>
 ): Promise<void> {
   const PAGE = 500
   for (let start = 0; ; start += PAGE) {
@@ -924,7 +924,7 @@ import type {
   Job,
   JobsOptions,
   JobSchedulerRepeatOptions,
-  QueueMetrics,
+  QueueMetrics
 } from '@bymax-one/nest-queue'
 ```
 
@@ -959,14 +959,14 @@ registry.register({
   handler: async (job) => {
     /* … */
   },
-  options: { concurrency: 4 },
+  options: { concurrency: 4 }
 })
 
 // Register a sandboxed (out-of-process) processor
 registry.registerSandboxed({
   queueName: 'heavy-compute',
   processorFile: path.resolve(__dirname, 'compute.processor.js'),
-  options: { concurrency: 2 },
+  options: { concurrency: 2 }
 })
 ```
 
@@ -977,7 +977,7 @@ Enable flows in the module options and inject the service:
 ```typescript
 BymaxQueueModule.forRoot({
   connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-  flows: { enabled: true },
+  flows: { enabled: true }
 })
 
 // Then inject:
@@ -990,8 +990,8 @@ const tree: JobNode = await this.flows.add({
   data: { orderId: '123' },
   children: [
     { name: 'charge-payment', queueName: 'payments', data: {} },
-    { name: 'send-confirmation', queueName: 'email', data: {} },
-  ],
+    { name: 'send-confirmation', queueName: 'email', data: {} }
+  ]
 })
 ```
 
@@ -1002,7 +1002,7 @@ Provide a per-queue snapshot with a configurable TTL cache:
 ```typescript
 BymaxQueueModule.forRoot({
   connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-  metrics: { enabled: true, cacheTtlMs: 5_000 },
+  metrics: { enabled: true, cacheTtlMs: 5_000 }
 })
 
 import { MetricsService } from '@bymax-one/nest-queue'

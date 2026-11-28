@@ -26,7 +26,7 @@ export async function observeAttempt<TResult>(
   registry: QueueObserverRegistry,
   queue: string,
   job: Job,
-  run: () => Promise<TResult>,
+  run: () => Promise<TResult>
 ): Promise<TResult> {
   const started = performance.now()
   const seconds = (): number => (performance.now() - started) / 1000
@@ -35,7 +35,7 @@ export async function observeAttempt<TResult>(
     result = await registry.traceProcess(
       { queue, job: job.name },
       readTraceMetadata(optionsOf(job)?.telemetry?.metadata),
-      run,
+      run
     )
   } catch (error) {
     const durationSeconds = seconds()

@@ -10,9 +10,9 @@ import base from './jest.config.ts'
 const config: Config = {
   ...base,
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.jest.json', diagnostics: false }],
+    '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.jest.json', diagnostics: false }]
   },
-  maxWorkers: 1,
+  maxWorkers: 1
 }
 
 export default config

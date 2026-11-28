@@ -33,7 +33,7 @@ import {
   FlowService,
   QueueEventsRegistry,
   QueueService,
-  WorkerRegistry,
+  WorkerRegistry
 } from '../dist/server/index.mjs'
 
 const URL_ = process.env.REDIS_URL
@@ -108,7 +108,7 @@ async function boot(options) {
     queue: app.get(QueueService),
     workers: app.get(WorkerRegistry),
     events: app.get(QueueEventsRegistry),
-    flows: app.get(FlowService),
+    flows: app.get(FlowService)
   }
 }
 
@@ -132,7 +132,7 @@ async function pool(count, limit, task) {
   await Promise.all(
     Array.from({ length: limit }, async () => {
       while (next < count) await task(next++)
-    }),
+    })
   )
   return performance.now() - started
 }
@@ -157,13 +157,13 @@ async function enqueueThroughput() {
       .map(([cmd, c]) => `${cmd} ${(c / n).toFixed(2)}`)
       .join(', ')
   console.log(
-    `| single, sequential | ${SEQUENTIAL} | ${Math.round(sequentialMs)} | ${rate(SEQUENTIAL, sequentialMs)} | ${perJob(sequentialCalls, SEQUENTIAL)} |`,
+    `| single, sequential | ${SEQUENTIAL} | ${Math.round(sequentialMs)} | ${rate(SEQUENTIAL, sequentialMs)} | ${perJob(sequentialCalls, SEQUENTIAL)} |`
   )
   console.log(
-    `| single, ${IN_FLIGHT} in flight | ${CONCURRENT} | ${Math.round(concurrentMs)} | ${rate(CONCURRENT, concurrentMs)} | same call per job |`,
+    `| single, ${IN_FLIGHT} in flight | ${CONCURRENT} | ${Math.round(concurrentMs)} | ${rate(CONCURRENT, concurrentMs)} | same call per job |`
   )
   console.log(
-    `| enqueueBulk(${BULK_SIZE}) | ${bulkTotal} | ${Math.round(bulkMs)} | ${rate(bulkTotal, bulkMs)} | ${perJob(bulkCalls, bulkTotal)} |`,
+    `| enqueueBulk(${BULK_SIZE}) | ${bulkTotal} | ${Math.round(bulkMs)} | ${rate(bulkTotal, bulkMs)} | ${perJob(bulkCalls, bulkTotal)} |`
   )
 }
 
@@ -174,7 +174,7 @@ async function pacedLatency({ queue, workers }, concurrency) {
   const worker = workers.register({
     queueName: name,
     handler: async () => undefined,
-    options: { concurrency },
+    options: { concurrency }
   })
   // `completed` fires once the job is marked finished in Redis, so the sample spans the whole
   // path: enqueue, delivery, the handler and the completion write.
@@ -202,7 +202,7 @@ async function burstDrain({ queue, workers }, concurrency) {
   const burstWorker = workers.register({
     queueName: burstName,
     handler: async () => undefined,
-    options: { concurrency },
+    options: { concurrency }
   })
   burstWorker.on('completed', () => {
     drained += 1
@@ -227,12 +227,12 @@ async function latency(concurrency) {
 
 async function latencyTable() {
   console.log(
-    `\n## End-to-end latency (enqueue to job completed), ${LATENCY_JOBS} jobs paced at ${LATENCY_RATE}/s, no-op handler\n`,
+    `\n## End-to-end latency (enqueue to job completed), ${LATENCY_JOBS} jobs paced at ${LATENCY_RATE}/s, no-op handler\n`
   )
   console.log(
     '| Concurrency | p50 ms | p95 ms | p99 ms | Burst drain jobs/s (enqueueBulk, ' +
       String(BURST) +
-      ' jobs) |',
+      ' jobs) |'
   )
   console.log('| ---: | ---: | ---: | ---: | ---: |')
   for (const concurrency of [1, 10, 50])
@@ -256,21 +256,21 @@ async function connectionRow(label, scenario, options = {}) {
 async function consumerOwnedConnections(sharedClient) {
   await connectionRow('module, Mode B (library-owned)', async () => undefined)
   await connectionRow('module, Mode A (your client, not counted)', async () => undefined, {
-    connection: { client: sharedClient },
+    connection: { client: sharedClient }
   })
   await connectionRow(
     'Mode A + 1 worker',
     ({ workers }) => {
       workers.register({ queueName: 'aw1', handler: async () => undefined })
     },
-    { connection: { client: sharedClient } },
+    { connection: { client: sharedClient } }
   )
   await connectionRow(
     'Mode A + QueueEvents on 1 queue',
     ({ events }) => {
       events.getOrCreate('ae1')
     },
-    { connection: { client: sharedClient } },
+    { connection: { client: sharedClient } }
   )
 }
 
@@ -300,9 +300,9 @@ async function libraryOwnedConnections() {
         name: 'p',
         queueName: 'fp',
         data: {},
-        children: [{ name: 'c', queueName: 'fc', data: {} }],
+        children: [{ name: 'c', queueName: 'fc', data: {} }]
       }),
-    { flows: { enabled: true } },
+    { flows: { enabled: true } }
   )
 }
 

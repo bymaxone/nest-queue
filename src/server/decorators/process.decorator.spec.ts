@@ -18,7 +18,7 @@ describe('@Process decorator', () => {
 
     const entries = Reflect.getMetadata(
       PROCESS_HANDLERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as ProcessHandlerMetadata[]
     expect(entries).toHaveLength(1)
     expect(entries[0]!.jobName).toBeUndefined()
@@ -37,7 +37,7 @@ describe('@Process decorator', () => {
 
     const entries = Reflect.getMetadata(
       PROCESS_HANDLERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as ProcessHandlerMetadata[]
     expect(entries).toHaveLength(1)
     expect(entries[0]!.jobName).toBe('send')
@@ -59,7 +59,7 @@ describe('@Process decorator', () => {
 
     const entries = Reflect.getMetadata(
       PROCESS_HANDLERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as ProcessHandlerMetadata[]
     expect(entries).toHaveLength(3)
     const keys = entries.map((e) => e.methodKey)
@@ -78,7 +78,7 @@ describe('@Process decorator', () => {
 
     const entries = Reflect.getMetadata(
       PROCESS_HANDLERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as ProcessHandlerMetadata[]
     expect(entries[0]!.methodKey).toBe(sym)
   })

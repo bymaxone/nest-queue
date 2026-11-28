@@ -65,7 +65,7 @@ describe('@Processor decorator', () => {
 
     const meta = Reflect.getMetadata(
       PROCESSOR_METADATA_KEY,
-      ThrottledProcessor,
+      ThrottledProcessor
     ) as ProcessorMetadata
     expect(meta.workerOptions.limiter).toEqual({ max: 5, duration: 1000 })
   })

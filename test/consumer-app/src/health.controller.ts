@@ -36,7 +36,7 @@ const MONITORED_QUEUES = ['email', 'orders', 'payments'] as const
 export class HealthController {
   constructor(
     private readonly queueService: QueueService,
-    private readonly metrics: MetricsService,
+    private readonly metrics: MetricsService
   ) {}
 
   /**

@@ -23,10 +23,10 @@ Module({
     BymaxQueueModule.forRoot({
       connection: { url: process.env.REDIS_URL },
       metrics: { enabled: true, cacheTtlMs: 0 },
-      shutdown: { drainTimeoutMs: 1000 },
+      shutdown: { drainTimeoutMs: 1000 }
     }),
-    BymaxQueueObservabilityModule,
-  ],
+    BymaxQueueObservabilityModule
+  ]
 })(Host)
 
 const app = await NestFactory.create(Host, new FastifyAdapter(), { logger: ['error'] })

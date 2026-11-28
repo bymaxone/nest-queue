@@ -11,7 +11,7 @@ import {
   DEFAULT_JOB_OPTIONS,
   DEFAULT_METRICS_CACHE_TTL_MS,
   DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-  DEFAULT_CONNECTION_READY_TIMEOUT_MS,
+  DEFAULT_CONNECTION_READY_TIMEOUT_MS
 } from '../constants/default-options'
 import type { BymaxQueueModuleOptions } from '../interfaces/queue-module-options.interface'
 
@@ -47,11 +47,11 @@ describe('applyDefaults', () => {
     expect(resolved.metrics).toEqual({
       enabled: false,
       cacheTtlMs: DEFAULT_METRICS_CACHE_TTL_MS,
-      collectTimeoutMs: 1000,
+      collectTimeoutMs: 1000
     })
     expect(resolved.shutdown).toEqual({
       drainTimeoutMs: DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
-      drainOnShutdown: false,
+      drainOnShutdown: false
     })
     expect(resolved.connectionReadyTimeoutMs).toBe(DEFAULT_CONNECTION_READY_TIMEOUT_MS)
     expect(resolved.commandTimeoutMs).toBe(5000)
@@ -63,7 +63,7 @@ describe('applyDefaults', () => {
     // A consumer override keeps the unspecified defaults intact.
     const resolved = applyDefaults({
       connection: baseConnection,
-      defaultJobOptions: { attempts: 7 },
+      defaultJobOptions: { attempts: 7 }
     })
 
     expect(resolved.defaultJobOptions.attempts).toBe(7)
@@ -79,7 +79,7 @@ describe('applyDefaults', () => {
       flows: { enabled: true },
       metrics: { enabled: true, cacheTtlMs: 1234, collectTimeoutMs: 250 },
       shutdown: { drainTimeoutMs: 5000, drainOnShutdown: true },
-      connectionReadyTimeoutMs: 2500,
+      connectionReadyTimeoutMs: 2500
     })
 
     expect(resolved.prefix).toBe('tenant:foo')
@@ -111,7 +111,7 @@ describe('applyDefaults', () => {
     // connection is the field that has to be withheld.
     const secret = 'r3d1sPassw0rd-canary'
     const resolved = applyDefaults({
-      connection: { url: `redis://default:${secret}@127.0.0.1:6379` },
+      connection: { url: `redis://default:${secret}@127.0.0.1:6379` }
     })
 
     expect(JSON.stringify(resolved)).not.toContain(secret)

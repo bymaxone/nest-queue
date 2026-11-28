@@ -30,17 +30,17 @@ export class QueueException extends HttpException {
   constructor(
     code: string,
     statusCode: HttpStatus = HttpStatus.INTERNAL_SERVER_ERROR,
-    details?: Record<string, unknown>,
+    details?: Record<string, unknown>
   ) {
     super(
       {
         error: {
           code,
           message: QUEUE_ERROR_MESSAGES[code] ?? 'Queue error',
-          details: details ?? null,
-        },
+          details: details ?? null
+        }
       },
-      statusCode,
+      statusCode
     )
   }
 }

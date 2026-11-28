@@ -18,7 +18,7 @@ function withPlanted<T>(key: string, body: () => T): T {
   Object.defineProperty(Object.prototype, key, {
     value: () => 'planted',
     configurable: true,
-    writable: true,
+    writable: true
   })
   try {
     return body()
@@ -39,7 +39,7 @@ describe.each(PLANTED_NAMES)('with %s planted on the root prototype', (name) => 
       value: 1,
       writable: false,
       enumerable: false,
-      configurable: true,
+      configurable: true
     })
   })
 
@@ -54,7 +54,7 @@ describe.each(PLANTED_NAMES)('with %s planted on the root prototype', (name) => 
       value: 1,
       writable: true,
       enumerable: true,
-      configurable: true,
+      configurable: true
     })
   })
 
@@ -66,7 +66,7 @@ describe.each(PLANTED_NAMES)('with %s planted on the root prototype', (name) => 
 
   it('snapshotOptions snapshots the options of a module', () => {
     const snapshot = withPlanted(name, () =>
-      snapshotOptions({ connection: { url: 'redis://localhost:6379' } }),
+      snapshotOptions({ connection: { url: 'redis://localhost:6379' } })
     )
 
     expect(snapshot.connection).toEqual({ url: 'redis://localhost:6379' })
@@ -74,7 +74,7 @@ describe.each(PLANTED_NAMES)('with %s planted on the root prototype', (name) => 
 
   it('applyDefaults withholds the connection and still reads it', () => {
     const resolved = withPlanted(name, () =>
-      applyDefaults({ connection: { url: 'redis://localhost:6379' } }),
+      applyDefaults({ connection: { url: 'redis://localhost:6379' } })
     )
 
     expect(resolved.connection).toEqual({ url: 'redis://localhost:6379' })

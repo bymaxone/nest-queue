@@ -16,7 +16,7 @@ describe('duplicateConnection', () => {
     const result = duplicateConnection(
       { duplicate } as unknown as Redis,
       new Logger('test'),
-      'test',
+      'test'
     )
 
     expect(result).toBe(copy)

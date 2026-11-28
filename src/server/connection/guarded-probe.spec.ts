@@ -13,7 +13,7 @@ import { GuardedConnector, guardSentinelConnector } from './guarded-connector'
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn(),
+  Redis: jest.fn()
 }))
 
 const RedisMock = Redis as unknown as jest.Mock
@@ -90,10 +90,10 @@ describe('the probe of a guarded sentinel connector', () => {
       'no family when the client connects over a path',
       { path: '/s', family: 6 },
       undefined,
-      undefined,
+      undefined
     ],
     ['the client family when the path is empty', { path: '', family: 6 }, undefined, 6],
-    ['the client family when there is no path', { family: 6 }, undefined, 6],
+    ['the client family when there is no path', { family: 6 }, undefined, 6]
   ])('uses %s', (_name, clientOptions, endpointFamily, expected) => {
     const options = built(clientOptions, { host: 'h', family: endpointFamily })
 
@@ -104,7 +104,7 @@ describe('the probe of a guarded sentinel connector', () => {
     const sentinelTLS = { servername: 's' }
     const options = built(
       { sentinelTLS, protocol: 3, connectTimeout: 7, sentinelCommandTimeout: 9, tls: { ca: 'x' } },
-      { host: 'sentinel.local' },
+      { host: 'sentinel.local' }
     )
 
     expect(options.host).toBe('sentinel.local')

@@ -12,7 +12,7 @@ import { ConnectionResolver } from './connection-resolver.service'
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn(),
+  Redis: jest.fn()
 }))
 
 /** A scripted client: a status and the events ioredis emits. */
@@ -37,7 +37,7 @@ afterEach(() => {
 
 /** A resolver over a bring-your-own client in the given status, initialised past the probe. */
 async function resolverFor(
-  status: string,
+  status: string
 ): Promise<{ resolver: ConnectionResolver; client: FakeRedis }> {
   const probe = new FakeRedis('ready')
   probe.options.maxRetriesPerRequest = null
@@ -54,7 +54,7 @@ function countGlobalBuilds(): { built: () => number } {
   let built = 0
   globalThis.Promise = class Counting<T> extends GLOBAL_PROMISE<T> {
     constructor(
-      executor: (resolve: (value: T) => void, reject: (reason?: unknown) => void) => void,
+      executor: (resolve: (value: T) => void, reject: (reason?: unknown) => void) => void
     ) {
       built += 1
       super(executor)

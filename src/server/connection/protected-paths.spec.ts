@@ -27,7 +27,7 @@ const PATHS: readonly string[] = [
   'services/worker-registry.service.ts',
   'services/queue.service.ts',
   'services/flow.service.ts',
-  'bymax-queue.module.ts',
+  'bymax-queue.module.ts'
 ]
 
 /** The globals the guard keeps a load baseline of, with their prototypes. */
@@ -46,7 +46,7 @@ const BASELINED_GLOBALS: readonly string[] = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt',
+  'BigInt'
 ]
 
 /** The globals the paths use that the baseline leaves out, each with the reason it is safe to. */
@@ -55,7 +55,7 @@ const EXEMPT_GLOBALS: Readonly<Record<string, string>> = {
   Date: 'exempt on purpose: a library may patch the clock; its value is never a key or an option',
   Error: 'builds an error object; nothing reads an option off it',
   AbortController:
-    'makes the per-job signal handed to the handler; it reads no option and carries no key',
+    'makes the per-job signal handed to the handler; it reads no option and carries no key'
 }
 
 /** Method names only a non-baselined built-in has, each with the reason it is safe to call. */
@@ -67,7 +67,7 @@ const EXEMPT_METHODS: Readonly<Record<string, string>> = {
   reject: 'Promise.reject: exempt with Promise',
   abort: 'AbortController: exempt with AbortController',
   addEventListener: 'AbortSignal: exempt with AbortController',
-  removeEventListener: 'AbortSignal: exempt with AbortController',
+  removeEventListener: 'AbortSignal: exempt with AbortController'
 }
 
 /** The built-ins outside the baseline whose prototypes the method check compares against. */
@@ -90,7 +90,7 @@ const OTHER_BUILTINS: readonly string[] = [
   'TextEncoder',
   'TextDecoder',
   'EventTarget',
-  'DataView',
+  'DataView'
 ]
 
 /** What a scan of one source found. */
@@ -281,7 +281,7 @@ describe('implicit iteration in the protected paths', () => {
     ['the Array iterator', Object.getPrototypeOf([][Symbol.iterator]()) as object],
     ['the Set iterator', Object.getPrototypeOf(new Set()[Symbol.iterator]()) as object],
     ['the Map iterator', Object.getPrototypeOf(new Map()[Symbol.iterator]()) as object],
-    ['the String iterator', Object.getPrototypeOf(''[Symbol.iterator]()) as object],
+    ['the String iterator', Object.getPrototypeOf(''[Symbol.iterator]()) as object]
   ]
 
   it('is present, so the iterator prototypes belong in the baseline', () => {
@@ -371,10 +371,10 @@ describe('descriptors in the protected paths', () => {
 
   it('finds no descriptor literal in any source the library ships, whether or not it is a protected path', () => {
     const sources = readdirSync(ROOT, { recursive: true, encoding: 'utf8' }).filter(
-      (file) => file.endsWith('.ts') && !file.endsWith('.spec.ts') && !file.endsWith('.d.ts'),
+      (file) => file.endsWith('.ts') && !file.endsWith('.spec.ts') && !file.endsWith('.d.ts')
     )
     const literals = sources.filter(
-      (file) => descriptorLiterals(readFileSync(join(ROOT, file), 'utf8')) > 0,
+      (file) => descriptorLiterals(readFileSync(join(ROOT, file), 'utf8')) > 0
     )
 
     expect(sources.length).toBeGreaterThan(20)
@@ -399,17 +399,17 @@ describe('descriptors in the protected paths', () => {
     expect(descriptorLiterals('defineProperty(options, key, descriptorOf({ value: 1 }))')).toBe(0)
     expect(descriptorLiterals('defineProperty(options, key, descriptorOf\n({ get }))')).toBe(0)
     expect(descriptorLiterals('defineProperty(options, key, notDescriptorOf({ value: 1 }))')).toBe(
-      1,
+      1
     )
     expect(
-      descriptorLiterals('defineProperty(options, key, { ...descriptorOf({}), value: 1 })'),
+      descriptorLiterals('defineProperty(options, key, { ...descriptorOf({}), value: 1 })')
     ).toBe(1)
     expect(descriptorLiterals("define(promise, 'constructor', { value: 1 })")).toBe(1)
     expect(
-      descriptorLiterals("define(promise, 'constructor', { __proto__: null, value: 1 })"),
+      descriptorLiterals("define(promise, 'constructor', { __proto__: null, value: 1 })")
     ).toBe(0)
     expect(
-      descriptorLiterals("define(promise, 'constructor', { value: 1, __proto__: null })"),
+      descriptorLiterals("define(promise, 'constructor', { value: 1, __proto__: null })")
     ).toBe(1)
     expect(descriptorLiterals("redefine(promise, 'constructor', { value: 1 })")).toBe(0)
   })
@@ -430,7 +430,7 @@ describe('the scan can fail', () => {
 
   it('finds a constructed global that is neither baselined nor exempt', () => {
     expect(unexplained(scan('const url = new URL(text)'))).toEqual([
-      'global URL is neither baselined nor exempt',
+      'global URL is neither baselined nor exempt'
     ])
   })
 
@@ -440,7 +440,7 @@ describe('the scan can fail', () => {
       '// Buffer.from(x)',
       "const text = 'Date.now() and .getTimezoneOffset('",
       'const sum = Math.max(1, 2)',
-      'const t = `${Object.keys(x)} Buffer.alloc(1)`',
+      'const t = `${Object.keys(x)} Buffer.alloc(1)`'
     ].join('\n')
 
     expect(unexplained(scan(source))).toEqual([])

@@ -25,7 +25,7 @@ const SHADOW_DESCRIPTOR = Object.assign(Object.create(null) as object, {
   value: undefined,
   enumerable: false,
   writable: true,
-  configurable: true,
+  configurable: true
 })
 
 /**

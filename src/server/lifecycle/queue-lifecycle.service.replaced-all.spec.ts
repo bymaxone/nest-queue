@@ -24,7 +24,7 @@ const resolved = {
   shutdown: { drainTimeoutMs: 5000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as ResolvedQueueOptions
 
 /** A closer that settles after `ms` and records that it did. */
@@ -35,8 +35,8 @@ function closing(ms: number, closed: string[], name: string): jest.Mock {
         setTimeout(() => {
           closed.push(name)
           resolve()
-        }, ms),
-      ),
+        }, ms)
+      )
   )
 }
 
@@ -44,28 +44,28 @@ function closing(ms: number, closed: string[], name: string): jest.Mock {
 function make(closed: string[]): QueueLifecycle {
   const worker = (name: string): unknown => ({
     pause: jest.fn().mockResolvedValue(undefined),
-    close: closing(30, closed, name),
+    close: closing(30, closed, name)
   })
   return new QueueLifecycle(
     {
       getAll: () =>
         new Map([
           ['a', worker('worker-a')],
-          ['b', worker('worker-b')],
+          ['b', worker('worker-b')]
         ]),
-      getConnections: () => new Map(),
+      getConnections: () => new Map()
     } as unknown as WorkerRegistry,
     {
       getAll: () => new Map([['e', { close: closing(30, closed, 'events') }]]),
-      getConnections: () => new Map([['c', { quit: closing(30, closed, 'connection') }]]),
+      getConnections: () => new Map([['c', { quit: closing(30, closed, 'connection') }]])
     } as unknown as QueueEventsRegistry,
     {
       getCachedQueues: () => new Map(),
-      closeAll: jest.fn().mockResolvedValue(undefined),
+      closeAll: jest.fn().mockResolvedValue(undefined)
     } as unknown as QueueService,
     { close: jest.fn().mockResolvedValue(undefined) } as unknown as FlowService,
     { teardown: jest.fn().mockResolvedValue(undefined) } as unknown as ConnectionResolver,
-    resolved,
+    resolved
   )
 }
 

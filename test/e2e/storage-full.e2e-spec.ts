@@ -32,10 +32,10 @@ beforeAll(async () => {
     {
       module: RootModule,
       imports: [
-        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } }),
-      ],
+        BymaxQueueModule.forRoot({ connection: { url: redis.url }, flows: { enabled: true } })
+      ]
     },
-    { logger: false },
+    { logger: false }
   )
 }, 60_000)
 
@@ -47,7 +47,7 @@ afterAll(async () => {
 
 /** Run `work`, return the exception it rejected with as its status, code and details. */
 async function failure(
-  work: () => Promise<unknown>,
+  work: () => Promise<unknown>
 ): Promise<{ status: number; code: string; details: Record<string, unknown>; text: string }> {
   try {
     await work()
@@ -60,7 +60,7 @@ async function failure(
       status: exception.getStatus(),
       code: error.code,
       details: error.details,
-      text: JSON.stringify(exception.getResponse()),
+      text: JSON.stringify(exception.getResponse())
     }
   }
   throw new Error('the call did not reject')
@@ -73,7 +73,7 @@ function tree(queueName: string, id: string): FlowJob {
     queueName,
     data: { big: BIG },
     opts: { jobId: id },
-    children: [{ name: 'child', queueName, data: { big: BIG }, opts: { jobId: `${id}-c` } }],
+    children: [{ name: 'child', queueName, data: { big: BIG }, opts: { jobId: `${id}-c` } }]
   }
 }
 
@@ -104,13 +104,13 @@ async function writeWhileFull(queues: QueueService, flows: FlowService): Promise
     bulk: await failure(() =>
       queues.enqueueBulk('full', [
         { name: 'j', data: { big: BIG } },
-        { name: 'j', data: { big: BIG } },
-      ]),
+        { name: 'j', data: { big: BIG } }
+      ])
     ),
     flow: await failure(() => flows.add(tree('full-flow', 'one'))),
     flowBulk: await failure(() =>
-      flows.addBulk([tree('full-flow', 'a'), tree('full-flow', 'b'), tree('full-flow', 'c')]),
-    ),
+      flows.addBulk([tree('full-flow', 'a'), tree('full-flow', 'b'), tree('full-flow', 'c')])
+    )
   }
 }
 
@@ -138,11 +138,11 @@ describe('E2E — Redis out of memory', () => {
       operation: 'addFlowBulk',
       reason: 'out_of_memory',
       landed: [],
-      unknown: [],
+      unknown: []
     })
     const reported = [
       ...(refused.flowBulk.details.failed as number[]),
-      ...(refused.flowBulk.details.notStarted as number[]),
+      ...(refused.flowBulk.details.notStarted as number[])
     ]
     expect(reported.sort()).toEqual([0, 1, 2])
     expect(await maintenance.keys('bull:full-flow:*')).toEqual([])
@@ -151,7 +151,7 @@ describe('E2E — Redis out of memory', () => {
 
     await maintenance.config('SET', 'maxmemory', '0')
     await expect(queues.enqueue('full', 'j', {}, { jobId: 'after' })).resolves.toMatchObject({
-      id: 'after',
+      id: 'after'
     })
   })
 
@@ -161,7 +161,7 @@ describe('E2E — Redis out of memory', () => {
     await maintenance.set('bull:partial:bad', 'not a job hash')
 
     const err = await failure(() =>
-      flows.addBulk([tree('partial', 'ok-1'), tree('partial', 'bad'), tree('partial', 'ok-3')]),
+      flows.addBulk([tree('partial', 'ok-1'), tree('partial', 'bad'), tree('partial', 'ok-3')])
     )
 
     expect(err.status).toBe(500)
@@ -171,7 +171,7 @@ describe('E2E — Redis out of memory', () => {
       landed: [0, 2],
       failed: [1],
       notStarted: [],
-      unknown: [],
+      unknown: []
     })
     expect(err.text).not.toMatch(/WRONGTYPE/)
     expect(await maintenance.exists('bull:partial:ok-1', 'bull:partial:ok-3')).toBe(2)

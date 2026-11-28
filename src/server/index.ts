@@ -12,7 +12,7 @@ export {
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
   BYMAX_QUEUE_CONNECTION_MODE,
-  BYMAX_QUEUE_RESOLVED_OPTIONS,
+  BYMAX_QUEUE_RESOLVED_OPTIONS
 } from './bymax-queue.constants'
 
 // Public services
@@ -23,7 +23,7 @@ export { ConnectionResolver } from './services/connection-resolver.service'
 export { WorkerRegistry } from './services/worker-registry.service'
 export type {
   ProgrammaticWorkerConfig,
-  SandboxedWorkerConfig,
+  SandboxedWorkerConfig
 } from './services/worker-registry.service'
 export { QueueEventsRegistry } from './services/queue-events-registry.service'
 export { QueueObserverRegistry } from './observability/queue-observer'
@@ -32,7 +32,7 @@ export type {
   JobOutcome,
   QueueObserveInfo,
   QueueObserver,
-  TraceCarrier,
+  TraceCarrier
 } from './observability/queue-observer'
 
 // Advanced (type-only): the graceful-shutdown orchestrator is registered and run
@@ -52,17 +52,17 @@ export type { QueueEventName } from './decorators/on-queue-event.decorator'
 export type {
   BymaxQueueModuleOptions,
   BymaxQueueModuleAsyncOptions,
-  BymaxQueueOptionsFactory,
+  BymaxQueueOptionsFactory
 } from './interfaces/queue-module-options.interface'
 export type {
   QueueConnectionConfig,
-  QueueConnectionMode,
+  QueueConnectionMode
 } from './interfaces/queue-connection.interface'
 export type { WorkerOptions } from './interfaces/worker-options.interface'
 export type {
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from './interfaces/processor-metadata.interface'
 export type { BulkJob } from './interfaces/queue-job-data.interface'
 
@@ -75,7 +75,7 @@ export {
   MAX_WORKER_CONCURRENCY,
   DEFAULT_JOB_OPTIONS,
   DEFAULT_METRICS_CACHE_TTL_MS,
-  DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
+  DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS
 } from './constants/default-options'
 
 // BullMQ convenience type re-exports
@@ -90,7 +90,7 @@ export type {
   JobNode,
   JobSchedulerJson,
   Telemetry,
-  SandboxedJob,
+  SandboxedJob
 } from 'bullmq'
 
 // Shared re-exports

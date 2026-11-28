@@ -22,7 +22,7 @@ const processors: Processor[] = []
 jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor | string) => {
     const worker = Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
     // For a file, BullMQ builds the processor itself and keeps it on the worker. The path with
     // `no-member` stands for a BullMQ that keeps it somewhere else.
@@ -30,7 +30,7 @@ jest.mock('bullmq', () => ({
       return Object.assign(worker, { processFn: () => Promise.resolve('from-the-file') })
     if (typeof processor === 'function') processors.push(processor)
     return worker
-  }),
+  })
 }))
 
 /** A connection stub whose duplicates can be quit or disconnected. */
@@ -40,8 +40,8 @@ function fakeConnection(): ConnectionResolver {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
   return { getClient: jest.fn<Redis, []>().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -56,7 +56,7 @@ const options: ResolvedQueueOptions = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 }
 
 const job = { id: '1', name: 'send', data: {} } as unknown as Job
@@ -64,13 +64,13 @@ const job = { id: '1', name: 'send', data: {} } as unknown as Job
 /** Register a worker with `handler` (and `jobTimeoutMs` when given) and return it with its processor. */
 function registered(
   handler: () => Promise<unknown>,
-  jobTimeoutMs?: number,
+  jobTimeoutMs?: number
 ): { worker: object; processor: Processor } {
   const registry = new WorkerRegistry(fakeConnection(), options)
   const worker = registry.register({
     queueName: 'q',
     handler,
-    ...(jobTimeoutMs === undefined ? {} : { options: { jobTimeoutMs } }),
+    ...(jobTimeoutMs === undefined ? {} : { options: { jobTimeoutMs } })
   })
   const processor = processors.at(-1)
   if (processor === undefined) throw new Error('no processor registered')
@@ -86,7 +86,7 @@ async function stillPending(promise: Promise<unknown>): Promise<boolean> {
     },
     () => {
       settled = true
-    },
+    }
   )
   await jest.advanceTimersByTimeAsync(20)
   return !settled
@@ -114,7 +114,7 @@ describe('a worker stopped without draining', () => {
           new Promise<string>((resolve) => {
             finish = resolve
           }),
-        jobTimeoutMs,
+        jobTimeoutMs
       )
 
       const running = processor(job)
@@ -122,7 +122,7 @@ describe('a worker stopped without draining', () => {
       finish('late result')
 
       expect(await stillPending(running)).toBe(true)
-    },
+    }
   )
 
   it.each([undefined, 3000])(
@@ -134,7 +134,7 @@ describe('a worker stopped without draining', () => {
           new Promise<string>((_resolve, reject) => {
             fail = reject
           }),
-        jobTimeoutMs,
+        jobTimeoutMs
       )
 
       const running = processor(job)
@@ -142,7 +142,7 @@ describe('a worker stopped without draining', () => {
       fail(new Error('late failure'))
 
       expect(await stillPending(running)).toBe(true)
-    },
+    }
   )
 
   it('keeps delivering results and failures while the worker is not abandoned', async () => {
@@ -176,7 +176,7 @@ describe('a sandboxed worker stopped without draining', () => {
     const registry = new WorkerRegistry(fakeConnection(), options)
     const worker = registry.registerSandboxed({
       queueName: 'q',
-      processorFile: '/processors/job.js',
+      processorFile: '/processors/job.js'
     }) as unknown as { processFn: () => Promise<unknown> }
 
     await expect(worker.processFn()).resolves.toBe('from-the-file')
@@ -203,9 +203,9 @@ describe('a sandboxed worker stopped without draining', () => {
         {
           event: 'QUEUE_SANDBOX_SHUTDOWN_UNGUARDED',
           message: expect.stringContaining('is not dropped') as string,
-          queue: 'bare',
-        },
-      ],
+          queue: 'bare'
+        }
+      ]
     ])
     warn.mockRestore()
   })

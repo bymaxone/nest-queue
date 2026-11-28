@@ -95,7 +95,7 @@ function copyClient(client: Redis): Redis {
   const override: Record<string, unknown> = {
     maxRetriesPerRequest: null,
     enableOfflineQueue: true,
-    commandTimeout: undefined,
+    commandTimeout: undefined
   }
   // A client that carries no options is not one ioredis built, so it has no sentinels to guard.
   const options = client.options as typeof client.options | undefined

@@ -34,7 +34,7 @@ function chain(length: number, end: Error = new Error('end')): Error {
 describe('redactRedisError', () => {
   it('says in its replacement what is not kept', () => {
     expect(redactRedisError(reply('ERR x'))).toMatchObject({
-      message: 'A Redis command failed; the reply text and the command are not kept',
+      message: 'A Redis command failed; the reply text and the command are not kept'
     })
   })
 
@@ -43,7 +43,7 @@ describe('redactRedisError', () => {
     [`ERR unknown command 'AUTH', with args beginning with: '${SECRET}' `, 'ERR'],
     [`NOPERM ${SECRET}`, 'NOPERM'],
     ['OOM', 'OOM'],
-    ['NOSCRIPT_2 no matching script', 'NOSCRIPT_2'],
+    ['NOSCRIPT_2 no matching script', 'NOSCRIPT_2']
   ])('keeps only the code of %s', (message, code) => {
     const kept = redactRedisError(reply(message)) as Error & { code?: string }
 
@@ -59,7 +59,7 @@ describe('redactRedisError', () => {
     ['a word that only starts upper case', `Command ${SECRET}`],
     ['a code run into other text', `ERR:${SECRET}`],
     ['a word longer than a code', `${'A'.repeat(33)} ${SECRET}`],
-    ['an empty message', ''],
+    ['an empty message', '']
   ])('gives no code to %s', (_label, message) => {
     const kept = redactRedisError(reply(message)) as Error
 
@@ -84,17 +84,17 @@ describe('redactRedisError', () => {
     [
       'a command aborted with the connection',
       Object.assign(new Error('Command aborted due to connection close'), {
-        command: { name: 'set', args: [SECRET] },
-      }),
+        command: { name: 'set', args: [SECRET] }
+      })
     ],
     [
       'an aborted transaction',
-      Object.assign(new Error(`EXECABORT ${SECRET}`), { previousErrors: [] }),
+      Object.assign(new Error(`EXECABORT ${SECRET}`), { previousErrors: [] })
     ],
     ['a reply in a cause', new Error(SECRET, { cause: reply('ERR x') })],
     ['a reply two causes down', chain(3, reply(`ERR ${SECRET}`))],
     ['a reply in an aggregate', new AggregateError([new Error('a'), reply(`ERR ${SECRET}`)])],
-    ['a chain too long to read', chain(17)],
+    ['a chain too long to read', chain(17)]
   ])('replaces %s', (_label, value) => {
     const kept = redactRedisError(value) as Error
 
@@ -130,7 +130,7 @@ describe('redactRedisError', () => {
       },
       get message(): never {
         throw new Error(SECRET)
-      },
+      }
     }
 
     const kept = redactRedisError(value) as Error
@@ -156,9 +156,9 @@ describe('redactRedisError', () => {
       {
         get name(): never {
           throw new Error('name failed')
-        },
-      },
-    ],
+        }
+      }
+    ]
   ])('returns %s as it is', (_label, value) => {
     expect(redactRedisError(value)).toBe(value)
   })
@@ -178,7 +178,7 @@ describe('redactRedisError', () => {
 
       expect(first.message).toBe(REDIS_FAILURE_MESSAGE)
       expect(redisFailure(value)).not.toBe(first)
-    },
+    }
   )
 })
 
@@ -197,44 +197,44 @@ describe('redactRedisError, on an error built out of another error’s text', ()
       'sentinels that retry',
       `All sentinels are unreachable. Retrying from scratch after 10ms. Last error: ERR ${SECRET}`,
       SENTINEL,
-      'ERR',
+      'ERR'
     ],
     [
       'sentinels that gave up',
       `All sentinels are unreachable and retry is disabled. Last error: WRONGPASS ${SECRET}`,
       SENTINEL,
-      'WRONGPASS',
+      'WRONGPASS'
     ],
     [
       'sentinels with text of no code',
       `All sentinels are unreachable and retry is disabled. Last error: wrong ${SECRET}`,
       SENTINEL,
-      undefined,
+      undefined
     ],
     [
       'an unexpected error reply',
       `Command queue state error. If you can reproduce this, please report it. Last error: ERR ${SECRET}`,
       QUEUE_STATE,
-      'ERR',
+      'ERR'
     ],
     [
       'an unexpected reply that is data',
       `Command queue state error. If you can reproduce this, please report it. Last reply: DUMMYPAYLOAD7`,
       QUEUE_STATE,
-      undefined,
+      undefined
     ],
     [
       'an unexpected data reply that quotes the other marker',
       'Command queue state error. If you can reproduce this, please report it. Last reply: x Last error: DUMMYPAYLOAD7',
       QUEUE_STATE,
-      undefined,
+      undefined
     ],
     [
       'a job scheduler iteration',
       `Failed to add repeatable job for next iteration: OOM ${SECRET}`,
       NEXT_ITERATION,
-      'OOM',
-    ],
+      'OOM'
+    ]
   ])('replaces the one of %s', (_label, text, message, code) => {
     const kept = redactRedisError(new Error(text)) as Error & { code?: string }
 
@@ -255,7 +255,7 @@ describe('redactRedisError, on an error built out of another error’s text', ()
 
   it('replaces a cluster failure that holds a reply as its last node error', () => {
     const failed = Object.assign(new Error('Failed to refresh slots cache.'), {
-      lastNodeError: reply(`ERR ${SECRET}`),
+      lastNodeError: reply(`ERR ${SECRET}`)
     })
     const kept = redactRedisError(failed) as Error
 
@@ -266,18 +266,18 @@ describe('redactRedisError, on an error built out of another error’s text', ()
   it.each<[string, unknown]>([
     [
       'sentinels with no last error',
-      new Error('All sentinels are unreachable and retry is disabled.'),
+      new Error('All sentinels are unreachable and retry is disabled.')
     ],
     ['text that only quotes an opening', new Error('x: Command queue state error Last error: y')],
     [
       'a cluster failure with no reply',
-      Object.assign(new Error('Failed'), { lastNodeError: new Error('Command timed out') }),
+      Object.assign(new Error('Failed'), { lastNodeError: new Error('Command timed out') })
     ],
     ['a message that is not text', { message: 1 }],
     [
       'a message that only answers as text would',
-      { message: { startsWith: () => true, indexOf: () => 0, slice: () => 'ERR x' } },
-    ],
+      { message: { startsWith: () => true, indexOf: () => 0, slice: () => 'ERR x' } }
+    ]
   ])('returns %s as it is', (_label, value) => {
     expect(redactRedisError(value)).toBe(value)
   })
@@ -289,7 +289,7 @@ describe('redactRedisError, on an error built out of another error’s text', ()
     ['ioredis', 'built/DataHandler.js', ' Last error: ${reply.message}'],
     ['ioredis', 'built/DataHandler.js', ' Last reply: ${reply.toString()}'],
     ['bullmq', 'dist/cjs/classes/worker.js', 'Failed to add repeatable job for next iteration: '],
-    ['bullmq', 'dist/esm/classes/worker.js', 'Failed to add repeatable job for next iteration: '],
+    ['bullmq', 'dist/esm/classes/worker.js', 'Failed to add repeatable job for next iteration: ']
   ])('still finds in the installed %s %s the text it matches: %s', (name, file, text) => {
     expect(installed(name, file)).toContain(text)
   })

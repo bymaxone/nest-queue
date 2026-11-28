@@ -47,7 +47,7 @@ jest.mock('ioredis', () => {
   return {
     AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
       .AbstractConnector,
-    Redis: FakeRedis,
+    Redis: FakeRedis
   }
 })
 
@@ -60,15 +60,15 @@ jest.mock('bullmq', () => ({
         added.push(job)
         return Promise.resolve(job)
       },
-      close: () => Promise.resolve(),
-    }),
+      close: () => Promise.resolve()
+    })
   ),
   Worker: jest
     .fn()
     .mockImplementation((queueName: string, processor: (job: unknown) => Promise<unknown>) => {
       processors.set(queueName, processor)
       return Object.assign(new EventEmitter(), { close: () => Promise.resolve() })
-    }),
+    })
 }))
 
 // --- README: "Enqueue a job from any service" ---
@@ -99,7 +99,7 @@ class EmailProcessor {
 
 // --- README: "Register the service and the processor in a feature module" ---
 @Module({
-  providers: [EmailService, EmailProcessor],
+  providers: [EmailService, EmailProcessor]
 })
 class EmailModule {}
 
@@ -109,10 +109,10 @@ class EmailModule {}
 @Module({
   imports: [
     BymaxQueueModule.forRoot({
-      connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
+      connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' }
     }),
-    EmailModule,
-  ],
+    EmailModule
+  ]
 })
 class AppModule {}
 
@@ -127,7 +127,7 @@ describe('README Quick Start', () => {
     // mutation-testing worker instead of killing the mutant that broke the boot.
     app = await NestFactory.createApplicationContext(AppModule, {
       logger: false,
-      abortOnError: false,
+      abortOnError: false
     })
     await app.init()
   })
@@ -142,7 +142,7 @@ describe('README Quick Start', () => {
     await app.get(EmailService).sendWelcome('user-1')
 
     expect(added).toEqual([
-      { id: '1', queueName: 'email', name: 'welcome', data: { userId: 'user-1' } },
+      { id: '1', queueName: 'email', name: 'welcome', data: { userId: 'user-1' } }
     ])
     const process = processors.get('email')
     expect(process).toBeDefined()

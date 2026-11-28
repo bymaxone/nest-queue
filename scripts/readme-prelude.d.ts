@@ -12,7 +12,7 @@ import type {
   FlowService,
   MetricsService,
   QueueService,
-  WorkerRegistry,
+  WorkerRegistry
 } from '@bymax-one/nest-queue'
 
 declare global {

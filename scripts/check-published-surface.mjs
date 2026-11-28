@@ -142,7 +142,7 @@ async function unroutableReason(url) {
         setTimeout(() => {
           resolve(null)
         }, 5_000).unref()
-      }),
+      })
     ])
   } catch {
     return null
@@ -198,7 +198,7 @@ async function fetchChecked(url, init, hops = 0) {
 
 async function checkLinks() {
   const anchors = new Set(
-    [...README_PROSE.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => `#${slug(m[1])}`),
+    [...README_PROSE.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => `#${slug(m[1])}`)
   )
   // Only follow links a reader clicks. A badge is `[![alt](image)](target)`, and
   // a naive link regex captures the IMAGE — probing shields.io on every run and
@@ -211,13 +211,13 @@ async function checkLinks() {
   const clickable = README_PROSE.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
   const links = new Set([
     ...[...clickable.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
-    ...[...clickable.matchAll(/<a\s+href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]),
+    ...[...clickable.matchAll(/<a\s+href="(https?:\/\/[^"]+)"/g)].map((m) => m[1])
   ])
   // Both spellings: the section links are Markdown, but the header navigation is
   // raw HTML. Collecting only the first left this README's nav bar unchecked.
   const internal = new Set([
     ...[...README_PROSE.matchAll(/\[[^\]]*\]\((#[^)\s]+)\)/g)].map((m) => m[1].toLowerCase()),
-    ...[...README_PROSE.matchAll(/<a\s+href="(#[^"]+)"/g)].map((m) => m[1].toLowerCase()),
+    ...[...README_PROSE.matchAll(/<a\s+href="(#[^"]+)"/g)].map((m) => m[1].toLowerCase())
   ])
 
   // Relative links are the ones most likely to rot — a file gets renamed and
@@ -226,10 +226,10 @@ async function checkLinks() {
   const relative = new Set(
     [
       ...[...clickable.matchAll(/\[[^\]]*\]\((?!https?:|#|mailto:)([^)\s]+)\)/g)].map((m) => m[1]),
-      ...[...clickable.matchAll(/<a\s+href="(?!https?:|#|mailto:)([^"]+)"/g)].map((m) => m[1]),
+      ...[...clickable.matchAll(/<a\s+href="(?!https?:|#|mailto:)([^"]+)"/g)].map((m) => m[1])
     ]
       .map((target) => target.split('#')[0])
-      .filter(Boolean),
+      .filter(Boolean)
   )
 
   for (const a of internal) {
@@ -260,7 +260,7 @@ async function checkLinks() {
       // only a note, expected until the first publish (below).
       const probe = url.replace(
         /^https:\/\/www\.npmjs\.com\/package\/(.+)$/,
-        (_, name) => `https://registry.npmjs.org/${encodeURIComponent(name)}`,
+        (_, name) => `https://registry.npmjs.org/${encodeURIComponent(name)}`
       )
       // The rewrite above changes what is actually requested, so the invariant —
       // nothing is requested before it is validated — has to be re-established
@@ -304,7 +304,7 @@ async function checkLinks() {
         // other client errors still fail.
         if (res.status >= 500 || res.status === 429) {
           console.log(
-            `  note: ${url} answered HTTP ${res.status}, the host's trouble and not proof that the link is dead`,
+            `  note: ${url} answered HTTP ${res.status}, the host's trouble and not proof that the link is dead`
           )
           return null
         }
@@ -317,15 +317,15 @@ async function checkLinks() {
         // down right now". Reported, never fatal — this gate also guards
         // `prepublishOnly`, and someone else's outage must not block a release.
         console.log(
-          `  note: ${url} could not be reached (${err instanceof Error ? err.message : String(err)})`,
+          `  note: ${url} could not be reached (${err instanceof Error ? err.message : String(err)})`
         )
         return null
       }
-    }),
+    })
   )
   for (const r of results) if (r) fail('links', r)
   console.log(
-    `  links: ${links.size} external, ${internal.size} internal, ${relative.size} relative`,
+    `  links: ${links.size} external, ${internal.size} internal, ${relative.size} relative`
   )
 }
 
@@ -355,14 +355,14 @@ function checkChangelog() {
   if (notes === null) {
     fail(
       'changelog',
-      `no "## [${PKG.version}]" heading — the release workflow would stop at its notes step`,
+      `no "## [${PKG.version}]" heading — the release workflow would stop at its notes step`
     )
     return
   }
   if (notes.length < 40) {
     fail(
       'changelog',
-      `the "${PKG.version}" section is ${notes.length} characters — almost certainly an empty heading`,
+      `the "${PKG.version}" section is ${notes.length} characters — almost certainly an empty heading`
     )
   }
   const headings = [...CHANGELOG.matchAll(/^## \[([^\]]+)\]/gm)].map((m) => m[1])
@@ -380,7 +380,7 @@ function checkChangelog() {
     if (!defined.has(v)) {
       fail(
         'changelog',
-        `the "${v}" heading is a reference link with no \`[${v}]: …\` definition, so it renders as plain text`,
+        `the "${v}" heading is a reference link with no \`[${v}]: …\` definition, so it renders as plain text`
       )
     }
   }
@@ -400,7 +400,7 @@ function checkChangelog() {
     execFileSync('git', ['fetch', '--tags', '--quiet'], {
       cwd: ROOT,
       stdio: 'ignore',
-      timeout: 20_000,
+      timeout: 20_000
     })
   } catch {
     // No network or no remote — the local tags below are then all there is.
@@ -424,7 +424,7 @@ function checkChangelog() {
     shallow =
       execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
         cwd: ROOT,
-        encoding: 'utf8',
+        encoding: 'utf8'
       }).trim() === 'true'
   } catch {
     // Not a git repository at all; the tag list below is simply empty.
@@ -433,7 +433,7 @@ function checkChangelog() {
     fail(
       'changelog',
       'the checkout is shallow and carries no tags, so the cross-check cannot run. ' +
-        'In CI, check out with `fetch-depth: 0` or `fetch-tags: true`.',
+        'In CI, check out with `fetch-depth: 0` or `fetch-tags: true`.'
     )
     return
   }
@@ -441,11 +441,11 @@ function checkChangelog() {
   for (const v of missing) {
     fail(
       'changelog',
-      `v${v} is tagged but has no "## [${v}]" section — its release workflow would stop at the notes step`,
+      `v${v} is tagged but has no "## [${v}]" section — its release workflow would stop at the notes step`
     )
   }
   console.log(
-    `  changelog: ${documented.size} sections, cross-checked against ${released.length} tag(s)`,
+    `  changelog: ${documented.size} sections, cross-checked against ${released.length} tag(s)`
   )
 }
 

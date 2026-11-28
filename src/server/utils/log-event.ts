@@ -43,7 +43,7 @@ export const QUEUE_LOG_EVENTS = {
   /** The guard refused before a job ran, so the job went back to the delayed set. */
   JOB_DEFERRED_GUARD_REFUSED: 'QUEUE_JOB_DEFERRED_GUARD_REFUSED',
   /** An attempt of a job failed; one line for each failed attempt, not one for each job. */
-  JOB_FAILED: 'QUEUE_JOB_FAILED',
+  JOB_FAILED: 'QUEUE_JOB_FAILED'
 } as const
 
 /** A code of {@link QUEUE_LOG_EVENTS}. */
@@ -72,7 +72,7 @@ export interface QueueLogMessage {
 export function logEvent(
   event: QueueLogEvent,
   message: string,
-  fields: Readonly<Record<string, string | number | boolean>> = {},
+  fields: Readonly<Record<string, string | number | boolean>> = {}
 ): QueueLogMessage {
   return { event, message, ...fields }
 }
@@ -92,7 +92,7 @@ export function logFailure(
   event: QueueLogEvent,
   message: string,
   err: unknown,
-  fields: Readonly<Record<string, string | number | boolean>>,
+  fields: Readonly<Record<string, string | number | boolean>>
 ): QueueLogMessage {
   return { event, message, ...fields, err: redactRedisError(err) }
 }
@@ -112,7 +112,7 @@ export function logFailure(
 export function writeLog(
   logger: EventLogger,
   level: 'log' | 'warn' | 'error',
-  message: QueueLogMessage,
+  message: QueueLogMessage
 ): void {
   try {
     logger[level](message)
@@ -136,8 +136,8 @@ export function reportRefusal(logger: EventLogger, err: unknown, site: string): 
     logger,
     'error',
     logFailure(QUEUE_LOG_EVENTS.GUARD_REFUSED, 'The prototype guard refused; failed closed', err, {
-      site,
-    }),
+      site
+    })
   )
 }
 
@@ -165,7 +165,7 @@ const monotonic = performance.now.bind(performance)
 export function deferredJobReport(
   logger: Pick<Logger, 'log' | 'warn' | 'error'>,
   queue: string,
-  now: () => number = monotonic,
+  now: () => number = monotonic
 ): () => void {
   let deferred = 0
   let reportedAt = -Infinity
@@ -179,8 +179,8 @@ export function deferredJobReport(
       logEvent(
         QUEUE_LOG_EVENTS.JOB_DEFERRED_GUARD_REFUSED,
         'The prototype guard refused before a job ran; it went back to the delayed set',
-        { queue, deferred },
-      ),
+        { queue, deferred }
+      )
     )
     reportedAt = at
     deferred = 0

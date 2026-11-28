@@ -22,7 +22,7 @@ const LANGUAGE_FUNCTIONS = [
   'ownKeys',
   'preventExtensions',
   'set',
-  'setPrototypeOf',
+  'setPrototypeOf'
 ] as const
 
 /** Captured before any case replaces a `Reflect` function, so the harness survives them. */
@@ -66,7 +66,7 @@ describe('a function a polyfill defines on Reflect is not a replaced built-in', 
       ...describe_(Reflect, 'defineMetadata')!,
       value: (...args: Parameters<typeof before>): void => {
         before(...args)
-      },
+      }
     })
 
     expect(refusalCode()).toBeUndefined()
@@ -103,7 +103,7 @@ describe('a function the language defines on Reflect is still baselined', () => 
   it('refuses a replaced toStringTag', () => {
     void define(Reflect, Symbol.toStringTag, {
       ...describe_(Reflect, Symbol.toStringTag)!,
-      value: 'Planted',
+      value: 'Planted'
     })
 
     expect(refusalCode()).toBe('queue.invalid_options')
@@ -122,6 +122,6 @@ describe('a language function a host removed from Reflect before the guard loade
       })
 
       expect(typeof loaded?.assertPrototypeClean).toBe('function')
-    },
+    }
   )
 })

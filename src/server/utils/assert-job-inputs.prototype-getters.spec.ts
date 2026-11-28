@@ -22,7 +22,7 @@ describe('the fields of a flow node that are getters on a class prototype', () =
     ['data', { a: 1 }],
     ['prefix', 'p'],
     ['opts', { attempts: 2 }],
-    ['children', []],
+    ['children', []]
   ])('reads %s', (name, value) => {
     const copy = assertFlowTree(nodeWith(name, value), 'flow') as unknown as Record<string, unknown>
 

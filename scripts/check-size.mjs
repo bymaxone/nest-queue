@@ -22,7 +22,7 @@ const BUDGETS = {
   'dist/shared/index.mjs': 440,
   'dist/server/index.cjs': 24_209,
   'dist/observability/index.cjs': 1_728,
-  'dist/shared/index.cjs': 459,
+  'dist/shared/index.cjs': 459
 }
 
 let failed = false

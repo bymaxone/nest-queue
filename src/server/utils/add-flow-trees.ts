@@ -40,7 +40,7 @@ export interface FlowBulkRun {
 /** Codes a failed tree already carries that the batch reports as its own. */
 const KEEP_CODES: ReadonlySet<string> = new Set([
   QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
-  QUEUE_ERROR_CODES.STORAGE_FULL,
+  QUEUE_ERROR_CODES.STORAGE_FULL
 ])
 
 type TreeState = 'pending' | 'running' | 'landed' | 'failed' | 'timedOut'
@@ -54,11 +54,11 @@ function batchFailure(operation: string, first: unknown, outcome: FlowBulkOutcom
     ? new QueueException(carried.code, HttpStatus.SERVICE_UNAVAILABLE, {
         ...carried.details,
         operation,
-        ...outcome,
+        ...outcome
       })
     : new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, HttpStatus.INTERNAL_SERVER_ERROR, {
         operation,
-        ...outcome,
+        ...outcome
       })
   exception.cause = first instanceof QueueException ? first : redactRedisError(first)
   return exception
@@ -94,7 +94,7 @@ function outcomeOf(state: readonly TreeState[]): FlowBulkOutcome {
     landed: indexes('landed'),
     failed: indexes('failed'),
     notStarted: indexes('pending'),
-    unknown: [...indexes('running'), ...indexes('timedOut')].sort((a, b) => a - b),
+    unknown: [...indexes('running'), ...indexes('timedOut')].sort((a, b) => a - b)
   }
 }
 
@@ -105,7 +105,7 @@ function outcomeOf(state: readonly TreeState[]): FlowBulkOutcome {
  */
 async function joinWorkers(
   workers: readonly Promise<void>[],
-  finish: () => JobNode[],
+  finish: () => JobNode[]
 ): Promise<JobNode[]> {
   await joinAll(workers)
   assertPrototypeClean()
@@ -126,7 +126,7 @@ export function runFlowBulk(
   flows: readonly FlowJob[],
   add: (flow: FlowJob) => Promise<JobNode>,
   operation: string,
-  limit: number,
+  limit: number
 ): FlowBulkRun {
   const state: TreeState[] = flows.map(() => 'pending')
   const nodes = new Array<JobNode>(flows.length)
@@ -166,7 +166,7 @@ export function runFlowBulk(
     outcome,
     stop: () => {
       stopped = true
-    },
+    }
   }
 }
 
@@ -182,7 +182,7 @@ export function runFlowBulk(
 export function batchTimeout(
   operation: string,
   timeoutMs: number,
-  run: FlowBulkRun,
+  run: FlowBulkRun
 ): QueueException {
   run.stop()
   const base = timeoutException(operation, timeoutMs)
@@ -190,7 +190,7 @@ export function batchTimeout(
   const exception = new QueueException(
     QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
     HttpStatus.SERVICE_UNAVAILABLE,
-    { ...details, ...run.outcome() },
+    { ...details, ...run.outcome() }
   )
   return exception
 }

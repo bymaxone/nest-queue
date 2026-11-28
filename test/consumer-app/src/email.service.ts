@@ -24,7 +24,7 @@ export class EmailService implements OnModuleInit {
 
   constructor(
     private readonly queue: QueueService,
-    private readonly flows: FlowService,
+    private readonly flows: FlowService
   ) {}
 
   /**
@@ -38,8 +38,8 @@ export class EmailService implements OnModuleInit {
       { pattern: '0 9 * * *' },
       {
         name: 'digest',
-        data: { email: 'digest-list@example.com', items: [] } satisfies DigestEmailPayload,
-      },
+        data: { email: 'digest-list@example.com', items: [] } satisfies DigestEmailPayload
+      }
     )
     this.logger.log('Daily digest Job Scheduler registered')
   }
@@ -71,14 +71,14 @@ export class EmailService implements OnModuleInit {
         {
           name: 'charge-payment',
           queueName: 'payments',
-          data: { orderId },
+          data: { orderId }
         },
         {
           name: 'welcome',
           queueName: 'email',
-          data: { email, name: 'Customer' } satisfies WelcomeEmailPayload,
-        },
-      ],
+          data: { email, name: 'Customer' } satisfies WelcomeEmailPayload
+        }
+      ]
     })
   }
 }

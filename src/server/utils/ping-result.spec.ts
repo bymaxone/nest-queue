@@ -9,11 +9,11 @@ describe('pingResult', () => {
   it('builds up and down answers with the mode, none of it inherited', () => {
     expect(pingResult(true, 'mode-a-byo')).toEqual({
       status: 'up',
-      details: { mode: 'mode-a-byo' },
+      details: { mode: 'mode-a-byo' }
     })
     expect(pingResult(false, 'mode-a-byo')).toEqual({
       status: 'down',
-      details: { mode: 'mode-a-byo' },
+      details: { mode: 'mode-a-byo' }
     })
   })
 

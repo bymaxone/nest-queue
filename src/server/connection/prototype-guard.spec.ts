@@ -23,7 +23,7 @@ const TWELVE = [
   'propertyIsEnumerable',
   'toLocaleString',
   'toString',
-  'valueOf',
+  'valueOf'
 ]
 
 /** The shape of what a refusal carries. */
@@ -55,7 +55,7 @@ function descriptorOf(name: string): PropertyDescriptor {
 function withDescriptor<T>(
   name: string,
   descriptor: PropertyDescriptor | undefined,
-  body: () => T,
+  body: () => T
 ): T {
   const original = Object.getOwnPropertyDescriptor(Object.prototype, name)
   if (descriptor === undefined) Reflect.deleteProperty(Object.prototype, name)
@@ -101,18 +101,18 @@ describe('assertPrototypeClean refuses a planted key', () => {
         () =>
           refusalOf(() => {
             assertPrototypeClean()
-          }),
+          })
       )
 
       expect(body.code).toBe('queue.invalid_options')
       expect(body.details).toEqual({
         reason: 'Object.prototype holds keys the libraries would read as their own',
-        count: 1,
+        count: 1
       })
       const text = JSON.stringify(error)
       expect(text).not.toContain(name === 'value' ? 'planted-value-xyz' : `"${name}"`)
       expect(text).not.toContain('planted-value-xyz')
-    },
+    }
   )
 
   it('counts each planted key', () => {
@@ -120,8 +120,8 @@ describe('assertPrototypeClean refuses a planted key', () => {
       withDescriptor('zzTwo', { value: 2, configurable: true }, () =>
         refusalOf(() => {
           assertPrototypeClean()
-        }),
-      ),
+        })
+      )
     )
 
     expect((body.details as { count: number }).count).toBe(2)
@@ -167,32 +167,32 @@ describe('assertPrototypeClean refuses a planted key', () => {
     [
       'an unregistered symbol that is enumerable',
       Symbol('planted'),
-      { value: 1, configurable: true, enumerable: true },
+      { value: 1, configurable: true, enumerable: true }
     ],
     [
       'a registry symbol that is not the runner’s',
       Symbol.for('zzOther'),
-      { value: 1, configurable: true },
+      { value: 1, configurable: true }
     ],
     [
       'an unregistered symbol with the runner’s description',
       Symbol('$$jest-protect-from-deletion'),
-      { value: [], configurable: true },
-    ],
+      { value: [], configurable: true }
+    ]
   ])('counts %s', (_label, symbol, descriptor) => {
     const outcome = whileSymbol(symbol, descriptor)
 
     expect(outcome).not.toBe('clean')
     expect((outcome as Refusal).details).toEqual({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count: 1,
+      count: 1
     })
   })
 
   it('counts a planted Symbol.iterator, which changes how objects are iterated', () => {
     const outcome = whileSymbol(Symbol.iterator, {
       value: () => ({ next: () => ({ done: true }) }),
-      configurable: true,
+      configurable: true
     })
 
     expect(outcome).not.toBe('clean')
@@ -232,7 +232,7 @@ describe('assertPrototypeClean refuses a planted key', () => {
             ran.push(name)
             throw new Error('the accessor ran')
           },
-          configurable: true,
+          configurable: true
         },
         () => {
           try {
@@ -243,11 +243,11 @@ describe('assertPrototypeClean refuses a planted key', () => {
               ? (error.getResponse() as { error: Refusal }).error.details
               : 'foreign'
           }
-        },
+        }
       )
       expect(result).toEqual({
         reason: 'Object.prototype holds keys the libraries would read as their own',
-        count: 1,
+        count: 1
       })
     }
     expect(ran).toEqual([])
@@ -264,7 +264,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
     const value = {
       [name](this: unknown, ...args: unknown[]): unknown {
         return Reflect.apply(original, this, args)
-      },
+      }
     }[name]
     return { value, writable: true, configurable: true, enumerable: false }
   }
@@ -273,7 +273,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
     const { body } = withDescriptor(name, lookalike(name), () =>
       refusalOf(() => {
         assertPrototypeClean()
-      }),
+      })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -289,7 +289,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
       () =>
         refusalOf(() => {
           assertPrototypeClean()
-        }),
+        })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -302,7 +302,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
       () =>
         refusalOf(() => {
           assertPrototypeClean()
-        }),
+        })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -323,16 +323,16 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
         ...was,
         get(this: unknown) {
           return (was.get as () => unknown).call(this)
-        },
-      }),
+        }
+      })
     ).toBe(1)
     expect(
       fresh({
         ...was,
         set(this: unknown, value: unknown) {
           ;(was.set as (v: unknown) => void).call(this, value)
-        },
-      }),
+        }
+      })
     ).toBe(1)
   })
 
@@ -343,7 +343,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
       () =>
         refusalOf(() => {
           assertPrototypeClean()
-        }),
+        })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -356,7 +356,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
       () =>
         refusalOf(() => {
           assertPrototypeClean()
-        }),
+        })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -366,7 +366,7 @@ describe('assertPrototypeClean refuses a standard key that is not what it was', 
     const { body } = withDescriptor('propertyIsEnumerable', undefined, () =>
       refusalOf(() => {
         assertPrototypeClean()
-      }),
+      })
     )
 
     expect((body.details as { count: number }).count).toBe(1)
@@ -392,7 +392,7 @@ interface CopyOutcome {
 function copyUnder(
   name: string,
   descriptor: PropertyDescriptor | undefined,
-  restoreBeforeUse = false,
+  restoreBeforeUse = false
 ): CopyOutcome {
   const original = descriptorOf(name)
   const restore = (): void => {
@@ -434,7 +434,7 @@ describe('the baseline the module takes at load', () => {
     value,
     writable: true,
     configurable: true,
-    enumerable: false,
+    enumerable: false
   })
 
   it.each([
@@ -443,7 +443,7 @@ describe('the baseline the module takes at load', () => {
     ['a proxy of a native function', 'isPrototypeOf', holding(new Proxy(native as () => void, {}))],
     ['a native function with another name', 'valueOf', holding(native)],
     ['a constructor that is not Object', 'constructor', holding(nonNative)],
-    ['a key that is not there', 'toLocaleString', undefined],
+    ['a key that is not there', 'toLocaleString', undefined]
   ])('refuses at use, and not at import, when %s was there at load', (_label, name, descriptor) => {
     const outcome = copyUnder(name, descriptor)
 
@@ -452,7 +452,7 @@ describe('the baseline the module takes at load', () => {
     expect(outcome.body?.code).toBe('queue.invalid_options')
     expect(outcome.body?.details).toEqual({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count: 1,
+      count: 1
     })
   })
 
@@ -466,7 +466,7 @@ describe('the baseline the module takes at load', () => {
         Object.setPrototypeOf(this, value)
       },
       configurable: true,
-      enumerable: false,
+      enumerable: false
     }
     const onlyGetterNative: PropertyDescriptor = { ...javaScript, get: was.get as () => unknown }
 
@@ -492,7 +492,7 @@ describe('the baseline the module takes at load', () => {
     expect(outcome.useThrew).toBe(true)
     expect(outcome.body?.details).toEqual({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count: 1,
+      count: 1
     })
   })
 

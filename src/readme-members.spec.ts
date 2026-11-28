@@ -42,7 +42,7 @@ function names(text: string, name: string): boolean {
 function publicMembers(entries: string[]): string[] {
   const program = ts.createProgram(
     entries.map((entry) => join(ROOT, entry)),
-    { experimentalDecorators: true },
+    { experimentalDecorators: true }
   )
   const checker = program.getTypeChecker()
   const found: string[] = []
@@ -71,7 +71,7 @@ describe('README member coverage', () => {
 
   it('finds the public members of the library classes, so an empty list cannot pass', () => {
     expect(members).toEqual(
-      expect.arrayContaining(['QueueService.enqueue', 'WorkerRegistry.register']),
+      expect.arrayContaining(['QueueService.enqueue', 'WorkerRegistry.register'])
     )
     expect(members.length).toBeGreaterThan(30)
   })

@@ -35,7 +35,7 @@ jest.mock('bullmq', () => ({
       add: jest.fn().mockResolvedValue({ id: 'added' }),
       addBulk: jest.fn().mockResolvedValue([{ id: 'bulk' }]),
       upsertJobScheduler: jest.fn().mockResolvedValue({ id: 'scheduler' }),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
@@ -44,7 +44,7 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn().mockResolvedValue({ job: { id: 'flow' } }),
       addBulk: jest.fn().mockResolvedValue([{ job: { id: 'flow' } }]),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
@@ -52,9 +52,9 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
-  }),
+  })
 }))
 
 const options = {
@@ -67,7 +67,7 @@ const options = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as unknown as ResolvedQueueOptions
 
 /** A connection stub whose client can be duplicated for a worker. */
@@ -77,9 +77,9 @@ function connection(): ConnectionResolver {
       options: { commandTimeout: 5000 },
       duplicate: jest
         .fn()
-        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
+        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
     }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
 }
 
@@ -94,7 +94,7 @@ function planted<T>(body: () => T): T {
     value: 'planted-value',
     configurable: true,
     writable: true,
-    enumerable: true,
+    enumerable: true
   })
   try {
     return body()
@@ -142,7 +142,7 @@ describe('QueueService under a polluted Object.prototype', () => {
   const calls: [string, (s: QueueService) => Promise<unknown>, keyof (typeof queues)[number]][] = [
     ['enqueue', (s) => s.enqueue('q', 'job', { a: 1 }), 'add'],
     ['enqueueBulk', (s) => s.enqueueBulk('q', [{ name: 'job', data: 1 }]), 'addBulk'],
-    ['upsertJobScheduler', (s) => s.upsertJobScheduler('q', 'id', schedule), 'upsertJobScheduler'],
+    ['upsertJobScheduler', (s) => s.upsertJobScheduler('q', 'id', schedule), 'upsertJobScheduler']
   ]
 
   it.each(calls)('%s is refused before a queue is built', async (_name, call) => {
@@ -171,21 +171,21 @@ describe('QueueService when a key is planted while it waits for the client', () 
     string,
     (s: QueueService) => Promise<unknown>,
     'add' | 'addBulk' | 'upsertJobScheduler',
-    string,
+    string
   ][] = [
     ['enqueue', (s) => s.enqueue('q', 'job', { a: 1 }), 'add', 'queue.invalid_options'],
     [
       'enqueueBulk',
       (s) => s.enqueueBulk('q', [{ name: 'job', data: 1 }]),
       'addBulk',
-      'queue.invalid_options',
+      'queue.invalid_options'
     ],
     [
       'upsertJobScheduler',
       (s) => s.upsertJobScheduler('q', 'id', schedule),
       'upsertJobScheduler',
-      'queue.invalid_options',
-    ],
+      'queue.invalid_options'
+    ]
   ]
 
   it.each(calls)(
@@ -196,7 +196,7 @@ describe('QueueService when a key is planted while it waits for the client', () 
       ;(pending.awaitReady as jest.Mock).mockReturnValue(
         new Promise<void>((resolve) => {
           ready = resolve
-        }),
+        })
       )
       const service = new QueueService(pending, options)
 
@@ -213,14 +213,14 @@ describe('QueueService when a key is planted while it waits for the client', () 
 
       expect(code).toBe(expected)
       expect(queues.every((queue) => queue[reached].mock.calls.length === 0)).toBe(true)
-    },
+    }
   )
 })
 
 describe('FlowService under a polluted Object.prototype', () => {
   const calls: [string, (s: FlowService) => Promise<unknown>][] = [
     ['add', (s) => s.add(flow)],
-    ['addBulk', (s) => s.addBulk([flow])],
+    ['addBulk', (s) => s.addBulk([flow])]
   ]
 
   it.each(calls)('%s is refused before the producer is touched', async (_name, call) => {
@@ -258,7 +258,7 @@ describe('FlowService when a key is planted after the call started', () => {
 
   /** The error code and the details a call rejected with. */
   async function rejection(
-    run: () => Promise<unknown>,
+    run: () => Promise<unknown>
   ): Promise<{ code: string; details: Record<string, unknown> }> {
     let error: unknown
     try {
@@ -277,7 +277,7 @@ describe('FlowService when a key is planted after the call started', () => {
       async traceEnqueue(_info, _carrier, run) {
         ;(Object.prototype as Record<string, unknown>).zzPlanted = 'planted-value'
         return await run()
-      },
+      }
     })
     const service = new FlowService(connection(), true, 'bull', undefined, 10000, observers)
 
@@ -327,7 +327,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     const processor = registered(handler)
 
     const outcome = await planted(() =>
-      processor(jobWith(moveToDelayed), 'token').catch((e: unknown) => e),
+      processor(jobWith(moveToDelayed), 'token').catch((e: unknown) => e)
     )
 
     expect(outcome).toBeInstanceOf(DelayedError)
@@ -337,7 +337,7 @@ describe('the processor the worker registry gives BullMQ', () => {
       number,
       number,
       string,
-      Record<string, unknown>,
+      Record<string, unknown>
     ]
     expect(id).toBe('1')
     expect(delay).toBe(5000)
@@ -346,7 +346,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     expect({ ...options }).toEqual({
       skipAttempt: true,
       fetchNext: false,
-      fieldsToUpdate: undefined,
+      fieldsToUpdate: undefined
     })
     expect(handler).not.toHaveBeenCalled()
   })
@@ -361,7 +361,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     const processor = registered(jest.fn())
 
     await plantedUntilSettled(() =>
-      processor(jobWith(jest.fn().mockResolvedValue(undefined)), 'token').catch((e: unknown) => e),
+      processor(jobWith(jest.fn().mockResolvedValue(undefined)), 'token').catch((e: unknown) => e)
     )
 
     expect(plantedAtWrite).toEqual([true])
@@ -369,7 +369,7 @@ describe('the processor the worker registry gives BullMQ', () => {
       event: 'QUEUE_JOB_DEFERRED_GUARD_REFUSED',
       message: 'The prototype guard refused before a job ran; it went back to the delayed set',
       queue: 'q',
-      deferred: 1,
+      deferred: 1
     })
     warn.mockRestore()
   })
@@ -385,7 +385,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     })
     const refused = Object.assign({}, jobFields, {
       opts: {},
-      backend: { moveToDelayed },
+      backend: { moveToDelayed }
     }) as unknown as Job
     const processor = registered(jest.fn())
 
@@ -399,7 +399,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     const moveToDelayed = jest.fn().mockResolvedValue(undefined)
     const refused = Object.assign({}, jobFields, {
       opts: {},
-      backend: { moveToDelayed },
+      backend: { moveToDelayed }
     }) as unknown as Job
     const processor = registered(jest.fn())
     Object.defineProperty(Object.prototype, 'get', { value: 'x', configurable: true })
@@ -437,7 +437,7 @@ describe('the processor the worker registry gives BullMQ', () => {
       number,
       number,
       string,
-      object,
+      object
     ]
     expect(Object.getPrototypeOf(moved)).toBeNull()
     expect(Number.isFinite(timestamp)).toBe(true)
@@ -450,7 +450,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
 
     const outcome = await plantedUntilSettled(() =>
-      processor(jobWith(jest.fn().mockRejectedValue(boom))).catch((e: unknown) => e),
+      processor(jobWith(jest.fn().mockRejectedValue(boom))).catch((e: unknown) => e)
     )
 
     expect(outcome).toBe(boom)

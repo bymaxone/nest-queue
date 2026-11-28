@@ -23,14 +23,14 @@ describe('readBulkJobs', () => {
     const copy = readBulkJobs(
       [
         { name: 'a', data: 1 },
-        { name: 'b', data: 2, options: { delay: 5 } },
+        { name: 'b', data: 2, options: { delay: 5 } }
       ],
-      10,
+      10
     )
 
     expect(copy).toStrictEqual([
       { name: 'a', data: 1 },
-      { name: 'b', data: 2, options: { delay: 5 } },
+      { name: 'b', data: 2, options: { delay: 5 } }
     ])
   })
 
@@ -43,7 +43,7 @@ describe('readBulkJobs', () => {
       get: (target, key, receiver) => {
         if (key === 'length') throw new Error('host')
         return Reflect.get(target, key, receiver) as unknown
-      },
+      }
     })
 
     expect(reasonOf(() => readBulkJobs(list, 10))).toBe('jobs could not be read')
@@ -51,16 +51,16 @@ describe('readBulkJobs', () => {
 
   it.each([NaN, -1, 1.5])('says what is wrong with a length of %s', (length) => {
     expect(reasonOf(() => readBulkJobs({ length } as never, 10))).toBe(
-      'jobs must have a whole number length',
+      'jobs must have a whole number length'
     )
   })
 
   it('names the index and the type of an entry that is not an object', () => {
     expect(reasonOf(() => readBulkJobs([{ name: 'a', data: 1 }, null as never], 10))).toBe(
-      'jobs[1] must be an object, received null',
+      'jobs[1] must be an object, received null'
     )
     expect(reasonOf(() => readBulkJobs(['x' as never], 10))).toBe(
-      'jobs[0] must be an object, received a string',
+      'jobs[0] must be an object, received a string'
     )
   })
 
@@ -68,11 +68,11 @@ describe('readBulkJobs', () => {
     const job = Object.defineProperty({ name: 'a' }, 'data', {
       get: () => {
         throw new Error('host')
-      },
+      }
     })
 
     expect(reasonOf(() => readBulkJobs([{ name: 'ok', data: 1 }, job as never], 10))).toBe(
-      'jobs[1] could not be read',
+      'jobs[1] could not be read'
     )
   })
 
@@ -81,7 +81,7 @@ describe('readBulkJobs', () => {
       get: (target, key, receiver) => {
         if (key === '0') throw new Error('host')
         return Reflect.get(target, key, receiver) as unknown
-      },
+      }
     })
 
     expect(reasonOf(() => readBulkJobs(list, 10))).toBe('jobs[0] could not be read')
@@ -93,11 +93,11 @@ describe('readBulkJobs', () => {
         readBulkJobs(
           [
             { name: 'a', data: 1 },
-            { name: 'b', data: 2 },
+            { name: 'b', data: 2 }
           ],
-          1,
-        ),
-      ),
+          1
+        )
+      )
     ).toBe('batch size exceeds limit')
   })
 })

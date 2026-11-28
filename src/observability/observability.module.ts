@@ -20,6 +20,6 @@ import { QueueTracingObserver } from './queue-tracing.observer'
  */
 @Module({
   providers: [QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver],
-  exports: [QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver],
+  exports: [QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver]
 })
 export class BymaxQueueObservabilityModule {}

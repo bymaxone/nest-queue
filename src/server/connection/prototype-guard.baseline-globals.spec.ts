@@ -27,7 +27,7 @@ const GLOBAL_NAMES = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt',
+  'BigInt'
 ]
 
 /** A method of the prototype of each global the baseline names, to replace there. */
@@ -42,7 +42,7 @@ const PROTOTYPE_METHODS: readonly (readonly [string, string])[] = [
   ['WeakMap', 'get'],
   ['WeakSet', 'has'],
   ['Boolean', 'valueOf'],
-  ['BigInt', 'toString'],
+  ['BigInt', 'toString']
 ]
 
 /** What the guard did while `run` held its change. */

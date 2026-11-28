@@ -7,7 +7,7 @@ import 'reflect-metadata'
 import { OnQueueEvent } from './on-queue-event.decorator'
 import {
   QUEUE_EVENT_LISTENERS_METADATA_KEY,
-  WORKER_EVENT_LISTENERS_METADATA_KEY,
+  WORKER_EVENT_LISTENERS_METADATA_KEY
 } from './metadata-keys.constants'
 import type { QueueEventListenerMetadata } from '../interfaces/processor-metadata.interface'
 
@@ -21,7 +21,7 @@ describe('@OnQueueEvent decorator', () => {
 
     const entries = Reflect.getMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as QueueEventListenerMetadata[]
     expect(entries).toHaveLength(1)
     expect(entries[0]!.eventName).toBe('completed')
@@ -43,7 +43,7 @@ describe('@OnQueueEvent decorator', () => {
 
     const entries = Reflect.getMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as QueueEventListenerMetadata[]
     expect(entries).toHaveLength(3)
     const events = entries.map((e) => e.eventName)
@@ -72,7 +72,7 @@ describe('@OnQueueEvent decorator', () => {
 
     const entries = Reflect.getMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
-      Proc,
+      Proc
     ) as QueueEventListenerMetadata[]
     expect(entries[0]!.eventName).toBe('cleaned')
   })

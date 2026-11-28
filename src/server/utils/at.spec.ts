@@ -10,7 +10,7 @@ describe('at', () => {
   it.each([
     [0, 'a'],
     [1, 'b'],
-    [2, 'c'],
+    [2, 'c']
   ])('answers the element at position %d', (position, expected) => {
     expect(at(['a', 'b', 'c'], position)).toBe(expected)
   })

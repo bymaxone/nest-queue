@@ -125,7 +125,7 @@ interface IWrappableConnector {
 function guardedProbe(
   options: RedisOptions,
   endpoint: ISentinelEndpoint,
-  probeOptions?: object,
+  probeOptions?: object
 ): Redis {
   return new Redis(
     withOwnKeys({
@@ -142,8 +142,8 @@ function guardedProbe(
       connectTimeout: options.connectTimeout,
       commandTimeout: options.sentinelCommandTimeout,
       ...probeOptions,
-      Connector: GuardedConnector,
-    }) as Omit<RedisOptions, 'replyMapping'>,
+      Connector: GuardedConnector
+    }) as Omit<RedisOptions, 'replyMapping'>
   )
 }
 

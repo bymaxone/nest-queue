@@ -110,10 +110,10 @@ describe('validateJobSchedulerOptions — error reasons and boundaries', () => {
   it('explains a missing or ambiguous schedule', () => {
     // The reason names the exactly-one-of rule for both shapes.
     expect(reasonOf({} as unknown as JobSchedulerRepeatOptions)).toBe(
-      'exactly one of pattern | every is required',
+      'exactly one of pattern | every is required'
     )
     expect(reasonOf({ pattern: '0 3 * * *', every: 5000 })).toBe(
-      'exactly one of pattern | every is required',
+      'exactly one of pattern | every is required'
     )
   })
 
@@ -126,10 +126,10 @@ describe('validateJobSchedulerOptions — error reasons and boundaries', () => {
   it('explains an invalid endDate', () => {
     // Both a past and an unparseable endDate report the future-date rule.
     expect(reasonOf({ every: 5000, endDate: Date.now() - HOUR_MS })).toBe(
-      'endDate must be in the future',
+      'endDate must be in the future'
     )
     expect(reasonOf({ pattern: '0 3 * * *', endDate: 'not-a-date' })).toBe(
-      'endDate must be in the future',
+      'endDate must be in the future'
     )
   })
 
@@ -138,7 +138,7 @@ describe('validateJobSchedulerOptions — error reasons and boundaries', () => {
     ['undefined', undefined],
     ['a string', 'every 5 minutes'],
     ['a number', 5000],
-    ['an array', []],
+    ['an array', []]
   ])('rejects %s as a QueueException rather than throwing a TypeError', (_label, value) => {
     // The union forbids these for a TypeScript caller. Two callers escape it: plain
     // JavaScript, and a payload cast from `unknown`. Without the shape guard the `in`
@@ -151,7 +151,7 @@ describe('validateJobSchedulerOptions — error reasons and boundaries', () => {
   it.each([
     ['an empty string', ''],
     ['whitespace only', '   '],
-    ['a number', 300],
+    ['a number', 300]
   ])('rejects %s as a pattern', (_label, value) => {
     // `pattern` reaches BullMQ's parser verbatim. A blank one is not a schedule that
     // fails to parse — it is a caller mistake this layer owns, and catching it here

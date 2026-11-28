@@ -8,11 +8,11 @@ export type { WorkerOptions } from './worker-options.interface'
 export type {
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from './processor-metadata.interface'
 export type { BulkJob } from './queue-job-data.interface'
 export type {
   BymaxQueueModuleOptions,
   BymaxQueueModuleAsyncOptions,
-  BymaxQueueOptionsFactory,
+  BymaxQueueOptionsFactory
 } from './queue-module-options.interface'

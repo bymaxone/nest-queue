@@ -28,7 +28,7 @@ import { HealthController } from './health.controller.js'
 @Module({
   imports: [
     RedisModule.forRoot({
-      url: process.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379',
+      url: process.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379'
     }),
     BymaxQueueModule.forRootAsync({
       inject: [QUEUE_REDIS_CLIENT],
@@ -44,11 +44,11 @@ import { HealthController } from './health.controller.js'
         isGlobal: true,
         flows: { enabled: true },
         metrics: { enabled: true, cacheTtlMs: 5_000 },
-        shutdown: { drainTimeoutMs: 30_000 },
-      }),
-    }),
+        shutdown: { drainTimeoutMs: 30_000 }
+      })
+    })
   ],
   controllers: [HealthController],
-  providers: [EmailProcessor, EmailService],
+  providers: [EmailProcessor, EmailService]
 })
 export class AppModule {}

@@ -17,7 +17,7 @@ import {
   DEFAULT_COMMAND_TIMEOUT_MS,
   DISCONNECT_TIMEOUT_MS,
   DEFAULT_CONNECTION_READY_TIMEOUT_MS,
-  DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS,
+  DEFAULT_SHUTDOWN_DRAIN_TIMEOUT_MS
 } from '../constants/default-options'
 import { withOwnKeys } from '../connection/driver-option-names'
 import { GuardedConnector, guardSentinelConnector } from '../connection/guarded-connector'
@@ -108,8 +108,8 @@ export class ConnectionResolver {
     try {
       await own(
         this.waitReady(
-          this.#options.connectionReadyTimeoutMs ?? DEFAULT_CONNECTION_READY_TIMEOUT_MS,
-        ),
+          this.#options.connectionReadyTimeoutMs ?? DEFAULT_CONNECTION_READY_TIMEOUT_MS
+        )
       )
     } catch (cause) {
       // The client keeps reconnecting on its own until it is closed, and nothing else holds a
@@ -139,7 +139,7 @@ export class ConnectionResolver {
       // After the host's options, so a `Connector` of the host's cannot remove the guard. A sentinel
       // client builds its own connector, which is guarded after it is built, and takes none.
       Connector: sentinel ? undefined : GuardedConnector,
-      lazyConnect: sentinel,
+      lazyConnect: sentinel
     }) as OwnedRedisOptions
   }
 
@@ -150,8 +150,8 @@ export class ConnectionResolver {
         QUEUE_ERROR_CODES.CONNECTION_INVALID,
         HttpStatus.INTERNAL_SERVER_ERROR,
         {
-          reason: 'not initialized',
-        },
+          reason: 'not initialized'
+        }
       )
     }
     return this.#client
@@ -164,8 +164,8 @@ export class ConnectionResolver {
         QUEUE_ERROR_CODES.CONNECTION_INVALID,
         HttpStatus.INTERNAL_SERVER_ERROR,
         {
-          reason: 'not initialized',
-        },
+          reason: 'not initialized'
+        }
       )
     }
     return this.mode
@@ -251,7 +251,7 @@ export class ConnectionResolver {
       throw new QueueException(
         QUEUE_ERROR_CODES.CONNECTION_INVALID,
         HttpStatus.INTERNAL_SERVER_ERROR,
-        { status: client.status },
+        { status: client.status }
       )
     }
     if (client.options.maxRetriesPerRequest === null) {
@@ -263,8 +263,8 @@ export class ConnectionResolver {
           'The shared client has maxRetriesPerRequest: null, so a command issued while Redis is ' +
             'unreachable stays queued in the client for as long as the outage lasts. QueueService calls ' +
             'are bounded by enqueueTimeoutMs and the caller is released, but the command is not ' +
-            'cancelled. Give the client a finite limit to fail fast.',
-        ),
+            'cancelled. Give the client a finite limit to fail fast.'
+        )
       )
     }
     const probe = duplicateConnection(client, this.#logger, 'probe')
@@ -336,7 +336,7 @@ const WAITING_STATUSES: ReadonlySet<string> = new Set([
   'connecting',
   'connect',
   'reconnecting',
-  'close',
+  'close'
 ])
 
 /**
@@ -351,7 +351,7 @@ const NETWORK_CODES: ReadonlySet<unknown> = new Set<unknown>([
   'ENOTFOUND',
   'EAI_AGAIN',
   'EHOSTUNREACH',
-  'ENETUNREACH',
+  'ENETUNREACH'
 ])
 
 /**

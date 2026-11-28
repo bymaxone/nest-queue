@@ -20,7 +20,7 @@ describe('writeLog', () => {
       expect(logger[level]).toHaveBeenCalledWith(event)
       const others = (['log', 'warn', 'error'] as const).filter((other) => other !== level)
       for (const other of others) expect(logger[other]).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('absorbs a logger that throws', () => {
@@ -29,7 +29,7 @@ describe('writeLog', () => {
       warn: () => {
         throw new Error('sync transport')
       },
-      error: jest.fn(),
+      error: jest.fn()
     }
 
     expect(() => {

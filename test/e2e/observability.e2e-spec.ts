@@ -17,7 +17,7 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import {
   BasicTracerProvider,
   InMemorySpanExporter,
-  SimpleSpanProcessor,
+  SimpleSpanProcessor
 } from '@opentelemetry/sdk-trace-base'
 import { Registry } from 'prom-client'
 import { Redis } from 'ioredis'
@@ -25,7 +25,7 @@ import { BymaxQueueModule, QueueService, WorkerRegistry } from '@bymax-one/nest-
 import {
   BymaxQueueObservabilityModule,
   QueueHealthIndicator,
-  QueueMetricsContributor,
+  QueueMetricsContributor
 } from '@bymax-one/nest-queue/observability'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
@@ -47,7 +47,7 @@ let registry: Registry
 /** Poll `predicate` until it is truthy or the timeout elapses. */
 async function waitFor(
   predicate: () => Promise<boolean> | boolean,
-  timeoutMs = 15_000,
+  timeoutMs = 15_000
 ): Promise<void> {
   const start = Date.now()
   while (!(await predicate())) {
@@ -71,7 +71,7 @@ beforeAll(async () => {
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
   propagation.setGlobalPropagator(new W3CTraceContextPropagator())
   trace.setGlobalTracerProvider(
-    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }),
+    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
   )
   redis = await startRedisContainer()
   maintenance = new Redis(redis.url, { maxRetriesPerRequest: null })
@@ -81,12 +81,12 @@ beforeAll(async () => {
       imports: [
         BymaxQueueModule.forRoot({
           connection: { url: redis.url },
-          metrics: { enabled: true, cacheTtlMs: 0 },
+          metrics: { enabled: true, cacheTtlMs: 0 }
         }),
-        BymaxQueueObservabilityModule,
-      ],
+        BymaxQueueObservabilityModule
+      ]
     },
-    { logger: false },
+    { logger: false }
   )
   queues = app.get(QueueService)
   registry = new Registry()
@@ -103,7 +103,7 @@ beforeAll(async () => {
       }
       return 'done'
     },
-    options: { concurrency: 1 },
+    options: { concurrency: 1 }
   })
 }, 60_000)
 
@@ -151,7 +151,7 @@ describe('E2E — observability of the queue', () => {
       traceparent?: string
     }
     expect(metadata.traceparent).toBe(
-      `00-${traceId ?? ''}-${enqueue?.spanContext().spanId ?? ''}-01`,
+      `00-${traceId ?? ''}-${enqueue?.spanContext().spanId ?? ''}-01`
     )
     expect(stored?.data).toEqual({ order: SENTINEL })
   })
@@ -162,7 +162,7 @@ describe('E2E — observability of the queue', () => {
       'orders',
       'place',
       { fail: true, order: SENTINEL },
-      { attempts: 2, backoff: { type: 'fixed', delay: 50 } },
+      { attempts: 2, backoff: { type: 'fixed', delay: 50 } }
     )
     await waitFor(async () => (await queues.getMetrics('orders')).counts.failed === 1)
     await waitFor(() => spansNamed('queue.process').length === 2)
@@ -186,8 +186,8 @@ describe('E2E — observability of the queue', () => {
           name: span.name,
           attributes: span.attributes,
           status: span.status,
-          events: span.events,
-        })),
+          events: span.events
+        }))
       )
     expect(everything).not.toContain(SENTINEL)
   })
@@ -205,7 +205,7 @@ describe('E2E — observability of the queue', () => {
   it('answers the readiness check from the real connection', async () => {
     await expect(app.get(QueueHealthIndicator).check()).resolves.toEqual({
       status: 'up',
-      details: { mode: 'mode-b-owned' },
+      details: { mode: 'mode-b-owned' }
     })
   })
 })

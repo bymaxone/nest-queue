@@ -29,8 +29,8 @@ export function assertBlockingConnection(client: Redis): void {
       HttpStatus.INTERNAL_SERVER_ERROR,
       {
         actualValue: actualValue ?? null,
-        expectedValue: null,
-      },
+        expectedValue: null
+      }
     )
   }
 }

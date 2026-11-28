@@ -35,7 +35,7 @@ function stamped(options: JobsOptions | undefined, carrier: Readonly<TraceCarrie
  */
 export function withTraceMetadata(
   options: JobsOptions | undefined,
-  carrier: Readonly<TraceCarrier>,
+  carrier: Readonly<TraceCarrier>
 ): JobsOptions | undefined {
   if (Object.keys(carrier).length === 0 || hasMetadata(options)) return options
   return stamped(options, carrier)

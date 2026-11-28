@@ -9,7 +9,7 @@ import {
   RATE_LIMIT_ERROR,
   RateLimitError,
   WaitingChildrenError,
-  WaitingError,
+  WaitingError
 } from 'bullmq'
 import type { Job } from 'bullmq'
 import { handBackOf } from '../../shared/hand-back'
@@ -101,8 +101,8 @@ describe('reportFailedMove', () => {
         get: () => {
           reads += 1
           return Promise
-        },
-      },
+        }
+      }
     })
     Object.setPrototypeOf(moving, counted as object)
     const { run } = hooked(() => moving)
@@ -126,10 +126,10 @@ describe('reportFailedMove', () => {
     ['the message of a closed connection', new Error('Connection is closed.')],
     [
       'the name of a closed connection',
-      Object.assign(new Error('x'), { name: 'ConnectionClosedError' }),
+      Object.assign(new Error('x'), { name: 'ConnectionClosedError' })
     ],
     ['a refused connection in the message', new Error('connect ECONNREFUSED 127.0.0.1:6379')],
-    ['a refused connection in the code', Object.assign(new Error('x'), { code: 'ECONNREFUSED' })],
+    ['a refused connection in the code', Object.assign(new Error('x'), { code: 'ECONNREFUSED' })]
   ])('waits for the next move after %s, which BullMQ retries', async (_label, lost) => {
     let calls = 0
     const { run, reported } = hooked(() => {
@@ -147,7 +147,7 @@ describe('reportFailedMove', () => {
   it.each([
     ['a closed connection in the message', new Error('Connection is closed.')],
     ['a refused connection in the message', new Error('connect ECONNREFUSED 127.0.0.1:6379')],
-    ['a refused connection in the code', Object.assign(new Error('x'), { code: 'ECONNREFUSED' })],
+    ['a refused connection in the code', Object.assign(new Error('x'), { code: 'ECONNREFUSED' })]
   ])('reads %s as BullMQ does', (_label, error) => {
     expect(isNotConnectionError(error)).toBe(false)
   })
@@ -186,7 +186,7 @@ describe('handBackOf — a member that throws does not hide the other', () => {
     Object.defineProperty(Object.assign(new Error('x'), rest), member, {
       get: () => {
         throw new Error('getter failed')
-      },
+      }
     })
 
   it('reads the rate-limit message when the name throws, as BullMQ does', () => {
@@ -204,7 +204,7 @@ describe('handBackOf — how it reads a rejection', () => {
   it('reads a rate limit by its message and the others by name, as BullMQ does', () => {
     expect(handBackOf(new Error(RATE_LIMIT_ERROR))).toBe('rate_limited')
     expect(handBackOf(Object.assign(new Error('x'), { name: 'WaitingChildrenError' }))).toBe(
-      'waiting_children',
+      'waiting_children'
     )
     expect(handBackOf({ name: 'DelayedError' })).toBe('delayed')
   })
@@ -215,14 +215,14 @@ describe('handBackOf — how it reads a rejection', () => {
     ['a string', 'DelayedError'],
     [
       'a name that is a key every object inherits',
-      Object.assign(new Error('x'), { name: 'toString' }),
+      Object.assign(new Error('x'), { name: 'toString' })
     ],
     ['a name that is not a string', { name: 5 }],
     ['a name that only prints as one', { name: ['DelayedError'] }],
     ['a name that is the constructor', Object.assign(new Error('x'), { name: 'constructor' })],
     ['an object with no name', {}],
     ['null', null],
-    ['undefined', undefined],
+    ['undefined', undefined]
   ])('reads %s as a failure of the work', (_label, error) => {
     expect(handBackOf(error)).toBeUndefined()
   })
@@ -233,10 +233,10 @@ describe('handBackOf — how it reads a rejection', () => {
       const error = Object.defineProperty(new Error('x'), member, {
         get: () => {
           throw new Error('getter failed')
-        },
+        }
       })
 
       expect(handBackOf(error)).toBeUndefined()
-    },
+    }
   )
 })

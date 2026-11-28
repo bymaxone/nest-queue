@@ -17,7 +17,7 @@ const redisConstructor = jest.fn<Redis, unknown[]>()
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args)),
+  Redis: jest.fn().mockImplementation((...args: unknown[]): Redis => redisConstructor(...args))
 }))
 
 /** A client that is ready from the start, with a connector whose connect can be wrapped. */
@@ -60,7 +60,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
 
   it('builds it lazy with no connector of ours, and connects it exactly once', async () => {
     const resolver = new ConnectionResolver({
-      connection: { options: { sentinels, name: 'mymaster' } },
+      connection: { options: { sentinels, name: 'mymaster' } }
     })
 
     await resolver.init()
@@ -74,7 +74,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
 
   it('builds it lazy when the sentinels come with a url', async () => {
     const resolver = new ConnectionResolver({
-      connection: { url: 'redis://localhost:6379', options: { sentinels, name: 'mymaster' } },
+      connection: { url: 'redis://localhost:6379', options: { sentinels, name: 'mymaster' } }
     })
 
     await resolver.init()
@@ -86,7 +86,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
 
   it('wraps the connector it built, so a connect through it is guarded', async () => {
     const resolver = new ConnectionResolver({
-      connection: { options: { sentinels, name: 'mymaster' } },
+      connection: { options: { sentinels, name: 'mymaster' } }
     })
 
     await resolver.init()
@@ -98,7 +98,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
     Object.defineProperty(Object.prototype, 'zzPlanted', {
       value: 1,
       configurable: true,
-      enumerable: true,
+      enumerable: true
     })
     let code: string | undefined
     try {
@@ -117,7 +117,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
     const unhandled = jest.fn()
     process.once('unhandledRejection', unhandled)
     const resolver = new ConnectionResolver({
-      connection: { options: { sentinels, name: 'mymaster' } },
+      connection: { options: { sentinels, name: 'mymaster' } }
     })
 
     await resolver.init()
@@ -142,7 +142,7 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
 
   it('reads an empty sentinel option as none', async () => {
     const resolver = new ConnectionResolver({
-      connection: { options: { host: '127.0.0.1', port: 6379 } },
+      connection: { options: { host: '127.0.0.1', port: 6379 } }
     })
 
     await resolver.init()

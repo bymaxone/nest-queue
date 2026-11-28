@@ -53,13 +53,13 @@ export class RedisModule {
             }
             return new Redis({
               host: options.host ?? '127.0.0.1',
-              port: options.port ?? 6379,
+              port: options.port ?? 6379
             })
-          },
-        },
+          }
+        }
       ],
       exports: [QUEUE_REDIS_CLIENT],
-      global: true,
+      global: true
     }
   }
 }

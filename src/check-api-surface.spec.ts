@@ -71,24 +71,24 @@ describe('check-api-surface', () => {
         'an added public method',
         BASE.replace(
           'info(message: string): void;',
-          'info(message: string): void;\n    warn(message: string): void;',
-        ),
+          'info(message: string): void;\n    warn(message: string): void;'
+        )
       ],
       [
         'an added optional parameter',
-        BASE.replace('info(message: string)', 'info(message: string, context?: object)'),
+        BASE.replace('info(message: string)', 'info(message: string, context?: object)')
       ],
       ['a flipped readonly modifier', BASE.replace('readonly name: string;', 'name: string;')],
       [
         'a reordered member',
         BASE.replace(
           '    readonly name: string;\n    info(message: string): void;',
-          '    info(message: string): void;\n    readonly name: string;',
-        ),
+          '    info(message: string): void;\n    readonly name: string;'
+        )
       ],
       [
         'an added private member',
-        BASE.replace('readonly name: string;', 'readonly name: string;\n    private buffer;'),
+        BASE.replace('readonly name: string;', 'readonly name: string;\n    private buffer;')
       ],
       ['a removed member', BASE.replace('    readonly name: string;\n', '')],
       ['an added path reference directive', `/// <reference path="./ambient.d.ts" />\n${BASE}`],
@@ -99,13 +99,13 @@ describe('check-api-surface', () => {
         'an added exported name',
         BASE.replace(
           'export { Logger, type Options };',
-          'export { Logger, type Options, type Extra };\ninterface Extra {}',
-        ),
+          'export { Logger, type Options, type Extra };\ninterface Extra {}'
+        )
       ],
       [
         'a value export turned type-only',
-        BASE.replace('export { Logger, type Options };', 'export { type Logger, type Options };'),
-      ],
+        BASE.replace('export { Logger, type Options };', 'export { type Logger, type Options };')
+      ]
     ])('%s', (_name, declarations) => {
       /*
        * Scenario: each row is a change a reader could take for "nothing changed" and that
@@ -125,23 +125,23 @@ describe('check-api-surface', () => {
         'a JSDoc-only change',
         BASE.replace(
           '/** Writes entries. */',
-          '/**\n * Writes structured entries.\n * @deprecated for illustration only\n */',
-        ),
+          '/**\n * Writes structured entries.\n * @deprecated for illustration only\n */'
+        )
       ],
       [
         'a whitespace-only change',
         BASE.replace(/ {4}/g, '\t').replace(
           'export { Logger, type Options };',
-          'export {   Logger,   type Options   };',
-        ),
+          'export {   Logger,   type Options   };'
+        )
       ],
       [
         'the same names re-emitted as separate value and type export lists',
         BASE.replace(
           'export { Logger, type Options };',
-          'export type { Options };\nexport { Logger };',
-        ),
-      ],
+          'export type { Options };\nexport { Logger };'
+        )
+      ]
     ])('%s', (_name, declarations) => {
       /*
        * Scenario: comments, formatting and the grouping of an export list are bundler or
@@ -156,7 +156,7 @@ describe('check-api-surface', () => {
   describe('the compatibility note', () => {
     const ADDED = BASE.replace(
       'info(message: string): void;',
-      'info(message: string): void;\n    warn(message: string): void;',
+      'info(message: string): void;\n    warn(message: string): void;'
     )
     const section = (version: string, body: string): string =>
       `# Changelog\n\n## [Unreleased]\n\n## [${version}] - 2026-11-02\n\n### Added\n\n- A method.\n\n${body}\n`
@@ -164,13 +164,13 @@ describe('check-api-surface', () => {
     it.each([
       [
         'a heading',
-        '#### Apply to a derived backend\n\nCall `warn` where you used to wrap `info`.',
+        '#### Apply to a derived backend\n\nCall `warn` where you used to wrap `info`.'
       ],
       ['a heading with an emoji', '### ⚠️ Apply to a derived backend\n\nNew method.'],
       ['a bold lead-in', '- **Apply to a derived backend:** a new method.'],
       ['the older consumer spelling', '#### Apply to a consumer\n\nA new method.'],
       ['any letter case', '#### APPLY TO A DERIVED BACKEND\n\nA new method.'],
-      ['a placeholder under the heading', '#### Apply to a derived backend\n\nNothing to apply.'],
+      ['a placeholder under the heading', '#### Apply to a derived backend\n\nNothing to apply.']
     ])('passes a changed declaration whose section carries the note as %s', (_name, note) => {
       /*
        * Scenario: the version number carries no compatibility information in this family, so a
@@ -195,7 +195,7 @@ describe('check-api-surface', () => {
         expect(status).toBe(1)
         expect(output).toContain('Logger')
         expect(output).toContain('has no "Apply to a derived backend" note')
-      },
+      }
     )
 
     it('does not count the note when it sits under another version', () => {
@@ -215,7 +215,7 @@ describe('check-api-surface', () => {
       const { status, output } = check(
         ADDED,
         '1.4.5',
-        section('1.4.50', '#### Apply to a derived backend\n\nx'),
+        section('1.4.50', '#### Apply to a derived backend\n\nx')
       )
       expect(status).toBe(1)
       expect(output).toContain('does not exist')
@@ -229,7 +229,7 @@ describe('check-api-surface', () => {
       const noSection = check(
         ADDED,
         '1.4.5',
-        section('1.4.4', '#### Apply to a derived backend\n\nx'),
+        section('1.4.4', '#### Apply to a derived backend\n\nx')
       )
       expect(noSection.status).toBe(1)
       expect(noSection.output).toContain('does not exist')
@@ -259,19 +259,19 @@ describe('check-api-surface', () => {
     const swaps: [string[], string[]][] = [
       [
         [path, otherPath],
-        [otherPath, path],
+        [otherPath, path]
       ],
       [
         [types, path],
-        [path, types],
-      ],
+        [path, types]
+      ]
     ]
     for (const [before, after] of swaps) {
       const previous = layout('1.4.4', `${before.join('\n')}\n${BASE}`)
       const current = layout('1.4.5', `${after.join('\n')}\n${BASE}`)
       const run = spawnSync('node', [SCRIPT, '--against', previous], {
         cwd: current,
-        encoding: 'utf8',
+        encoding: 'utf8'
       })
       expect(run.status).toBe(1)
     }
@@ -288,28 +288,28 @@ describe('check-api-surface', () => {
       [
         'a changed directive attribute',
         `${types}\n${BASE}`,
-        `/// <reference types="node" resolution-mode="import" />\n${BASE}`,
+        `/// <reference types="node" resolution-mode="import" />\n${BASE}`
       ],
       [
         'a changed space inside an attribute value',
         `/// <reference path="./a  b.d.ts" />\n${BASE}`,
-        `/// <reference path="./a b.d.ts" />\n${BASE}`,
+        `/// <reference path="./a b.d.ts" />\n${BASE}`
       ],
       [
         'an apostrophe turned into a quote inside an attribute value',
         `/// <reference path="./it's.d.ts" />\n${BASE}`,
-        `/// <reference path='./it"s.d.ts' />\n${BASE}`,
+        `/// <reference path='./it"s.d.ts' />\n${BASE}`
       ],
       [
         'a changed directive that does not parse',
         `/// <unknown thing here\n${BASE}`,
-        `/// <unknown thing there\n${BASE}`,
+        `/// <unknown thing there\n${BASE}`
       ],
       [
         'a changed directive target',
         `${path}\n${BASE}`,
-        `/// <reference path="./other.d.ts" />\n${BASE}`,
-      ],
+        `/// <reference path="./other.d.ts" />\n${BASE}`
+      ]
     ])('fails a release with %s', (_name, before, after) => {
       /*
        * Scenario: every triple-slash directive decides what the file type-checks against,
@@ -341,13 +341,13 @@ describe('check-api-surface', () => {
     [
       'dropping `export {}`',
       'interface Options {\n    value: string;\n}\nexport {};\n',
-      'interface Options {\n    value: string;\n}\n',
+      'interface Options {\n    value: string;\n}\n'
     ],
     [
       'adding `export {}`',
       'interface Options {\n    value: string;\n}\n',
-      'interface Options {\n    value: string;\n}\nexport {};\n',
-    ],
+      'interface Options {\n    value: string;\n}\nexport {};\n'
+    ]
   ])(
     'fails a release %s, which turns the file from a module into a script or back',
     (_name, before, after) => {
@@ -358,35 +358,35 @@ describe('check-api-surface', () => {
        * and the swap is a difference.
        */
       expect(checkPair(before, after).status).toBe(1)
-    },
+    }
   )
 
   it.each([
     [
       'one export whose name holds a comma and a keyword',
       'declare const x: 1;\nexport { x as "a, x as b" };\n',
-      'declare const x: 1;\nexport { x as a, x as b };\n',
+      'declare const x: 1;\nexport { x as a, x as b };\n'
     ],
     [
       'one export whose name holds a line break',
       'declare const x: 1;\nexport { x as "a\\nx as b" };\n',
-      'declare const x: 1;\nexport { x as a, x as b };\n',
+      'declare const x: 1;\nexport { x as a, x as b };\n'
     ],
     [
       'an export renamed to another exported name',
       'declare const x: 1;\nexport { x as a };\n',
-      'declare const x: 1;\nexport { x as b };\n',
+      'declare const x: 1;\nexport { x as b };\n'
     ],
     [
       'an export of another declaration under the same exported name',
       'declare const x: 1;\ndeclare const y: 2;\nexport { x as a };\n',
-      'declare const x: 1;\ndeclare const y: 2;\nexport { y as a };\n',
+      'declare const x: 1;\ndeclare const y: 2;\nexport { y as a };\n'
     ],
     [
       'an alias named like a type-only specifier',
       'declare const x: 1;\nexport { x as "type y" };\n',
-      'declare const x: 1;\nexport { type x as y };\n',
-    ],
+      'declare const x: 1;\nexport { type x as y };\n'
+    ]
   ])('fails a release that turns %s into different exports', (_name, before, after) => {
     /*
      * Scenario: the flattened export records must not depend on how a name is spelled. A
@@ -417,7 +417,7 @@ describe('check-api-surface', () => {
     rmSync(join(current, 'dist', 'index.d.cts'))
     const run = spawnSync('node', [SCRIPT, '--against', previous], {
       cwd: current,
-      encoding: 'utf8',
+      encoding: 'utf8'
     })
     expect(run.status).toBe(1)
     expect(run.stdout).toContain('index.d.cts')
@@ -436,9 +436,9 @@ describe('check-api-surface', () => {
         '-e',
         `import { previousVersion } from ${JSON.stringify(`file://${SCRIPT}`)}
 console.log(previousVersion(['1.4.3','1.4.4','1.4.5-rc.1','1.4.5','1.5.0','1.4.10'], '1.4.5'))
-console.log(String(previousVersion(['1.0.0'], '1.0.0')))`,
+console.log(String(previousVersion(['1.0.0'], '1.0.0')))`
       ],
-      { encoding: 'utf8' },
+      { encoding: 'utf8' }
     )
     expect(run.stdout.trim().split('\n')).toEqual(['1.4.4', 'undefined'])
   })

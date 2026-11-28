@@ -21,7 +21,7 @@ const STEM = 'p:q:'
 export const RESERVED_JOB_IDS: ReadonlySet<string> = new Set(
   Object.values(new QueueKeys('p').getKeys('q'))
     .filter((key) => key.startsWith(STEM) && key.length > STEM.length)
-    .map((key) => key.slice(STEM.length)),
+    .map((key) => key.slice(STEM.length))
 )
 
 /**

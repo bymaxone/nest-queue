@@ -25,18 +25,18 @@ jest.mock('bullmq', () => ({
       add: jest.fn(),
       addBulk: jest.fn(),
       getJobs: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A service over a stub connection, with a queue already created for `email`. */
 function makeService(): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -48,7 +48,7 @@ function makeService(): { service: QueueService; queue: (typeof queues)[number] 
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   const service = new QueueService(connection, options)
   service.getOrCreateQueue('email')
@@ -77,8 +77,8 @@ describe('QueueService — what a timed-out call reports', () => {
     ['enqueue', (service: QueueService) => service.enqueue('email', 'send', {})],
     [
       'enqueueBulk',
-      (service: QueueService) => service.enqueueBulk('email', [{ name: 'send', data: {} }]),
-    ],
+      (service: QueueService) => service.enqueueBulk('email', [{ name: 'send', data: {} }])
+    ]
   ])('names the operation and the deadline for %s', async (operation, call) => {
     jest.useFakeTimers()
     const { service, queue } = makeService()
@@ -91,7 +91,7 @@ describe('QueueService — what a timed-out call reports', () => {
     expect(envelope(await outcome)).toStrictEqual({
       code: QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
       details: { operation, timeoutMs: 10_000 },
-      status: 503,
+      status: 503
     })
   })
 })
@@ -119,7 +119,7 @@ describe('QueueService — enqueueBulk failures', () => {
     const oversized = await service
       .enqueueBulk(
         'email',
-        Array.from({ length: 1001 }, () => ({ name: 'send', data: {} })),
+        Array.from({ length: 1001 }, () => ({ name: 'send', data: {} }))
       )
       .catch((e: unknown) => e)
     const wrapped = await service
@@ -128,12 +128,12 @@ describe('QueueService — enqueueBulk failures', () => {
 
     expect(envelope(oversized)).toMatchObject({
       code: QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED,
-      status: 400,
+      status: 400
     })
     expect(queue.addBulk).toHaveBeenCalledTimes(1)
     expect(envelope(wrapped)).toMatchObject({
       code: QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED,
-      status: 500,
+      status: 500
     })
   })
 })
@@ -156,9 +156,9 @@ describe('QueueService — the getJobs window', () => {
     expect(envelope(err)).toStrictEqual({
       code: QUEUE_ERROR_CODES.INVALID_OPTIONS,
       details: {
-        reason: 'getJobs needs integers with 0 <= start <= end and at most 1000 jobs per call',
+        reason: 'getJobs needs integers with 0 <= start <= end and at most 1000 jobs per call'
       },
-      status: 400,
+      status: 400
     })
   })
 })
@@ -169,7 +169,7 @@ describe('QueueService — the cause of a failed enqueueBulk', () => {
     ['null', null],
     ['undefined', undefined],
     ['a plain { message }', { message: 'plain failure' }],
-    ['a null-prototype object', Object.create(null) as object],
+    ['a null-prototype object', Object.create(null) as object]
   ])(
     'reports a rejection with %s as a typed exception whose cause is the rejection, not its text',
     async (_label, rejection) => {
@@ -187,11 +187,11 @@ describe('QueueService — the cause of a failed enqueueBulk', () => {
         error: {
           code: QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED,
           message: 'Bulk enqueue failed',
-          details: { operation: 'enqueueBulk' },
-        },
+          details: { operation: 'enqueueBulk' }
+        }
       })
       expect(JSON.stringify((err as QueueException).getResponse())).not.toContain('db.internal')
       expect((err as QueueException).cause).toBe(rejection)
-    },
+    }
   )
 })

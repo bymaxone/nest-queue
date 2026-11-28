@@ -27,7 +27,7 @@ function fakeConnection(): ConnectionResolver {
   const redis = {
     duplicate: jest
       .fn()
-      .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn(), quit: jest.fn() }),
+      .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn(), quit: jest.fn() })
   } as unknown as Redis
   return { getClient: jest.fn().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -39,7 +39,7 @@ function setup(): {
 } {
   const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
   const registry = new WorkerRegistry(fakeConnection(), {
-    prefix: 'bull',
+    prefix: 'bull'
   } as unknown as ResolvedQueueOptions)
   const inProcess = registry.register({ queueName: 'email', handler: () => Promise.resolve() })
   const sandboxed = registry.registerSandboxed({ queueName: 'video', processorFile: '/tmp/p.js' })
@@ -75,11 +75,11 @@ describe('WorkerRegistry — the log of a failed job', () => {
           jobName: 'send',
           jobId: '42',
           attempt,
-          errorClass: 'SmtpRefused',
-        })),
+          errorClass: 'SmtpRefused'
+        }))
       )
       expect(loggedText(warn)).not.toContain(SECRET)
-    },
+    }
   )
 
   it.each([
@@ -88,11 +88,11 @@ describe('WorkerRegistry — the log of a failed job', () => {
     [
       'an error whose name is overwritten',
       Object.assign(new Error('x'), { name: SECRET }),
-      'Error',
+      'Error'
     ],
     ['an object with no prototype', Object.create(null) as object, 'unknown'],
     ['nothing', undefined, 'unknown'],
-    ['a class with no name', new (class extends Error {})(), 'unknown'],
+    ['a class with no name', new (class extends Error {})(), 'unknown']
   ])('names the class of %s without reading what it carries', (_label, thrown, errorClass) => {
     const { workers, warn } = setup()
 
@@ -121,7 +121,7 @@ describe('WorkerRegistry — the log of a failed job', () => {
     ['a long value with line breaks', `\n${'a'.repeat(200)}`, `${'a'.repeat(127)}…`],
     ['no half of a character at the cut', `${'a'.repeat(127)}😀tail`, `${'a'.repeat(127)}…`],
     ['a whole character that ends at the cut', `${'a'.repeat(126)}😀tail`, `${'a'.repeat(126)}😀…`],
-    ['a short value with its last character whole', 'done 😀', 'done 😀'],
+    ['a short value with its last character whole', 'done 😀', 'done 😀']
   ])('writes a job name and id with %s', (_label, value, expected) => {
     expect(written(value)).toStrictEqual([[expected, expected]])
   })
@@ -138,7 +138,7 @@ describe('WorkerRegistry — the log of a failed job', () => {
     ['an escape', '\u001b'],
     ['a null', '\u0000'],
     ['a delete', '\u007f'],
-    ['the last C1 control', '\u009f'],
+    ['the last C1 control', '\u009f']
   ])('writes a job name and id without %s', (_label, control) => {
     expect(written(`a${control}b${control}`)).toStrictEqual([['ab', 'ab']])
   })
@@ -157,7 +157,7 @@ describe('WorkerRegistry — the log of a failed job', () => {
       name: SECRET,
       message: SECRET,
       stack: SECRET,
-      command: { name: 'set', args: [SECRET] },
+      command: { name: 'set', args: [SECRET] }
     })
 
     workers.video.emit('failed', job(1), rebuilt, 'active')
@@ -170,8 +170,8 @@ describe('WorkerRegistry — the log of a failed job', () => {
         jobName: 'send',
         jobId: '42',
         attempt: 1,
-        errorClass: 'Error',
-      },
+        errorClass: 'Error'
+      }
     ])
     expect(loggedText(warn)).not.toContain(SECRET)
   })
@@ -186,8 +186,8 @@ describe('WorkerRegistry — the log of a failed job', () => {
         event: 'QUEUE_JOB_FAILED',
         message: 'A job attempt failed',
         queue: 'email',
-        errorClass: 'SmtpRefused',
-      },
+        errorClass: 'SmtpRefused'
+      }
     ])
   })
 })

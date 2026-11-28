@@ -22,7 +22,7 @@ export function assertPageWindow(
   operation: string,
   noun: string,
   start: number,
-  end: number,
+  end: number
 ): void {
   if (
     !Number.isInteger(start) ||
@@ -32,7 +32,7 @@ export function assertPageWindow(
     end - start >= MAX_JOBS_PAGE_SIZE
   ) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
-      reason: `${operation} needs integers with 0 <= start <= end and at most ${String(MAX_JOBS_PAGE_SIZE)} ${noun} per call`,
+      reason: `${operation} needs integers with 0 <= start <= end and at most ${String(MAX_JOBS_PAGE_SIZE)} ${noun} per call`
     })
   }
 }

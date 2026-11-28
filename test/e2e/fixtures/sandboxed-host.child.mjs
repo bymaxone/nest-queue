@@ -21,9 +21,9 @@ Module({
   imports: [
     BymaxQueueModule.forRoot({
       connection: { url: process.env.REDIS_URL },
-      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS ?? 1000) },
-    }),
-  ],
+      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS ?? 1000) }
+    })
+  ]
 })(Host)
 
 const queueName = process.env.QUEUE_NAME
@@ -33,13 +33,13 @@ try {
   const worker = app.get(WorkerRegistry).registerSandboxed({
     queueName,
     processorFile: fileURLToPath(
-      new URL('./processors/sandboxed-timer.processor.cjs', import.meta.url),
+      new URL('./processors/sandboxed-timer.processor.cjs', import.meta.url)
     ),
     options: {
       lockDuration: 2000,
       stalledInterval: 1000,
-      useWorkerThreads: process.env.USE_THREADS === 'true',
-    },
+      useWorkerThreads: process.env.USE_THREADS === 'true'
+    }
   })
   const active = new Promise((resolve) => worker.once('active', resolve))
   await app
@@ -48,7 +48,7 @@ try {
       queueName,
       'job',
       { ms: Number(process.env.JOB_MS), progressMs: Number(process.env.PROGRESS_MS ?? 0) },
-      { jobId: 'only' },
+      { jobId: 'only' }
     )
   await active
   // The job is active before the child has it: give the processor time to start.

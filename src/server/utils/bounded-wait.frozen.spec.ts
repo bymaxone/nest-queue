@@ -28,7 +28,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
       const work = new NativePromise<number>((_, reject) =>
         setTimeout(() => {
           reject(failure)
-        }, 40),
+        }, 40)
       )
       // The guard refuses before the await, so nothing else listens to this rejection; the captured
       // `then` is used because the one on the prototype is about to be replaced.
@@ -41,7 +41,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
           const target = armed ? NativePromise.resolve(1) : this
           armed = false
           return Reflect.apply(thenOf, target, [onFulfilled, onRejected])
-        },
+        }
       })
       void Object.defineProperty(proto, 'constructor', {
         configurable: true,
@@ -49,7 +49,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
           void Object.defineProperty(proto, 'constructor', realConstructor)
           armed = true
           return Object
-        },
+        }
       })
       return work
     }
@@ -64,7 +64,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
         } catch (error) {
           done(error)
         }
-      },
+      }
     ])
   })
 })

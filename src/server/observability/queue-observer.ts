@@ -67,7 +67,7 @@ export interface QueueObserver {
   traceProcess?<T>(
     info: QueueObserveInfo,
     carrier: Readonly<TraceCarrier>,
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T>
   /**
    * Hear how an attempt ended. A failed attempt is heard once BullMQ has moved the job, and not at
@@ -149,8 +149,8 @@ export class QueueObserverRegistry {
             ? next()
             : this.#guarded('traceEnqueue', (once) => hook(info, carrier, once), next)
         },
-        inner,
-      )(),
+        inner
+      )()
     )
   }
 
@@ -164,7 +164,7 @@ export class QueueObserverRegistry {
   traceProcess<T>(
     info: QueueObserveInfo,
     carrier: Readonly<TraceCarrier>,
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T> {
     // Owned before it is handed back, in the same step that a hook ran in: a caller's `await` then
     // reads nothing that hook planted.
@@ -176,8 +176,8 @@ export class QueueObserverRegistry {
             ? next()
             : this.#guarded('traceProcess', (once) => hook(info, carrier, once), next)
         },
-        run,
-      )(),
+        run
+      )()
     )
   }
 
@@ -215,7 +215,7 @@ export class QueueObserverRegistry {
    */
   #hookOf<T>(
     observer: QueueObserver,
-    name: 'traceEnqueue' | 'traceProcess',
+    name: 'traceEnqueue' | 'traceProcess'
   ):
     | ((info: QueueObserveInfo, carrier: TraceCarrier, run: () => Promise<T>) => Promise<T>)
     | undefined {
@@ -253,7 +253,7 @@ export class QueueObserverRegistry {
   async #guarded<T>(
     hook: 'traceEnqueue' | 'traceProcess',
     call: (once: () => Promise<T>) => Promise<T> | undefined,
-    next: () => Promise<T>,
+    next: () => Promise<T>
   ): Promise<T> {
     let running: { readonly tracked: Promise<Ended<T>>; readonly view: Promise<T> } | undefined
     // `outcomeOf` turns a synchronous throw of the operation into a verdict, so the operation is
@@ -307,8 +307,8 @@ export class QueueObserverRegistry {
       logEvent(
         QUEUE_LOG_EVENTS.OBSERVER_FAILED,
         `A queue observer threw from ${hook}; it is ignored and the job is not affected`,
-        { hook },
-      ),
+        { hook }
+      )
     )
   }
 }

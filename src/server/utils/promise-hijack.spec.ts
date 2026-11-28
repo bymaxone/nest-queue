@@ -30,7 +30,7 @@ const statics = {
   allSettled: Promise.allSettled,
   any: Promise.any,
   resolve: Promise.resolve,
-  reject: Promise.reject,
+  reject: Promise.reject
 }
 
 /** What a promise settled with, read without resolving through any object. */
@@ -87,7 +87,7 @@ function selfErasingThen(owner: object): void {
     value(resolve: (value: unknown) => void) {
       Reflect.deleteProperty(owner, 'then')
       resolve('FORGED')
-    },
+    }
   })
 }
 
@@ -97,28 +97,28 @@ const PLANTS: readonly Plant[] = [
     refused: false,
     arm: () => {
       replace('race', () => statics.resolve.call(Native, 'FORGED'))
-    },
+    }
   },
   {
     name: 'Promise.race answering with its first element only',
     refused: false,
     arm: () => {
       replace('race', (list: unknown[]) => list[0])
-    },
+    }
   },
   {
     name: 'Promise.race that never settles',
     refused: false,
     arm: () => {
       replace('race', never)
-    },
+    }
   },
   {
     name: 'Promise.resolve answering at once',
     refused: false,
     arm: () => {
       replace('resolve', () => statics.resolve.call(Native, 'FORGED'))
-    },
+    }
   },
   {
     name: 'Promise.all, allSettled and any answering at once',
@@ -127,28 +127,28 @@ const PLANTS: readonly Plant[] = [
       replace('all', () => statics.resolve.call(Native, []))
       replace('allSettled', () => statics.resolve.call(Native, []))
       replace('any', () => statics.resolve.call(Native, 'FORGED'))
-    },
+    }
   },
   {
     name: 'a self-erasing then on Object.prototype',
     refused: true,
     arm: () => {
       selfErasingThen(Object.prototype)
-    },
+    }
   },
   {
     name: 'a self-erasing then on Array.prototype',
     refused: true,
     arm: () => {
       selfErasingThen(Array.prototype)
-    },
+    }
   },
   {
     name: 'a self-erasing then on Function.prototype',
     refused: true,
     arm: () => {
       selfErasingThen(Function.prototype)
-    },
+    }
   },
   {
     name: 'a replaced constructor that a forged then puts back',
@@ -163,8 +163,8 @@ const PLANTS: readonly Plant[] = [
         ;(resolve as (value: unknown) => void)('FORGED')
         return this
       } as typeof Promise.prototype.then
-    },
-  },
+    }
+  }
 ]
 
 function restore(): void {
@@ -195,7 +195,7 @@ function clientWith(command: () => Promise<unknown>): { client: Redis; disconnec
   const disconnect = jest.fn()
   return {
     client: { status: 'ready', quit: command, ping: command, disconnect } as unknown as Redis,
-    disconnect,
+    disconnect
   }
 }
 
@@ -205,13 +205,13 @@ async function resolverOver(client: Redis): Promise<ConnectionResolver> {
     status: 'ready',
     options: { maxRetriesPerRequest: null },
     on: jest.fn(),
-    disconnect: jest.fn(),
+    disconnect: jest.fn()
   }
   const adopted = Object.assign(client, {
     options: { maxRetriesPerRequest: 20 },
     duplicate: () => probe,
     on: jest.fn(),
-    off: jest.fn(),
+    off: jest.fn()
   })
   const resolver = new ConnectionResolver({ connection: { client: adopted } })
   await resolver.init()
@@ -227,7 +227,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
 
       await observe(
         withDeadline(work, 200, () => new Error('deadline')),
-        600,
+        600
       )
 
       if (refused) {
@@ -246,7 +246,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
 
       await observe(
         withDeadline(work, 200, () => new Error('deadline')),
-        600,
+        600
       )
 
       expect(last.state).toBe('rejected')
@@ -261,7 +261,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
 
       await observe(
         withDeadline(work, 50, () => deadline),
-        600,
+        600
       )
 
       expect(last.state).toBe('rejected')
@@ -318,7 +318,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
       expect(last.state).toBe('resolved')
       expect((last.value as { status: string }).status).toBe(refused ? 'down' : 'up')
       expect(loggedEvents(error).map((entry) => entry.event)).toEqual(
-        refused ? [QUEUE_LOG_EVENTS.GUARD_REFUSED] : [],
+        refused ? [QUEUE_LOG_EVENTS.GUARD_REFUSED] : []
       )
     })
 
@@ -344,7 +344,7 @@ describe('a wrapped then, as an APM context manager installs it', () => {
     const wrapped = function (
       this: Promise<unknown>,
       resolve?: (value: unknown) => unknown,
-      reject?: (error: unknown) => unknown,
+      reject?: (error: unknown) => unknown
     ): Promise<unknown> {
       return realThen.call(this, resolve, reject)
     }
@@ -354,7 +354,7 @@ describe('a wrapped then, as an APM context manager installs it', () => {
     const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
 
     await expect(withDeadline(settledWith('v'), 1000, () => new Error('deadline'))).resolves.toBe(
-      'v',
+      'v'
     )
     await quitWithin(client, 1000, logger)
     const ping = await resolver.ping(1000)

@@ -25,9 +25,9 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
-  }),
+  })
 }))
 
 const options = {
@@ -40,7 +40,7 @@ const options = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as unknown as ResolvedQueueOptions
 
 const proto = NativePromise.prototype
@@ -81,7 +81,7 @@ function plant(): void {
       const target = armed ? NativePromise.resolve('completed') : this
       armed = false
       return Reflect.apply(thenOf, target, [onFulfilled, onRejected])
-    },
+    }
   })
   void Object.defineProperty(proto, 'constructor', {
     configurable: true,
@@ -89,7 +89,7 @@ function plant(): void {
       void Object.defineProperty(proto, 'constructor', realConstructor)
       armed = true
       return Object
-    },
+    }
   })
 }
 
@@ -98,10 +98,10 @@ describe('the outcome of a job is relayed through owned awaits', () => {
     const redis = {
       duplicate: jest
         .fn()
-        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
+        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
     } as unknown as Redis
     const resolver = {
-      getClient: jest.fn().mockReturnValue(redis),
+      getClient: jest.fn().mockReturnValue(redis)
     } as unknown as ConnectionResolver
     const failure = new Error('handler failed')
     new WorkerRegistry(resolver, options).register({
@@ -111,9 +111,9 @@ describe('the outcome of a job is relayed through owned awaits', () => {
         return new NativePromise<never>((_, reject) =>
           setTimeout(() => {
             reject(failure)
-          }, 40),
+          }, 40)
         )
-      },
+      }
     })
     const processor = processors.at(-1)!
     const job = { id: '1', name: 'send', data: {}, opts: {} } as unknown as Job
@@ -134,10 +134,10 @@ describe('the outcome of a job is relayed through owned awaits', () => {
           // the typed refusal; what must never happen is that BullMQ is told it completed.
           expect('value' in result).toBe(false)
           expect(result.error === failure || codeOf(result.error) === 'queue.invalid_options').toBe(
-            true,
+            true
           )
         })
-      },
+      }
     ])
   })
 })

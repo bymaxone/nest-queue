@@ -17,7 +17,7 @@ function snapshot(queue: string): QueueMetrics {
   return {
     queue,
     counts: { waiting: 1, active: 0, completed: 0, failed: 0, delayed: 0 },
-    collectedAt: new Date().toISOString(),
+    collectedAt: new Date().toISOString()
   }
 }
 
@@ -31,7 +31,7 @@ interface MockQueueService {
 function makeQueueService(queueNames: string[] = []): MockQueueService {
   return {
     getMetrics: jest.fn((name: string) => Promise.resolve(snapshot(name))),
-    getCachedQueues: jest.fn().mockReturnValue(new Map(queueNames.map((n) => [n, {}]))),
+    getCachedQueues: jest.fn().mockReturnValue(new Map(queueNames.map((n) => [n, {}])))
   }
 }
 
@@ -175,21 +175,21 @@ describe('MetricsService — a read in flight when the cache is invalidated', ()
             const base = snapshot(name)
             resolve({ ...base, counts: { ...base.counts, waiting } })
           })
-        }),
+        })
     )
     return {
       qs,
       service: makeService(qs),
       answer: (index, waiting) => {
         reads[index]?.(waiting)
-      },
+      }
     }
   }
 
   it.each([
     ['its queue', 'email'],
     ['the whole cache', undefined],
-    ['another queue', 'reports'],
+    ['another queue', 'reports']
   ])('answers its caller and caches nothing after an invalidate of %s', async (_label, target) => {
     const { qs, service, answer } = deferred()
     const early = service.get('email')
@@ -300,9 +300,9 @@ describe('MetricsService — getAllWithinBound', () => {
             answer: () => {
               resolve(snapshot(name))
             },
-            fail: reject,
+            fail: reject
           })
-        }),
+        })
     )
     return {
       qs,
@@ -312,7 +312,7 @@ describe('MetricsService — getAllWithinBound', () => {
       },
       fail: (error) => {
         for (const read of reads.splice(0)) read.fail(error)
-      },
+      }
     }
   }
 
@@ -325,7 +325,7 @@ describe('MetricsService — getAllWithinBound', () => {
       },
       (error: unknown) => {
         seen = error
-      },
+      }
     )
     return () => seen
   }
@@ -335,7 +335,7 @@ describe('MetricsService — getAllWithinBound', () => {
       makeQueueService(['email', 'reports']) as unknown as QueueService,
       true,
       TTL_MS,
-      BOUND_MS,
+      BOUND_MS
     )
 
     const all = await service.getAllWithinBound()
@@ -374,7 +374,7 @@ describe('MetricsService — getAllWithinBound', () => {
     const armed = global.setTimeout
     const spy = jest.spyOn(global, 'setTimeout').mockImplementation(((
       run: () => void,
-      ms: number,
+      ms: number
     ) => {
       const timer = armed(run, ms)
       if (ms === BOUND_MS) jest.spyOn(timer, 'unref').mockImplementation(unref)
@@ -461,7 +461,7 @@ describe('MetricsService — getAllWithinBound', () => {
     const armed = jest.spyOn(globalThis, 'setTimeout')
 
     await expect(service.getAllWithinBound()).rejects.toMatchObject({
-      response: { error: { code: QUEUE_ERROR_CODES.METRICS_DISABLED } },
+      response: { error: { code: QUEUE_ERROR_CODES.METRICS_DISABLED } }
     })
 
     expect(armed).not.toHaveBeenCalled()

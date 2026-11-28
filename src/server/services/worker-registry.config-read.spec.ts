@@ -16,7 +16,7 @@ const getClient = jest.fn()
 function makeRegistry(): WorkerRegistry {
   return new WorkerRegistry(
     { getClient } as unknown as ConnectionResolver,
-    {} as unknown as ResolvedQueueOptions,
+    {} as unknown as ResolvedQueueOptions
   )
 }
 
@@ -27,8 +27,8 @@ function throwing(boom: Error): never {
     {
       getOwnPropertyDescriptor: () => {
         throw boom
-      },
-    },
+      }
+    }
   ) as never
 }
 
@@ -55,14 +55,14 @@ describe('a worker configuration that cannot be read is refused', () => {
 
   it.each([
     ['register', (config: never) => makeRegistry().register(config)],
-    ['registerSandboxed', (config: never) => makeRegistry().registerSandboxed(config)],
+    ['registerSandboxed', (config: never) => makeRegistry().registerSandboxed(config)]
   ])('%s ends in WORKER_REGISTRATION_FAILED with the host error as the cause', (_name, call) => {
     const boom = new Error('host')
 
     expect(refusalOf(() => call(throwing(boom)))).toEqual({
       code: 'queue.worker_registration_failed',
       reason: 'the worker configuration could not be read',
-      cause: boom,
+      cause: boom
     })
     expect(getClient).not.toHaveBeenCalled()
   })

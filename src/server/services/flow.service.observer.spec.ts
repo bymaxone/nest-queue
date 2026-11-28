@@ -18,11 +18,11 @@ jest.mock('bullmq', () => ({
   FlowProducer: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn().mockResolvedValue({ job: { id: 'root' } }),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
-  }),
+  })
 }))
 
 const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
@@ -31,10 +31,10 @@ const metadata = JSON.stringify({ traceparent })
 /** A flow service over a stub connection. */
 function makeFlow(
   observers?: QueueObserverRegistry,
-  telemetry?: Telemetry,
+  telemetry?: Telemetry
 ): { service: FlowService; producer: (typeof producers)[number] } {
   const connection = {
-    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } }),
+    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } })
   } as unknown as ConnectionResolver
   const service = new FlowService(connection, true, 'bull', telemetry, 3000, observers)
   const producer = producers.at(-1)
@@ -51,7 +51,7 @@ function writing(): { observers: QueueObserverRegistry; infos: unknown[] } {
       infos.push(info)
       carrier.traceparent = traceparent
       return run()
-    },
+    }
   })
   return { observers, infos }
 }
@@ -60,7 +60,7 @@ function writing(): { observers: QueueObserverRegistry; infos: unknown[] } {
 const tree = (): FlowJob => ({
   name: 'parent',
   queueName: 'orders',
-  children: [{ name: 'child', queueName: 'stock' }],
+  children: [{ name: 'child', queueName: 'stock' }]
 })
 
 beforeEach(() => {

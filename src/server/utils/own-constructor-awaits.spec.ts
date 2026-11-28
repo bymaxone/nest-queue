@@ -18,7 +18,7 @@ import { withCommandTimeoutCode } from './command-timeout'
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
     .AbstractConnector,
-  Redis: jest.fn(),
+  Redis: jest.fn()
 }))
 
 /** A host with a replaced `then` and a `constructor` getter it can plant and that erases itself. */
@@ -36,9 +36,9 @@ function hostileHost(): { plant: () => void; restore: () => void } {
       armed = false
       return Reflect.apply(realThen.value as () => unknown, target, [
         onFulfilled,
-        onRejected,
+        onRejected
       ]) as unknown
-    },
+    }
   })
   return {
     plant: () => {
@@ -48,13 +48,13 @@ function hostileHost(): { plant: () => void; restore: () => void } {
           void Object.defineProperty(proto, 'constructor', original)
           armed = true
           return Object
-        },
+        }
       })
     },
     restore: () => {
       void Object.defineProperty(proto, 'constructor', original)
       void Object.defineProperty(proto, 'then', realThen)
-    },
+    }
   }
 }
 
@@ -67,7 +67,7 @@ function plantingValue(host: { plant: () => void }, onRead = 2): { job: { id: st
       reads += 1
       if (reads === onRead) host.plant()
       return undefined
-    },
+    }
   })
   return value
 }
@@ -77,7 +77,7 @@ function finishAfter(
   ms: number,
   host: { restore: () => void },
   check: () => void,
-  done: jest.DoneCallback,
+  done: jest.DoneCallback
 ): void {
   setTimeout(() => {
     host.restore()
@@ -99,30 +99,30 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
         new NativePromise((resolve) =>
           setTimeout(() => {
             resolve(traced)
-          }, 20),
+          }, 20)
         ),
       () =>
         new NativePromise((_, reject) =>
           setTimeout(() => {
             reject(new Error('refused'))
-          }, 80),
-        ),
+          }, 80)
+        )
     ]
     let next = 0
     const flows: FlowJob[] = [
       { name: 'a', queueName: 'q' },
-      { name: 'b', queueName: 'q' },
+      { name: 'b', queueName: 'q' }
     ]
     const run = runFlowBulk(
       flows,
       () => withCommandTimeoutCode('add', () => 1, trees[next++]?.() as Promise<JobNode>),
       'addFlowBulk',
-      10,
+      10
     )
     let seen = 'pending'
     void run.done.then(
       () => (seen = 'resolved'),
-      () => (seen = 'rejected'),
+      () => (seen = 'rejected')
     )
 
     finishAfter(
@@ -131,14 +131,14 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
       () => {
         expect(seen).toBe('rejected')
       },
-      done,
+      done
     )
   })
 
   /** An observer that starts the operation and answers with `traced` once `answer` says so. */
   function observerAnswering(
     traced: unknown,
-    answer: (resolve: () => void) => void,
+    answer: (resolve: () => void) => void
   ): QueueObserverRegistry {
     const registry = new QueueObserverRegistry()
     registry.register({
@@ -149,7 +149,7 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
             resolve(traced)
           })
         })
-      },
+      }
     } as never)
     return registry
   }
@@ -165,12 +165,12 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
           new NativePromise((_, reject) =>
             setTimeout(() => {
               reject(failure)
-            }, 40),
-          ),
+            }, 40)
+          )
       )
       .then(
         () => (seen = 'resolved'),
-        (error: unknown) => (seen = error),
+        (error: unknown) => (seen = error)
       )
     return () => seen
   }
@@ -189,7 +189,7 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
       () => {
         expect(seen()).toBe(failure)
       },
-      done,
+      done
     )
   })
 
@@ -217,7 +217,7 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
       let seen = 'pending'
       void resolver.init().then(
         () => (seen = 'resolved'),
-        () => (seen = 'rejected'),
+        () => (seen = 'rejected')
       )
 
       finishAfter(
@@ -231,7 +231,7 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
             client.emit('ready')
           }
         },
-        done,
+        done
       )
     })
   })

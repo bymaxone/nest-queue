@@ -25,7 +25,7 @@ describe('disconnectUnlessEnded', () => {
       disconnectUnlessEnded(client)
 
       expect(disconnect).toHaveBeenCalledTimes(1)
-    },
+    }
   )
 
   it('leaves a client that has already ended alone', () => {

@@ -21,27 +21,27 @@ const WRAPPERS = [
     opening: 'All sentinels are unreachable',
     marker: ' Last error: ',
     message: 'All sentinels are unreachable; the text of the last error is not kept',
-    coded: true,
+    coded: true
   },
   // Before the error form: a data reply is copied whole and may hold the other marker.
   {
     opening: 'Command queue state error',
     marker: ' Last reply: ',
     message: 'Command queue state error; the text of the last reply is not kept',
-    coded: false,
+    coded: false
   },
   {
     opening: 'Command queue state error',
     marker: ' Last error: ',
     message: 'Command queue state error; the text of the last reply is not kept',
-    coded: true,
+    coded: true
   },
   {
     opening: 'Failed to add repeatable job for next iteration: ',
     marker: 'iteration: ',
     message: 'A job scheduler iteration was not added; the text of the cause is not kept',
-    coded: true,
-  },
+    coded: true
+  }
 ] as const
 
 /** How many errors of a chain are looked at; a longer one is replaced without being read further. */

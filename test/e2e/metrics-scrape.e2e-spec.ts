@@ -63,7 +63,7 @@ beforeAll(async () => {
     execFileSync('pnpm', ['build'], { cwd: root })
   }
   host = spawn(process.execPath, [resolve(__dirname, 'fixtures/metrics-host.child.mjs')], {
-    env: { ...process.env, REDIS_URL: redis.url },
+    env: { ...process.env, REDIS_URL: redis.url }
   })
   url = await ready(host)
 }, 90_000)

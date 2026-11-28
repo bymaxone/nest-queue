@@ -83,7 +83,7 @@ describe('a constructor replaced before the guard loaded is not taken for the in
     expect(
       refusalCode(() => {
         guard.assertPrototypeClean()
-      }),
+      })
     ).toBe('queue.invalid_options')
   })
 

@@ -13,7 +13,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
-  writeFileSync,
+  writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -51,8 +51,8 @@ function repo(files: Record<string, string>, required: readonly string[]): strin
       "const text = readFileSync(file, 'utf8')",
       "appendFileSync('log.jsonl', JSON.stringify(text) + '\\n')",
       `const required = ${JSON.stringify(required)}`,
-      'process.exit(required.every((snippet) => text.includes(snippet)) ? 0 : 1)',
-    ].join('\n'),
+      'process.exit(required.every((snippet) => text.includes(snippet)) ? 0 : 1)'
+    ].join('\n')
   )
   symlinkSync(REPOSITORY_MODULES, join(root, 'node_modules'))
   spawnSync('git', ['add', 'package.json', 'checker.mjs', ...Object.keys(files)], { cwd: root })
@@ -62,7 +62,7 @@ function repo(files: Record<string, string>, required: readonly string[]): strin
 /** Runs the script against `root`, with the checker as the test command unless `args` say otherwise. */
 function run(
   root: string,
-  args: readonly string[] = ['--', 'node', 'checker.mjs', '{file}'],
+  args: readonly string[] = ['--', 'node', 'checker.mjs', '{file}']
 ): Result {
   const result = spawnSync('node', [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
@@ -110,7 +110,7 @@ describe('mutate-const-tables', () => {
       'export const T = { b: 2 } as const\n',
       'export const T = { a: 2, b: 2 } as const\n',
       'export const T = { a: 1 } as const\n',
-      'export const T = { a: 1, b: 3 } as const\n',
+      'export const T = { a: 1, b: 3 } as const\n'
     ])
   })
 
@@ -148,7 +148,7 @@ describe('mutate-const-tables', () => {
       "    deep: 'v'",
       '  },',
       '} as const',
-      '',
+      ''
     ].join('\n')
     const root = repo({ 'src/table.ts': source }, [])
 
@@ -182,7 +182,7 @@ describe('mutate-const-tables', () => {
       run(root)
 
       expect(seen(root)).toHaveLength(0)
-    },
+    }
   )
 
   // `--only` narrows the run to the files whose path contains the text.
@@ -208,7 +208,7 @@ describe('mutate-const-tables', () => {
     const root = repo({ 'src/table.ts': TABLE }, [])
     writeFileSync(
       join(root, 'env.mjs'),
-      "import { appendFileSync } from 'node:fs'\nappendFileSync('env.log', `${process.argv[2]}|${process.env.MUTATED_FILE}\\n`)\n",
+      "import { appendFileSync } from 'node:fs'\nappendFileSync('env.log', `${process.argv[2]}|${process.env.MUTATED_FILE}\\n`)\n"
     )
 
     run(root, ['--', 'node', 'env.mjs', '{file}'])
@@ -244,7 +244,7 @@ describe('mutate-const-tables', () => {
   it('should name the file the command fails on when it passes on another', () => {
     const root = repo({ 'src/a.ts': TABLE, 'src/b.ts': 'export const U = { c: 3 } as const\n' }, [
       'a: 1',
-      'b: 2',
+      'b: 2'
     ])
 
     const result = run(root)
@@ -260,7 +260,7 @@ describe('mutate-const-tables', () => {
   it('should not run the command on a file without a table', () => {
     const root = repo({ 'src/a.ts': TABLE, 'src/b.ts': 'export const none = 1\n' }, [
       'a: 1',
-      'b: 2',
+      'b: 2'
     ])
 
     const result = run(root)
@@ -309,7 +309,7 @@ describe('mutate-const-tables', () => {
   it('should skip a tracked file that no longer exists', () => {
     const root = repo({ 'src/table.ts': TABLE, 'src/gone.ts': TABLE.replace('T', 'G') }, [
       'a: 1',
-      'b: 2',
+      'b: 2'
     ])
     rmSync(join(root, 'src/gone.ts'))
 
@@ -328,11 +328,11 @@ describe('mutate-const-tables', () => {
       [
         "import { readFileSync } from 'node:fs'",
         "if (readFileSync('src/table.ts', 'utf8').includes('a: 1, b: 2')) process.exit(0)",
-        'setTimeout(() => undefined, 60_000)',
-      ].join('\n'),
+        'setTimeout(() => undefined, 60_000)'
+      ].join('\n')
     )
     const child = spawn('node', [SCRIPT, '--root', root, '--', 'node', 'hang.mjs'], {
-      stdio: 'ignore',
+      stdio: 'ignore'
     })
     const closed = new Promise<number | null>((done) => child.once('close', done))
     const deadline = Date.now() + 20_000
@@ -350,7 +350,7 @@ describe('mutate-const-tables', () => {
   // a command that pins nothing must show both entries as survivors.
   it.each([
     ['a comment', 'export const T = { a: 1 } as /* keep */ const\n'],
-    ['a line break', 'export const T = { a: 1 } as\nconst\n'],
+    ['a line break', 'export const T = { a: 1 } as\nconst\n']
   ])('should find a table with %s between as and const', (_label, source) => {
     const root = repo({ 'src/table.ts': source }, [])
 

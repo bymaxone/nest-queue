@@ -87,7 +87,7 @@ describe('QueueObserverRegistry in a process of its own', () => {
       traceEnqueue: (_info, _carrier, run) => {
         void run()
         return Promise.resolve('here') as never
-      },
+      }
     })
     await expect(here.traceEnqueue({ queue: 'q' }, () => Promise.reject(own))).rejects.toBe(own)
 
@@ -95,7 +95,7 @@ describe('QueueObserverRegistry in a process of its own', () => {
     const built = spawnSync(
       join(ROOT, 'node_modules', '.bin', 'tsup'),
       [ENTRY, '--no-config', '--format', 'cjs', '--out-dir', directory, '--silent'],
-      { cwd: ROOT, encoding: 'utf8' },
+      { cwd: ROOT, encoding: 'utf8' }
     )
     expect(built.status).toBe(0)
     const script = join(directory, 'run.cjs')
@@ -104,7 +104,7 @@ describe('QueueObserverRegistry in a process of its own', () => {
     const run = spawnSync(process.execPath, [script, bundle], {
       cwd: ROOT,
       encoding: 'utf8',
-      env: { ...process.env, ...strykerMutant(), NODE_PATH: join(ROOT, 'node_modules') },
+      env: { ...process.env, ...strykerMutant(), NODE_PATH: join(ROOT, 'node_modules') }
     })
 
     expect(run.status).toBe(0)
@@ -114,7 +114,7 @@ describe('QueueObserverRegistry in a process of its own', () => {
       // A logger whose warn throws, as a host transport can: the observer's failure is logged through it
       // and neither the enqueue nor the process is affected.
       loud: 'done',
-      unhandled: 0,
+      unhandled: 0
     })
   })
 })

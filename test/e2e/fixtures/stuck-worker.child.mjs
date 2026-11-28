@@ -21,9 +21,9 @@ Module({
   imports: [
     BymaxQueueModule.forRoot({
       connection: { url: process.env.REDIS_URL },
-      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS ?? 1000) },
-    }),
-  ],
+      shutdown: { drainTimeoutMs: Number(process.env.DRAIN_TIMEOUT_MS ?? 1000) }
+    })
+  ]
 })(Host)
 
 try {
@@ -39,7 +39,7 @@ try {
         if (settlesAfter > 0) setTimeout(resolve, settlesAfter)
       })
     },
-    options: { lockDuration: 2000 },
+    options: { lockDuration: 2000 }
   })
   await app.get(QueueService).enqueue('stuck', 'job', {})
   for (let i = 0; i < 100 && !active; i++) await new Promise((resolve) => setTimeout(resolve, 100))

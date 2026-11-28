@@ -21,7 +21,7 @@ function refusalDetails(): unknown {
 describe('a then planted on a prototype an array or a function reaches', () => {
   it.each([
     ['Array.prototype', Array.prototype],
-    ['Function.prototype', Function.prototype],
+    ['Function.prototype', Function.prototype]
   ])('is counted once on %s, and only the count is reported', (_name, owner) => {
     void Object.defineProperty(owner, 'then', { value: 1, configurable: true })
     let details: unknown
@@ -33,7 +33,7 @@ describe('a then planted on a prototype an array or a function reaches', () => {
 
     expect(details).toEqual({
       reason: 'Object.prototype holds keys the libraries would read as their own',
-      count: 1,
+      count: 1
     })
     expect(JSON.stringify(details)).not.toContain('then')
   })

@@ -88,7 +88,7 @@ describe('duplicateConnection on a client with sentinels', () => {
       maxRetriesPerRequest: null,
       enableOfflineQueue: true,
       commandTimeout: undefined,
-      lazyConnect: true,
+      lazyConnect: true
     })
     expect('commandTimeout' in override).toBe(true)
   })
@@ -156,7 +156,7 @@ describe('duplicateConnection on a client with sentinels', () => {
 describe('duplicateConnection on a client without sentinels', () => {
   it.each([
     ['empty options', {}],
-    ['no options at all', undefined],
+    ['no options at all', undefined]
   ])('duplicates as before, with no lazy override and no wrapping: %s', (_name, options) => {
     const fake = fakeClient(options)
 
@@ -167,7 +167,7 @@ describe('duplicateConnection on a client without sentinels', () => {
     expect(override).toEqual({
       maxRetriesPerRequest: null,
       enableOfflineQueue: true,
-      commandTimeout: undefined,
+      commandTimeout: undefined
     })
     expect('lazyConnect' in override).toBe(false)
     expect(fake.copy.connector.connect).toBe(fake.connect)
@@ -292,7 +292,7 @@ async function connectedPair(): Promise<{ client: Redis; copy: Redis }> {
     lazyConnect: true,
     retryStrategy: () => 50,
     sentinelRetryStrategy: () => 50,
-    disconnectTimeout: 20,
+    disconnectTimeout: 20
   })
   closers.push(() => {
     client.disconnect()
@@ -326,7 +326,7 @@ function reconnect(copy: Redis): Promise<Error | 'ready'> {
     })
     copy.once('end', () => {
       resolve(
-        errors.find((e) => e instanceof QueueException) ?? errors.at(-1) ?? new Error('ended'),
+        errors.find((e) => e instanceof QueueException) ?? errors.at(-1) ?? new Error('ended')
       )
     })
   })
@@ -436,7 +436,7 @@ function sentinelClient(sentinelPort: number): Redis {
     lazyConnect: true,
     retryStrategy: () => 50,
     sentinelRetryStrategy: () => 50,
-    disconnectTimeout: 20,
+    disconnectTimeout: 20
   })
   closers.push(() => {
     client.disconnect()
@@ -462,7 +462,7 @@ interface ProbeBuilder {
 function probeOf(client: Redis, port: number): Redis {
   const probe = (client as unknown as { connector: ProbeBuilder }).connector.connectToSentinel({
     host: '127.0.0.1',
-    port,
+    port
   })
   closers.push(() => {
     probe.disconnect()
@@ -486,7 +486,7 @@ describe('the probe a guarded sentinel client opens to ask a sentinel', () => {
     expect(authsOf(sentinel.commands)).toHaveLength(1)
     expect(authsOf(master.commands)).toEqual([])
     expect(sentinel.commands.some((c) => c[1]?.toLowerCase() === 'get-master-addr-by-name')).toBe(
-      true,
+      true
     )
     probes.mockRestore()
   })

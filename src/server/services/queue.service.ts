@@ -11,7 +11,7 @@ import {
   type JobsOptions,
   Queue,
   type QueueOptions,
-  type RepeatOptions,
+  type RepeatOptions
 } from 'bullmq'
 import { BYMAX_QUEUE_RESOLVED_OPTIONS } from '../bymax-queue.constants'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
@@ -61,14 +61,14 @@ type CleanableStatus = 'completed' | 'failed' | 'delayed' | 'wait' | 'active' | 
  */
 function assertValidCron(
   repeat: JobSchedulerRepeatOptions,
-  queueOptions: ResolvedQueueOptions['queueOptions'],
+  queueOptions: ResolvedQueueOptions['queueOptions']
 ): void {
   if (queueOptions.settings?.repeatStrategy !== undefined) return
   try {
     defaultRepeatStrategy(Date.now(), repeat)
   } catch {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, HttpStatus.BAD_REQUEST, {
-      reason: 'pattern must be a valid cron expression (5- or 6-field)',
+      reason: 'pattern must be a valid cron expression (5- or 6-field)'
     })
   }
 }
@@ -89,7 +89,7 @@ const REPEAT_OPTION_TABLE = {
   offset: true,
   prevMillis: true,
   jobId: true,
-  tz: true,
+  tz: true
 } as const satisfies Record<keyof RepeatOptions, true>
 const REPEAT_OPTION_KEYS: readonly string[] = Object.keys(REPEAT_OPTION_TABLE)
 
@@ -110,7 +110,7 @@ export class QueueService {
     @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly options: ResolvedQueueOptions,
     @Optional()
     @Inject(QueueObserverRegistry)
-    private readonly observers?: QueueObserverRegistry,
+    private readonly observers?: QueueObserverRegistry
   ) {}
 
   /**
@@ -120,7 +120,7 @@ export class QueueService {
   private observed<T>(
     queueName: string,
     jobName: string | undefined,
-    run: (carrier: TraceCarrier) => Promise<T>,
+    run: (carrier: TraceCarrier) => Promise<T>
   ): Promise<T> {
     if (this.observers === undefined) return run({})
     const info = jobName === undefined ? { queue: queueName } : { queue: queueName, job: jobName }
@@ -142,7 +142,7 @@ export class QueueService {
    */
   getOrCreateQueue<TData = unknown, TResult = unknown>(
     queueName: string,
-    overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>,
+    overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
   ): Queue<TData, TResult> {
     const existing = this.#queues.get(queueName)
     // The cache is keyed by name and holds default-generic Queues; the caller
@@ -157,7 +157,7 @@ export class QueueService {
       defaultJobOptions: this.options.defaultJobOptions,
       ...this.options.queueOptions,
       ...(this.options.telemetry ? { telemetry: this.options.telemetry } : {}),
-      ...overrides,
+      ...overrides
     })
     attachDefaultErrorListener(queue, this.logger, 'Queue', queueName)
     this.#queues.set(queueName, queue)
@@ -197,7 +197,7 @@ export class QueueService {
     return withCommandTimeoutCode(
       operation,
       () => this.connection.getClient().options.commandTimeout ?? this.options.commandTimeoutMs,
-      guarded,
+      guarded
     )
   }
 
@@ -268,14 +268,14 @@ export class QueueService {
     queueName: string,
     jobName: string,
     data: TData,
-    options?: JobsOptions,
+    options?: JobsOptions
   ): Promise<TypedJob<TData, TResult>> {
     assertPrototypeClean()
     const checked = assertJobInputs(options, 'options')
     const job = await this.observed(queueName, jobName, (carrier) =>
       this.call('enqueue', queueName, () =>
-        this.queueFor(queueName).add(jobName, data, this.stamp(checked, carrier)),
-      ),
+        this.queueFor(queueName).add(jobName, data, this.stamp(checked, carrier))
+      )
     )
     return job
   }
@@ -294,12 +294,12 @@ export class QueueService {
    */
   async enqueueBulk<TData = unknown, TResult = unknown>(
     queueName: string,
-    jobs: readonly BulkJob<TData>[],
+    jobs: readonly BulkJob<TData>[]
   ): Promise<TypedJob<TData, TResult>[]> {
     assertPrototypeClean()
     const copied = readBulkJobs(jobs, MAX_BULK_SIZE)
     const checked = copied.map((job, index) =>
-      assertJobInputs(job.options, `jobs[${String(index)}].options`),
+      assertJobInputs(job.options, `jobs[${String(index)}].options`)
     )
     try {
       const created = await this.observed(queueName, undefined, (carrier) =>
@@ -308,9 +308,9 @@ export class QueueService {
             copied.map((job, index) => {
               const opts = this.stamp(checked[index], carrier)
               return { name: job.name, data: job.data, ...(opts === undefined ? {} : { opts }) }
-            }),
-          ),
-        ),
+            })
+          )
+        )
       )
       return created
     } catch (err) {
@@ -324,10 +324,10 @@ export class QueueService {
           QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED,
           HttpStatus.INTERNAL_SERVER_ERROR,
           {
-            operation: 'enqueueBulk',
-          },
+            operation: 'enqueueBulk'
+          }
         ),
-        { cause: redactRedisError(err) },
+        { cause: redactRedisError(err) }
       )
     }
   }
@@ -340,7 +340,7 @@ export class QueueService {
    */
   async getJob<TData = unknown, TResult = unknown>(
     queueName: string,
-    jobId: string,
+    jobId: string
   ): Promise<TypedJob<TData, TResult> | null> {
     // A reserved id can never be a job, so there is nothing to read; the key under it is not a job hash.
     if (isReservedJobId(jobId)) return null
@@ -362,11 +362,11 @@ export class QueueService {
     queueName: string,
     status: JobStatus,
     start = 0,
-    end = 50,
+    end = 50
   ): Promise<TypedJob<TData, TResult>[]> {
     assertPageWindow('getJobs', 'jobs', start, end)
     const jobs = await this.call('getJobs', queueName, () =>
-      this.queueFor(queueName).getJobs([status], start, end),
+      this.queueFor(queueName).getJobs([status], start, end)
     )
     return jobs
   }
@@ -378,12 +378,12 @@ export class QueueService {
    */
   async getMetrics(queueName: string): Promise<QueueMetrics> {
     const counts = await this.call('getMetrics', queueName, () =>
-      this.queueFor(queueName).getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed'),
+      this.queueFor(queueName).getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed')
     )
     return {
       queue: queueName,
       counts: counts as QueueMetrics['counts'],
-      collectedAt: new Date().toISOString(),
+      collectedAt: new Date().toISOString()
     }
   }
 
@@ -409,7 +409,7 @@ export class QueueService {
     queueName: string,
     schedulerId: string,
     repeat: JobSchedulerRepeatOptions,
-    template?: { name?: string; data?: TData; opts?: JobsOptions },
+    template?: { name?: string; data?: TData; opts?: JobsOptions }
   ): Promise<Job<TData, TResult> | undefined> {
     assertPrototypeClean()
     // The schedule and the template are the host's: each is read once, here, and what is checked is what
@@ -418,9 +418,9 @@ export class QueueService {
       'the schedule',
       () => ({
         repeat: readKeysOf(repeat, REPEAT_OPTION_KEYS),
-        template: readKeysOf(template, ['name', 'data', 'opts']),
+        template: readKeysOf(template, ['name', 'data', 'opts'])
       }),
-      invalidRepeat,
+      invalidRepeat
     )
     repeat = given.repeat
     template = given.template
@@ -433,11 +433,11 @@ export class QueueService {
     const jobTemplate = {
       name: template?.name ?? schedulerId,
       data: template?.data ?? {},
-      ...(templateOptions === undefined ? {} : { opts: templateOptions }),
+      ...(templateOptions === undefined ? {} : { opts: templateOptions })
     }
     if ('pattern' in repeat) assertValidCron(repeat, this.options.queueOptions)
     const job = await this.call('upsertJobScheduler', queueName, () =>
-      queue.upsertJobScheduler(schedulerId, repeat, jobTemplate),
+      queue.upsertJobScheduler(schedulerId, repeat, jobTemplate)
     )
     return job as Job<TData, TResult>
   }
@@ -451,7 +451,7 @@ export class QueueService {
    */
   async removeJobScheduler(queueName: string, schedulerId: string): Promise<boolean> {
     return this.call('removeJobScheduler', queueName, () =>
-      this.queueFor(queueName).removeJobScheduler(schedulerId),
+      this.queueFor(queueName).removeJobScheduler(schedulerId)
     )
   }
 
@@ -470,11 +470,11 @@ export class QueueService {
     queueName: string,
     start = 0,
     end = 50,
-    asc = true,
+    asc = true
   ): Promise<Awaited<ReturnType<Queue['getJobSchedulers']>>> {
     assertPageWindow('getJobSchedulers', 'schedulers', start, end)
     return this.call('getJobSchedulers', queueName, () =>
-      this.queueFor(queueName).getJobSchedulers(start, end, asc),
+      this.queueFor(queueName).getJobSchedulers(start, end, asc)
     )
   }
 
@@ -502,10 +502,10 @@ export class QueueService {
     queueName: string,
     gracePeriodMs: number,
     limit: number,
-    status?: CleanableStatus,
+    status?: CleanableStatus
   ): Promise<string[]> {
     return this.call('cleanQueue', queueName, () =>
-      this.queueFor(queueName).clean(gracePeriodMs, limit, status),
+      this.queueFor(queueName).clean(gracePeriodMs, limit, status)
     )
   }
 
@@ -543,7 +543,7 @@ export class QueueService {
 const PASSED_THROUGH: ReadonlySet<string> = new Set([
   QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
   QUEUE_ERROR_CODES.STORAGE_FULL,
-  QUEUE_ERROR_CODES.INVALID_OPTIONS,
+  QUEUE_ERROR_CODES.INVALID_OPTIONS
 ])
 
 /** The stable code a `QueueException` carries in its response envelope. */

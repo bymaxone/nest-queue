@@ -17,12 +17,12 @@ import {
   PROCESSOR_METADATA_KEY,
   PROCESS_HANDLERS_METADATA_KEY,
   WORKER_EVENT_LISTENERS_METADATA_KEY,
-  QUEUE_EVENT_LISTENERS_METADATA_KEY,
+  QUEUE_EVENT_LISTENERS_METADATA_KEY
 } from '../decorators/metadata-keys.constants'
 import type {
   ProcessorMetadata,
   ProcessHandlerMetadata,
-  QueueEventListenerMetadata,
+  QueueEventListenerMetadata
 } from '../interfaces/processor-metadata.interface'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
@@ -34,7 +34,7 @@ import { logEvent, logFailure, QUEUE_LOG_EVENTS, writeLog } from '../utils/log-e
 const apply = Reflect.apply
 const isPrototypeOf = Object.getOwnPropertyDescriptor(Object.prototype, 'isPrototypeOf')?.value as (
   this: object,
-  value: unknown,
+  value: unknown
 ) => boolean
 
 /** Stable code in the log line of a failing `@OnWorkerEvent` / `@OnQueueEvent` handler. */
@@ -80,7 +80,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
   constructor(
     @Inject(DiscoveryService) private readonly discovery: DiscoveryService,
     @Inject(WorkerRegistry) private readonly workers: WorkerRegistry,
-    @Inject(QueueEventsRegistry) private readonly events: QueueEventsRegistry,
+    @Inject(QueueEventsRegistry) private readonly events: QueueEventsRegistry
   ) {}
 
   /**
@@ -127,7 +127,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
    */
   buildDispatcher(
     instance: Record<string | symbol, unknown>,
-    handlers: ProcessHandlerMetadata[],
+    handlers: ProcessHandlerMetadata[]
   ): (job: Job, signal?: AbortSignal) => Promise<unknown> {
     type Handler = (job: Job, signal?: AbortSignal) => Promise<unknown>
     const namedHandlers = new Map<string, Handler>()
@@ -151,8 +151,8 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       return Promise.reject(
         new Error(
           `No handler registered for job name "${job.name}" on queue — ` +
-            'add a matching @Process("name") or a catch-all @Process() method.',
-        ),
+            'add a matching @Process("name") or a catch-all @Process() method.'
+        )
       )
     }
   }
@@ -168,7 +168,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
   private wireProcessor(
     instance: Record<string | symbol, unknown>,
     ctor: object,
-    processorMeta: ProcessorMetadata,
+    processorMeta: ProcessorMetadata
   ): void {
     const { queueName, workerOptions } = processorMeta
     this.claimQueue(processorMeta)
@@ -180,14 +180,14 @@ export class ProcessorDiscoveryService implements OnModuleInit {
     const worker = this.workers.register({
       queueName,
       handler: dispatcher,
-      options: workerOptions,
+      options: workerOptions
     })
 
     this.bindListeners(
       worker,
       instance,
       listenersOf(ctor, WORKER_EVENT_LISTENERS_METADATA_KEY),
-      '@OnWorkerEvent',
+      '@OnWorkerEvent'
     )
 
     const queueListeners = listenersOf(ctor, QUEUE_EVENT_LISTENERS_METADATA_KEY)
@@ -196,7 +196,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
         this.events.getOrCreate(queueName),
         instance,
         queueListeners,
-        '@OnQueueEvent',
+        '@OnQueueEvent'
       )
     }
   }
@@ -214,7 +214,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       throw new QueueException(
         QUEUE_ERROR_CODES.DUPLICATE_PROCESSOR,
         HttpStatus.INTERNAL_SERVER_ERROR,
-        { queueName },
+        { queueName }
       )
     }
     this.registeredQueues.add(queueName)
@@ -228,8 +228,8 @@ export class ProcessorDiscoveryService implements OnModuleInit {
           `Queue "${queueName}": concurrency was not specified — ` +
             `defaulting to concurrency=${String(DEFAULT_WORKER_CONCURRENCY)}. ` +
             'Set an explicit concurrency for production workloads.',
-          { queue: queueName, concurrency: DEFAULT_WORKER_CONCURRENCY },
-        ),
+          { queue: queueName, concurrency: DEFAULT_WORKER_CONCURRENCY }
+        )
       )
     }
   }
@@ -247,7 +247,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
     emitter: GenericEmitter,
     instance: Record<string | symbol, unknown>,
     listeners: readonly QueueEventListenerMetadata[],
-    decorator: string,
+    decorator: string
   ): void {
     for (const { eventName, methodKey } of listeners) {
       const method = instance[methodKey]
@@ -257,8 +257,8 @@ export class ProcessorDiscoveryService implements OnModuleInit {
           this.guardListener(instance, method as (...args: unknown[]) => unknown, {
             decorator,
             eventName,
-            methodKey,
-          }),
+            methodKey
+          })
         )
       }
     }
@@ -281,7 +281,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
   private guardListener(
     instance: object,
     method: (...args: unknown[]) => unknown,
-    origin: { decorator: string; eventName: string; methodKey: string | symbol },
+    origin: { decorator: string; eventName: string; methodKey: string | symbol }
   ): (...args: unknown[]) => void {
     const report = (cause: unknown): void => {
       writeLog(
@@ -293,8 +293,8 @@ export class ProcessorDiscoveryService implements OnModuleInit {
             `${instance.constructor.name}.${String(origin.methodKey)} failed ` +
             `(${EVENT_HANDLER_FAILED})`,
           cause,
-          { decorator: origin.decorator, eventName: origin.eventName },
-        ),
+          { decorator: origin.decorator, eventName: origin.eventName }
+        )
       )
     }
     return (...args: unknown[]): void => {

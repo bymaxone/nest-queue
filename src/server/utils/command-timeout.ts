@@ -22,12 +22,12 @@ import { redactRedisError, redisFailure } from './redact-redis-error'
 export function timeoutException(
   operation: string,
   timeoutMs: number,
-  cause?: unknown,
+  cause?: unknown
 ): QueueException {
   const exception = new QueueException(
     QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
     HttpStatus.SERVICE_UNAVAILABLE,
-    { operation, timeoutMs },
+    { operation, timeoutMs }
   )
   if (cause !== undefined) exception.cause = redactRedisError(cause)
   return exception
@@ -46,12 +46,12 @@ export function timeoutException(
 export function unavailableException(
   operation: string,
   cause: unknown,
-  reason: 'offline' | 'unavailable' = 'offline',
+  reason: 'offline' | 'unavailable' = 'offline'
 ): QueueException {
   const exception = new QueueException(
     QUEUE_ERROR_CODES.CONNECTION_TIMEOUT,
     HttpStatus.SERVICE_UNAVAILABLE,
-    { operation, reason },
+    { operation, reason }
   )
   exception.cause = redactRedisError(cause)
   return exception
@@ -117,7 +117,7 @@ export function storageFullException(operation: string, cause: unknown): QueueEx
   const exception = new QueueException(
     QUEUE_ERROR_CODES.STORAGE_FULL,
     HttpStatus.SERVICE_UNAVAILABLE,
-    { operation, reason: 'out_of_memory' },
+    { operation, reason: 'out_of_memory' }
   )
   exception.cause = redisFailure(cause)
   return exception
@@ -137,7 +137,7 @@ export function storageFullException(operation: string, cause: unknown): QueueEx
 export async function withCommandTimeoutCode<T>(
   operation: string,
   commandTimeoutMs: () => number,
-  work: Promise<T>,
+  work: Promise<T>
 ): Promise<T> {
   try {
     const value = await own(work)

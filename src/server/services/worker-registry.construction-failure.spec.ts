@@ -14,19 +14,19 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
     ;(args[2] as { connection: Redis }).connection.duplicate()
     throw new Error('constructor failed')
-  }),
+  })
 }))
 
 describe('WorkerRegistry — a constructor that fails after duplicating its connection', () => {
   it.each([
     [
       'register',
-      (r: WorkerRegistry) => r.register({ queueName: 'q', handler: () => Promise.resolve(1) }),
+      (r: WorkerRegistry) => r.register({ queueName: 'q', handler: () => Promise.resolve(1) })
     ],
     [
       'registerSandboxed',
-      (r: WorkerRegistry) => r.registerSandboxed({ queueName: 'q', processorFile: '/p.js' }),
-    ],
+      (r: WorkerRegistry) => r.registerSandboxed({ queueName: 'q', processorFile: '/p.js' })
+    ]
   ])('%s ends that connection as well', (_name, start) => {
     const blocking = { status: 'connecting', on: jest.fn(), disconnect: jest.fn() }
     const own = { status: 'ready', on: jest.fn(), disconnect: jest.fn(), duplicate: () => blocking }

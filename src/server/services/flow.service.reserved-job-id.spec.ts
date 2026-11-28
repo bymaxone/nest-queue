@@ -20,17 +20,17 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn().mockResolvedValue({ job: { id: 'root' } }),
       addBulk: jest.fn().mockResolvedValue([]),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     producers.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** A flow service and its mocked producer. */
 function makeFlow(): { service: FlowService; producer: (typeof producers)[number] } {
   const connection = {
-    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } }),
+    getClient: jest.fn().mockReturnValue({ options: { commandTimeout: 5000 } })
   } as unknown as ConnectionResolver
   const service = new FlowService(connection, true, 'bull', undefined, 3000)
   const producer = producers.at(-1)
@@ -51,9 +51,9 @@ function tree(root: string, child: string, grandchild: string): FlowJob {
         queueName: 'q',
         data: {},
         opts: { jobId: child },
-        children: [{ name: 'leaf', queueName: 'q', data: {}, opts: { jobId: grandchild } }],
-      },
-    ],
+        children: [{ name: 'leaf', queueName: 'q', data: {}, opts: { jobId: grandchild } }]
+      }
+    ]
   }
 }
 
@@ -75,7 +75,7 @@ describe('FlowService — a job id that is one of the queue keys', () => {
   it.each([
     ['the root', tree('active', 'b', 'c')],
     ['a child', tree('a', 'failed', 'c')],
-    ['a grandchild', tree('a', 'b', 'id')],
+    ['a grandchild', tree('a', 'b', 'id')]
   ])(
     'add refuses a tree whose %s has such an id, before the producer is called',
     async (_where, flow) => {
@@ -87,17 +87,17 @@ describe('FlowService — a job id that is one of the queue keys', () => {
       const { error } = err.getResponse() as { error: { code: string; details: unknown } }
       expect(error).toMatchObject({
         code: QUEUE_ERROR_CODES.INVALID_JOB_ID,
-        details: { field: 'jobId' },
+        details: { field: 'jobId' }
       })
       expect(producer.add).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('addBulk refuses the whole batch when one tree has such an id, and calls nothing', async () => {
     const { service, producer } = makeFlow()
 
     const err = await rejection(() =>
-      service.addBulk([tree('a', 'b', 'c'), tree('a', 'b', 'wait')]),
+      service.addBulk([tree('a', 'b', 'c'), tree('a', 'b', 'wait')])
     )
 
     expect(err.getStatus()).toBe(400)
@@ -118,18 +118,18 @@ describe('FlowService — a job id that is one of the queue keys', () => {
     async (method) => {
       // The disabled guard comes first, so the answer never depends on what was submitted.
       const connection = {
-        getClient: jest.fn().mockReturnValue({ options: {} }),
+        getClient: jest.fn().mockReturnValue({ options: {} })
       } as unknown as ConnectionResolver
       const service = new FlowService(connection, false, 'bull')
       const flow = tree('active', 'failed', 'id')
 
       const err = await rejection(() =>
-        method === 'add' ? service.add(flow) : service.addBulk([flow]),
+        method === 'add' ? service.add(flow) : service.addBulk([flow])
       )
 
       expect(err.getStatus()).toBe(503)
       const { error } = err.getResponse() as { error: { code: string } }
       expect(error.code).toBe(QUEUE_ERROR_CODES.FLOW_DISABLED)
-    },
+    }
   )
 })

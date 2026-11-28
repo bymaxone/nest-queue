@@ -15,7 +15,7 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
     built.push(args)
     return Object.assign(new EventEmitter(), { close: jest.fn().mockResolvedValue(undefined) })
-  }),
+  })
 }))
 
 /** A registry over a stub connection. */
@@ -24,8 +24,8 @@ function makeRegistry(): WorkerRegistry {
     getClient: jest.fn().mockReturnValue({
       duplicate: jest
         .fn()
-        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
-    }),
+        .mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
+    })
   } as unknown as ConnectionResolver
   const options = {
     connection: { url: 'redis://localhost:6379' },
@@ -35,7 +35,7 @@ function makeRegistry(): WorkerRegistry {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   } as unknown as ResolvedQueueOptions
   return new WorkerRegistry(connection, options)
 }

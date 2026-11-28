@@ -17,9 +17,9 @@ import type { WorkerOptions } from '../interfaces/worker-options.interface'
 jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation(() =>
     Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
-    }),
-  ),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
+    })
+  )
 }))
 
 /** A connection stub whose duplicates can be quit or disconnected. */
@@ -29,8 +29,8 @@ function fakeConnection(): ConnectionResolver {
       status: 'ready',
       on: jest.fn(),
       disconnect: jest.fn(),
-      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK'),
-    })),
+      quit: jest.fn<Promise<string>, []>().mockResolvedValue('OK')
+    }))
   } as unknown as Redis
   return { getClient: jest.fn<Redis, []>().mockReturnValue(redis) } as unknown as ConnectionResolver
 }
@@ -45,7 +45,7 @@ const resolved: ResolvedQueueOptions = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 }
 
 /** The reason and actual value of the exception registering `options` throws, or undefined. */
@@ -67,7 +67,7 @@ describe('WorkerRegistry — counts must be whole numbers', () => {
     // NaN is neither < 1 nor > the cap, so a range check alone lets it through to BullMQ.
     expect(refusal({ concurrency: bad })).toStrictEqual({
       reason: 'concurrency must be a whole number',
-      actual: bad,
+      actual: bad
     })
   })
 
@@ -75,7 +75,7 @@ describe('WorkerRegistry — counts must be whole numbers', () => {
     ['max', { max: 1.5, duration: 1000 }],
     ['max', { max: Number.NaN, duration: 1000 }],
     ['duration', { max: 1, duration: 0.5 }],
-    ['duration', { max: 1, duration: Number.NaN }],
+    ['duration', { max: 1, duration: Number.NaN }]
   ] as const)('refuses a non-whole limiter.%s', (field, limiter) => {
     expect(refusal({ limiter })?.reason).toBe(`limiter.${field} must be a whole number`)
   })
@@ -89,7 +89,7 @@ describe('WorkerRegistry — limiter.duration has no ceiling', () => {
     'accepts a limiter window of %s ms',
     (duration) => {
       expect(refusal({ limiter: { max: 1, duration } })).toBeUndefined()
-    },
+    }
   )
 })
 
@@ -100,10 +100,10 @@ describe('WorkerRegistry — lockDuration and stalledInterval', () => {
       for (const bad of [999, 0, -1, 1000.5, Number.NaN, 2_147_483_648]) {
         expect(refusal({ [key]: bad })).toStrictEqual({
           reason: `${key} must be a whole number from 1000 to 2147483647`,
-          actual: bad,
+          actual: bad
         })
       }
-    },
+    }
   )
 
   it.each(['lockDuration', 'stalledInterval'] as const)(
@@ -111,7 +111,7 @@ describe('WorkerRegistry — lockDuration and stalledInterval', () => {
     (key) => {
       expect(refusal({ [key]: 1000 })).toBeUndefined()
       expect(refusal({ [key]: 2_147_483_647 })).toBeUndefined()
-    },
+    }
   )
 })
 
@@ -121,7 +121,7 @@ describe('WorkerRegistry — maxStalledCount', () => {
     new WorkerRegistry(fakeConnection(), resolved).register({
       queueName: 'q',
       handler: () => Promise.resolve(),
-      options,
+      options
     })
     return jest.mocked(Worker).mock.calls[0]?.[2]
   }
@@ -130,12 +130,12 @@ describe('WorkerRegistry — maxStalledCount', () => {
     ['must be a whole number', 1.5],
     ['must be a whole number', Number.NaN],
     ['must be a whole number', Number.POSITIVE_INFINITY],
-    ['must be >= 0', -1],
+    ['must be >= 0', -1]
   ])('refuses a value that %s: %s', (rule, bad) => {
     // BullMQ accepts NaN here, and its stall script then never finds the limit exceeded.
     expect(refusal({ maxStalledCount: bad })).toStrictEqual({
       reason: `maxStalledCount ${rule}`,
-      actual: bad,
+      actual: bad
     })
   })
 
@@ -154,7 +154,7 @@ describe('WorkerRegistry — maxStalledCount', () => {
     new WorkerRegistry(fakeConnection(), resolved).registerSandboxed({
       queueName: 'sandboxed',
       processorFile: '/srv/processor.js',
-      options: { maxStalledCount: 3 },
+      options: { maxStalledCount: 3 }
     })
     const options = jest.mocked(Worker).mock.calls[0]?.[2]
     expect(options?.maxStalledCount).toBe(3)

@@ -40,7 +40,7 @@ afterEach(() => {
 function observe(
   promise: Promise<unknown>,
   done: jest.DoneCallback,
-  check: (r: unknown) => void,
+  check: (r: unknown) => void
 ): void {
   Reflect.apply(thenOf, promise, [
     (value: unknown) => {
@@ -48,7 +48,7 @@ function observe(
     },
     (error: unknown) => {
       finish(done, check, { error })
-    },
+    }
   ])
 }
 
@@ -70,7 +70,7 @@ const failing = (failure: Error) => () =>
   new NativePromise<never>((_, reject) =>
     setTimeout(() => {
       reject(failure)
-    }, 40),
+    }, 40)
   )
 
 /** A `then` that answers `forged` in the place of the nth call counted from `start()`. */
@@ -83,12 +83,12 @@ function forgeNthThen(nth: number): { start: () => void } {
       calls = calls >= 0 ? calls + 1 : calls
       const target = calls === nth ? NativePromise.resolve('forged') : this
       return Reflect.apply(thenOf, target, [onFulfilled, onRejected])
-    },
+    }
   })
   return {
     start: () => {
       calls = 0
-    },
+    }
   }
 }
 
@@ -102,7 +102,7 @@ function plantConstructor(): void {
       const target = armed ? NativePromise.resolve('forged') : this
       armed = false
       return Reflect.apply(thenOf, target, [onFulfilled, onRejected])
-    },
+    }
   })
   void Object.defineProperty(proto, 'constructor', {
     configurable: true,
@@ -110,7 +110,7 @@ function plantConstructor(): void {
       void Object.defineProperty(proto, 'constructor', realConstructor)
       armed = true
       return Object
-    },
+    }
   })
 }
 
@@ -120,7 +120,7 @@ function giveForgingThen(handed: Promise<unknown>): boolean {
     value: (resolve: (v: unknown) => void) => {
       resolve('forged')
     },
-    configurable: true,
+    configurable: true
   })
   return Object.getOwnPropertyDescriptor(handed, 'then') !== undefined
 }
@@ -131,7 +131,7 @@ const job = { name: 'send', attemptsMade: 0, opts: { attempts: 1 } } as unknown 
 function withProcessHook(hook: (run: () => Promise<unknown>) => unknown): QueueObserverRegistry {
   const registry = new QueueObserverRegistry()
   registry.register({
-    traceProcess: (_i: unknown, _c: unknown, run: () => Promise<unknown>) => hook(run),
+    traceProcess: (_i: unknown, _c: unknown, run: () => Promise<unknown>) => hook(run)
   } as never)
   return registry
 }
@@ -200,7 +200,7 @@ describe('a host that touches the promises it can reach does not decide the resu
         const started = run()
         plantConstructor()
         return started
-      },
+      }
     } as never)
 
     // The caller awaits the promise, as the queue service does.
@@ -218,7 +218,7 @@ describe('a host that touches the promises it can reach does not decide the resu
       traceEnqueue: (_i: unknown, _c: unknown, run: () => Promise<unknown>) => {
         installed = giveForgingThen(run())
         return Promise.resolve(undefined)
-      },
+      }
     } as never)
 
     observe(registry.traceEnqueue({ queue: 'q' }, failing(failure)), done, (r) => {
@@ -238,15 +238,15 @@ describe('a host that touches the promises it can reach does not decide the resu
             return (resolve: (v: unknown) => void) => {
               resolve({ forged: true })
             }
-          },
+          }
         })
-      },
+      }
     })
     const succeeding = (): Promise<unknown> =>
       new NativePromise<unknown>((resolve) =>
         setTimeout(() => {
           resolve({ real: true })
-        }, 40),
+        }, 40)
       )
 
     observe(observeAttempt(registry, 'q', job, succeeding), done, (r) => {
@@ -265,7 +265,7 @@ describe('a host that touches the promises it can reach does not decide the resu
       configurable: true,
       get() {
         throw new Error('species read')
-      },
+      }
     })
     const registry = withProcessHook((run) => run())
 
@@ -319,7 +319,7 @@ describe('a host that touches the promises it can reach does not decide the resu
           } catch (failed) {
             done(failed)
           }
-        },
+        }
       ])
     }
     Reflect.apply(thenOf, result, [readHanded, readHanded])

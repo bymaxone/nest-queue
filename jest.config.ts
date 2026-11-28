@@ -13,16 +13,16 @@ const config: Config = {
   moduleNameMapper: {
     '^@bymax-one/nest-queue/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-queue/observability$': '<rootDir>/src/observability/index.ts',
-    '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts',
+    '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts'
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   transform: {
     '^.+\\.ts$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.jest.json',
-      },
-    ],
+        tsconfig: 'tsconfig.jest.json'
+      }
+    ]
   },
   clearMocks: true,
   restoreMocks: true,
@@ -30,7 +30,7 @@ const config: Config = {
   // run that is allowed to match nothing says so with `--passWithNoTests`.
   passWithNoTests: false,
   maxWorkers: '50%',
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts']
 }
 
 export default config

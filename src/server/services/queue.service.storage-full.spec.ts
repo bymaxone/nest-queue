@@ -23,26 +23,26 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       add: jest.fn(),
       addBulk: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 /** What Redis answers a write it refuses under `maxmemory` with `noeviction`. */
 const OOM = Object.assign(
   new Error(
-    "OOM command not allowed when used memory > 'maxmemory'. script: abc, on @user_script:1.",
+    "OOM command not allowed when used memory > 'maxmemory'. script: abc, on @user_script:1."
   ),
-  { name: 'ReplyError' },
+  { name: 'ReplyError' }
 )
 
 /** A service over a stub connection, and the mocked queue it created for `email`. */
 function makeService(): { service: QueueService; queue: (typeof queues)[number] } {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client' }),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -54,7 +54,7 @@ function makeService(): { service: QueueService; queue: (typeof queues)[number] 
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
   const service = new QueueService(connection, options)
   service.getOrCreateQueue('email')
@@ -93,7 +93,7 @@ describe('QueueService — Redis out of memory', () => {
     expect(err.getStatus()).toBe(503)
     expect(envelope(err)).toEqual({
       code: QUEUE_ERROR_CODES.STORAGE_FULL,
-      details: { operation: 'enqueue', reason: 'out_of_memory' },
+      details: { operation: 'enqueue', reason: 'out_of_memory' }
     })
     expect(err.cause).toMatchObject({ name: 'RedisCommandError', code: 'OOM' })
   })
@@ -107,7 +107,7 @@ describe('QueueService — Redis out of memory', () => {
     expect(err.getStatus()).toBe(503)
     expect(envelope(err)).toEqual({
       code: QUEUE_ERROR_CODES.STORAGE_FULL,
-      details: { operation: 'enqueueBulk', reason: 'out_of_memory' },
+      details: { operation: 'enqueueBulk', reason: 'out_of_memory' }
     })
     expect(err.cause).toMatchObject({ name: 'RedisCommandError', code: 'OOM' })
   })

@@ -20,7 +20,7 @@ import {
   Injectable,
   Logger,
   type OnApplicationShutdown,
-  type OnModuleDestroy,
+  type OnModuleDestroy
 } from '@nestjs/common'
 import type { Worker } from 'bullmq'
 import { BYMAX_QUEUE_RESOLVED_OPTIONS } from '../bymax-queue.constants'
@@ -74,7 +74,7 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
     @Inject(QueueService) private readonly queues: QueueService,
     @Inject(FlowService) private readonly flow: FlowService,
     @Inject(ConnectionResolver) private readonly connection: ConnectionResolver,
-    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly resolved: ResolvedQueueOptions,
+    @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly resolved: ResolvedQueueOptions
   ) {}
 
   /**
@@ -111,8 +111,8 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
         QUEUE_LOG_EVENTS.SHUTDOWN_COMPLETE,
         `Queue shutdown complete in ${String(durationMs)}ms ` +
           `(${String(this.forcedWorkers)} worker(s) stopped without draining)`,
-        { durationMs, forcedWorkers: this.forcedWorkers },
-      ),
+        { durationMs, forcedWorkers: this.forcedWorkers }
+      )
     )
   }
 
@@ -147,23 +147,23 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
                   QUEUE_LOG_EVENTS.WORKER_DRAIN_TIMEOUT,
                   `Worker "${name}" exceeded the ${String(this.resolved.shutdown.drainTimeoutMs)}ms drain budget ` +
                     `(${QUEUE_ERROR_CODES.SHUTDOWN_TIMEOUT_EXCEEDED}); ${stopped}`,
-                  { queue: name, drainTimeoutMs: this.resolved.shutdown.drainTimeoutMs },
+                  { queue: name, drainTimeoutMs: this.resolved.shutdown.drainTimeoutMs }
                 )
               : logFailure(
                   QUEUE_LOG_EVENTS.WORKER_CLOSE_FAILED,
                   `Worker "${name}" failed to close gracefully; ${stopped}`,
                   cause,
-                  { queue: name },
-                ),
+                  { queue: name }
+                )
           )
           // Bounded: a close that never settles must not hold the rest of the teardown.
           // Stryker disable next-line ArrowFunction: the only mutant on this line makes the builder answer `undefined`, and equivalent — the value it builds is swallowed by the catch below, so nothing observes it
           const deadlineError = (): DrainTimeoutError => new DrainTimeoutError()
           await withDeadline(worker.close(true), FORCE_CLOSE_GRACE_MS, deadlineError).catch(
-            () => undefined,
+            () => undefined
           )
         }
-      }),
+      })
     )
     return undrained
   }
@@ -173,7 +173,7 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
     await joinAll(
       Array.from(this.events.getAll().values(), async (queueEvents) => {
         await bounded(queueEvents.close(), deadline).catch(() => undefined)
-      }),
+      })
     )
   }
 
@@ -188,7 +188,7 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
   private async closeDuplicatedConnections(deadline: number): Promise<void> {
     const connections = [
       ...this.workers.getConnections().values(),
-      ...this.events.getConnections().values(),
+      ...this.events.getConnections().values()
     ]
     await joinAll(
       connections.map(async (connection) => {
@@ -196,7 +196,7 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
         await bounded(connection.quit(), deadline).catch(() => {
           disconnectUnlessEnded(connection)
         })
-      }),
+      })
     )
   }
 
@@ -217,8 +217,8 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
             QUEUE_LOG_EVENTS.QUEUE_DRAIN_FAILED,
             `Queue "${name}" could not be drained on shutdown (drainOnShutdown); its waiting jobs remain`,
             cause,
-            { queue: name },
-          ),
+            { queue: name }
+          )
         )
       }
     }

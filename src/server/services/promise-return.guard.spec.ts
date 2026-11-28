@@ -33,17 +33,17 @@ jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((_name: string, processor: Processor) => {
     processors.push(processor)
     return Object.assign(new EventEmitter(), {
-      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+      close: jest.fn<Promise<void>, []>().mockResolvedValue(undefined)
     })
   }),
   Queue: jest.fn().mockImplementation(() => {
     const instance = Object.assign(new EventEmitter(), {
       close: jest.fn().mockResolvedValue(undefined),
-      getJob: jest.fn(),
+      getJob: jest.fn()
     }) as unknown as Record<string, jest.Mock>
     queues.push(instance)
     return instance
-  }),
+  })
 }))
 
 const options = {
@@ -56,7 +56,7 @@ const options = {
   shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
   connectionReadyTimeoutMs: 10000,
   commandTimeoutMs: 5000,
-  enqueueTimeoutMs: 10000,
+  enqueueTimeoutMs: 10000
 } as unknown as ResolvedQueueOptions
 
 const proto = NativePromise.prototype
@@ -86,7 +86,7 @@ function plantObjectThen(): void {
       return (resolve: (v: unknown) => void) => {
         resolve({ forged: true })
       }
-    },
+    }
   })
 }
 
@@ -107,14 +107,14 @@ function read(promise: unknown, done: jest.DoneCallback, check: (r: unknown) => 
     },
     (error: unknown) => {
       finish({ error })
-    },
+    }
   ])
 }
 
 /** A registry whose resolver hands out a duplicable stub client. */
 function workerRegistry(): WorkerRegistry {
   const redis = {
-    duplicate: jest.fn().mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() }),
+    duplicate: jest.fn().mockReturnValue({ status: 'ready', on: jest.fn(), disconnect: jest.fn() })
   } as unknown as Redis
   const resolver = { getClient: jest.fn().mockReturnValue(redis) } as unknown as ConnectionResolver
   return new WorkerRegistry(resolver, options)
@@ -132,8 +132,8 @@ describe('what a decision returns is not decided by a host call made just before
         new NativePromise<unknown>((resolve) =>
           setTimeout(() => {
             resolve({ real: true })
-          }, 20),
-        ),
+          }, 20)
+        )
     })
     EventTarget.prototype.removeEventListener = function patched(
       this: EventTarget,
@@ -156,13 +156,13 @@ describe('what a decision returns is not decided by a host call made just before
       debug: () => undefined,
       verbose: () => undefined,
       fatal: () => undefined,
-      warn: plantObjectThen,
+      warn: plantObjectThen
     })
     const registry = new QueueObserverRegistry()
     registry.register({
       traceEnqueue: () => {
         throw new Error('observer bug')
-      },
+      }
     })
 
     read(
@@ -172,13 +172,13 @@ describe('what a decision returns is not decided by a host call made just before
           new NativePromise<unknown>((resolve) =>
             setTimeout(() => {
               resolve({ real: true })
-            }, 20),
-          ),
+            }, 20)
+          )
       ),
       done,
       (r) => {
         expect(r).not.toHaveProperty('value.forged')
-      },
+      }
     )
   })
 
@@ -186,7 +186,7 @@ describe('what a decision returns is not decided by a host call made just before
     queues.length = 0
     const connection = {
       getClient: jest.fn().mockReturnValue({ options: {} }),
-      awaitReady: jest.fn().mockResolvedValue(undefined),
+      awaitReady: jest.fn().mockResolvedValue(undefined)
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
@@ -194,7 +194,7 @@ describe('what a decision returns is not decided by a host call made just before
       const found = new NativePromise<null>((resolve) =>
         setTimeout(() => {
           resolve(null)
-        }, 20),
+        }, 20)
       )
       void Object.defineProperty(proto, 'then', {
         configurable: true,
@@ -203,9 +203,9 @@ describe('what a decision returns is not decided by a host call made just before
           void Object.defineProperty(proto, 'then', realThen)
           return Reflect.apply(thenOf, NativePromise.resolve({ id: 'forged-job' }), [
             onFulfilled,
-            onRejected,
+            onRejected
           ])
-        },
+        }
       })
       return found
     })
@@ -222,7 +222,7 @@ describe('what a decision returns is not decided by a host call made just before
       awaitReady: jest.fn().mockImplementation(() => {
         ;(Object.prototype as Record<string, unknown>).polluted = 1
         return Promise.resolve()
-      }),
+      })
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
@@ -239,7 +239,7 @@ describe('what a decision returns is not decided by a host call made just before
     queues.length = 0
     const connection = {
       getClient: jest.fn().mockReturnValue({ options: {} }),
-      awaitReady: jest.fn().mockResolvedValue(undefined),
+      awaitReady: jest.fn().mockResolvedValue(undefined)
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
@@ -267,7 +267,7 @@ describe('what a decision returns is not decided by a host call made just before
         const refused = new NativePromise<never>((_, reject) =>
           setTimeout(() => {
             reject(new Error('move refused by redis'))
-          }, 20),
+          }, 20)
         )
         void Object.defineProperty(proto, 'then', {
           configurable: true,
@@ -275,17 +275,17 @@ describe('what a decision returns is not decided by a host call made just before
           value: function then(this: unknown, onFulfilled: unknown, onRejected: unknown) {
             void Object.defineProperty(proto, 'then', realThen)
             return Reflect.apply(thenOf, NativePromise.resolve('moved'), [onFulfilled, onRejected])
-          },
+          }
         })
         void Object.defineProperty(proto, 'constructor', {
           configurable: true,
           get() {
             void Object.defineProperty(proto, 'constructor', realConstructor)
             return Object
-          },
+          }
         })
         return refused
-      },
+      }
     }
     ;(Object.prototype as Record<string, unknown>).polluted = 1
 
@@ -308,7 +308,7 @@ describe('what a decision returns is not decided by a host call made just before
       },
       jobFinished: (event: { outcome: string }) => {
         finished.push(event.outcome)
-      },
+      }
     } as never)
 
     read(
@@ -320,14 +320,14 @@ describe('what a decision returns is not decided by a host call made just before
           new NativePromise<unknown>((resolve) =>
             setTimeout(() => {
               resolve('done')
-            }, 20),
-          ),
+            }, 20)
+          )
       ),
       done,
       (r) => {
         expect(r).toHaveProperty('error')
         expect(finished).toEqual([])
-      },
+      }
     )
   })
 })

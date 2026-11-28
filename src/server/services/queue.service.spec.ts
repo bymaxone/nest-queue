@@ -50,11 +50,11 @@ jest.mock('bullmq', () => ({
       pause: jest.fn().mockResolvedValue(undefined),
       resume: jest.fn().mockResolvedValue(undefined),
       clean: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
+      close: jest.fn().mockResolvedValue(undefined)
     }) as MockQueue
     queueInstances.push(instance)
     return instance
-  }),
+  })
 }))
 
 const fakeClient = { id: 'queue-client' }
@@ -63,7 +63,7 @@ const fakeClient = { id: 'queue-client' }
 function makeConnection(): ConnectionResolver {
   return {
     getClient: jest.fn().mockReturnValue(fakeClient),
-    awaitReady: jest.fn().mockResolvedValue(undefined),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
 }
 
@@ -79,7 +79,7 @@ function makeOptions(): ResolvedQueueOptions {
     shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
     connectionReadyTimeoutMs: 10000,
     commandTimeoutMs: 5000,
-    enqueueTimeoutMs: 10000,
+    enqueueTimeoutMs: 10000
   }
 }
 
@@ -204,7 +204,7 @@ describe('QueueService — enqueue deadline', () => {
       },
       () => {
         settled = true
-      },
+      }
     )
     await jest.advanceTimersByTimeAsync(9_999)
     expect(settled).toBe(false)
@@ -247,7 +247,7 @@ describe('QueueService — enqueue deadline', () => {
     queueInstances[0]?.add.mockReturnValue(
       new Promise((_resolve, reject) => {
         fail = reject as (e: Error) => void
-      }),
+      })
     )
 
     const outcome = service.enqueue('email', 'send', {}).catch((err: unknown) => err)
@@ -283,7 +283,7 @@ describe('QueueService — deduplication passthrough', () => {
   it('forwards Debounce deduplication unchanged', async () => {
     // Debounce mode: keep latest data and reset the TTL per duplicate.
     await expectForwarded({
-      deduplication: { id: 'reindex:shoes', ttl: 5_000, extend: true, replace: true },
+      deduplication: { id: 'reindex:shoes', ttl: 5_000, extend: true, replace: true }
     })
   })
 
@@ -312,14 +312,14 @@ describe('QueueService — enqueueBulk', () => {
     queueInstances[0]?.addBulk.mockResolvedValue(created)
     const jobs: BulkJob[] = [
       { name: 'a', data: { x: 1 }, options: { priority: 5 } },
-      { name: 'b', data: { y: 2 } },
+      { name: 'b', data: { y: 2 } }
     ]
 
     const result = await service.enqueueBulk('email', jobs)
 
     expect(queueInstances[0]?.addBulk).toHaveBeenCalledWith([
       { name: 'a', data: { x: 1 }, opts: { priority: 5 } },
-      { name: 'b', data: { y: 2 } },
+      { name: 'b', data: { y: 2 } }
     ])
     expect(result).toBe(created)
   })
@@ -339,7 +339,7 @@ describe('QueueService — enqueueBulk', () => {
     queueInstances[0]?.addBulk.mockRejectedValue(new Error('redis down'))
 
     await expect(service.enqueueBulk('email', [{ name: 'a', data: {} }])).rejects.toBeInstanceOf(
-      QueueException,
+      QueueException
     )
   })
 })
@@ -381,7 +381,7 @@ describe('QueueService — inspection', () => {
     ['an end below the start', 10, 5],
     ['a negative start', -1, 10],
     ['a fractional bound', 0, 1.5],
-    ['a window of more than 1000 jobs', 0, 1000],
+    ['a window of more than 1000 jobs', 0, 1000]
   ])('refuses %s', async (_label, start, end) => {
     const { service } = makeService()
     service.getOrCreateQueue('email')
@@ -395,7 +395,7 @@ describe('QueueService — inspection', () => {
 
   it.each([
     [10, 20],
-    [500, 1499],
+    [500, 1499]
   ])('forwards the window %i to %i, a full 1000-job page included', async (start, end) => {
     // Custom start/end values reach BullMQ unchanged.
     const { service } = makeService()
@@ -423,7 +423,7 @@ describe('QueueService — metrics', () => {
       'active',
       'completed',
       'failed',
-      'delayed',
+      'delayed'
     )
     expect(metrics.queue).toBe('email')
     expect(metrics.counts).toEqual(counts)
@@ -444,7 +444,7 @@ describe('QueueService — job schedulers', () => {
     expect(queueInstances[0]?.upsertJobScheduler).toHaveBeenCalledWith(
       'nightly',
       { pattern: '0 3 * * *' },
-      { name: 'nightly', data: {} },
+      { name: 'nightly', data: {} }
     )
     expect(result).toBe(job)
   })
@@ -459,13 +459,13 @@ describe('QueueService — job schedulers', () => {
       'cleanup',
       'nightly',
       { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-      { name: 'cleanup', data: { mode: 'soft' }, opts: { priority: 5 } },
+      { name: 'cleanup', data: { mode: 'soft' }, opts: { priority: 5 } }
     )
 
     expect(queueInstances[0]?.upsertJobScheduler).toHaveBeenCalledWith(
       'nightly',
       { pattern: '0 3 * * *', tz: 'America/Sao_Paulo' },
-      { name: 'cleanup', data: { mode: 'soft' }, opts: { priority: 5 } },
+      { name: 'cleanup', data: { mode: 'soft' }, opts: { priority: 5 } }
     )
   })
 
@@ -480,7 +480,7 @@ describe('QueueService — job schedulers', () => {
     expect(queueInstances[0]?.upsertJobScheduler).toHaveBeenCalledWith(
       'heartbeat',
       { every: 60_000 },
-      { name: 'heartbeat', data: {} },
+      { name: 'heartbeat', data: {} }
     )
     expect(result).toBeUndefined()
   })
@@ -504,7 +504,7 @@ describe('QueueService — job schedulers', () => {
     service.getOrCreateQueue('cleanup')
 
     await expect(
-      service.upsertJobScheduler('cleanup', 'nightly', { every: 0 }),
+      service.upsertJobScheduler('cleanup', 'nightly', { every: 0 })
     ).rejects.toBeInstanceOf(QueueException)
     expect(queueInstances[0]?.upsertJobScheduler).not.toHaveBeenCalled()
   })
@@ -516,7 +516,7 @@ describe('QueueService — job schedulers', () => {
     queueInstances[0]?.upsertJobScheduler.mockRejectedValue(new Error('Invalid cron expression'))
 
     await expect(
-      service.upsertJobScheduler('cleanup', 'nightly', { pattern: 'not a cron' }),
+      service.upsertJobScheduler('cleanup', 'nightly', { pattern: 'not a cron' })
     ).rejects.toBeInstanceOf(QueueException)
     await service
       .upsertJobScheduler('cleanup', 'nightly', { pattern: 'not a cron' })
@@ -535,12 +535,12 @@ describe('QueueService — job schedulers', () => {
     const { service } = makeService()
     service.getOrCreateQueue('cleanup')
     const outage = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:6379'), {
-      code: 'ECONNREFUSED',
+      code: 'ECONNREFUSED'
     })
     queueInstances[0]?.upsertJobScheduler.mockRejectedValue(outage)
 
     await expect(
-      service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' }),
+      service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' })
     ).rejects.toBe(outage)
   })
 
@@ -679,7 +679,7 @@ describe('QueueService — bulk and scheduler hardening', () => {
       expect(detailsOf(err)).toEqual({
         reason: 'batch size exceeds limit',
         limit: 1000,
-        received: 1001,
+        received: 1001
       })
     }
   })
@@ -705,7 +705,7 @@ describe('QueueService — bulk and scheduler hardening', () => {
     queueInstances[0]?.upsertJobScheduler.mockRejectedValue(raw)
 
     await expect(
-      service.upsertJobScheduler('monitoring', 'heartbeat', { every: 1000 }),
+      service.upsertJobScheduler('monitoring', 'heartbeat', { every: 1000 })
     ).rejects.toBe(raw)
   })
 
@@ -739,7 +739,7 @@ describe('QueueService — bulk and scheduler hardening', () => {
         message: 'Queue for queue "email" emitted an error',
         kind: 'Queue',
         queue: 'email',
-        err: new Error('Connection is closed'),
+        err: new Error('Connection is closed')
       })
     } finally {
       logSpy.mockRestore()
@@ -756,7 +756,7 @@ describe('QueueService — bulk and scheduler hardening', () => {
     queueInstances[0]?.upsertJobScheduler.mockRejectedValue(null)
 
     await expect(
-      service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' }),
+      service.upsertJobScheduler('cleanup', 'nightly', { pattern: '0 3 * * *' })
     ).rejects.toBeNull()
   })
 })

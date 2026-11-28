@@ -21,7 +21,7 @@ import { startWait } from './bounded-wait'
 export async function withDeadline<T>(
   work: Promise<T>,
   timeoutMs: number,
-  onTimeout: () => Error,
+  onTimeout: () => Error
 ): Promise<T> {
   const wait = startWait(work, timeoutMs)
   let outcome: Awaited<typeof wait.result>

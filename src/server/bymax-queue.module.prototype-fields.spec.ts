@@ -38,8 +38,8 @@ describe('the fields of a registration that are getters on a class prototype', (
   it('reads inject', () => {
     const holder = providers(
       hostWith('inject', [Token], {
-        useFactory: () => ({ connection: { url: 'redis://localhost:6379' } }),
-      }),
+        useFactory: () => ({ connection: { url: 'redis://localhost:6379' } })
+      })
     ).find((provider) => provider.inject?.[0] === Token)
 
     expect(holder).toBeDefined()
@@ -47,7 +47,7 @@ describe('the fields of a registration that are getters on a class prototype', (
 
   it('reads useClass', () => {
     const provider = providers(hostWith('useClass', OptionsFactory)).find(
-      (candidate) => candidate.useClass === OptionsFactory,
+      (candidate) => candidate.useClass === OptionsFactory
     )
 
     expect(provider).toBeDefined()
@@ -55,7 +55,7 @@ describe('the fields of a registration that are getters on a class prototype', (
 
   it('reads useExisting', () => {
     const holder = providers(hostWith('useExisting', OptionsFactory)).find(
-      (provider) => provider.inject?.[0] === OptionsFactory,
+      (provider) => provider.inject?.[0] === OptionsFactory
     )
 
     expect(holder).toBeDefined()
@@ -65,7 +65,7 @@ describe('the fields of a registration that are getters on a class prototype', (
     const source = { provide: Token, useValue: 1 }
     const host = hostWith('provideInjectionTokensFrom', [source], {
       inject: [Token],
-      useFactory: () => ({ connection: { url: 'redis://localhost:6379' } }),
+      useFactory: () => ({ connection: { url: 'redis://localhost:6379' } })
     })
 
     expect(providers(host)).toContain(source)

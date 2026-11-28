@@ -16,7 +16,7 @@ import {
   FlowService,
   QueueEventsRegistry,
   QueueService,
-  WorkerRegistry,
+  WorkerRegistry
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 import { buildTestModule } from './fixtures/test.module'
@@ -30,7 +30,7 @@ import { ShutdownRequestProbe } from './fixtures/shutdown-request.probe'
 /** Poll `predicate` until it is truthy or the timeout elapses. */
 async function waitFor(
   predicate: () => boolean | Promise<boolean>,
-  timeoutMs: number,
+  timeoutMs: number
 ): Promise<void> {
   const start = Date.now()
   for (;;) {
@@ -122,9 +122,9 @@ describe('E2E — queue library against real Redis', () => {
           name: 'child',
           queueName: 'flow-child',
           data: {},
-          children: [{ name: 'leaf', queueName: 'flow-leaf', data: {} }],
-        },
-      ],
+          children: [{ name: 'leaf', queueName: 'flow-leaf', data: {} }]
+        }
+      ]
     })
 
     await waitFor(() => recorder.order.length === 3, 15_000)
@@ -141,13 +141,13 @@ describe('E2E — queue library against real Redis', () => {
       'echo',
       'tick',
       { every: 400 },
-      { name: 'echo', data: { value: 'tick' } },
+      { name: 'echo', data: { value: 'tick' } }
     )
     await queues.upsertJobScheduler(
       'echo',
       'tick',
       { every: 400 },
-      { name: 'echo', data: { value: 'tick' } },
+      { name: 'echo', data: { value: 'tick' } }
     )
 
     const schedulers = await queues.getJobSchedulers('echo')
@@ -167,7 +167,7 @@ describe('E2E — queue library against real Redis', () => {
       'retry',
       'retry',
       {},
-      { attempts: 3, backoff: { type: 'exponential', delay: 50 } },
+      { attempts: 3, backoff: { type: 'exponential', delay: 50 } }
     )
     await waitFor(() => retry.succeeded, 15_000)
 
@@ -182,8 +182,8 @@ describe('E2E — queue library against real Redis', () => {
 
     await Promise.all(
       Array.from({ length: 5 }, () =>
-        queues.enqueue('dedup', 'dedup', {}, { deduplication: { id: 'dup-key' } }),
-      ),
+        queues.enqueue('dedup', 'dedup', {}, { deduplication: { id: 'dup-key' } })
+      )
     )
 
     await waitFor(() => dedup.processed >= 1, 10_000)
@@ -195,7 +195,7 @@ describe('E2E — queue library against real Redis', () => {
     // Mode A: the queue role keeps ioredis defaults; the duplicated worker role is coerced to null.
     const client = new Redis(redis.url, { maxRetriesPerRequest: 20 })
     const localApp = await NestFactory.createApplicationContext(buildTestModule({ client }), {
-      logger: false,
+      logger: false
     })
     try {
       const resolver = localApp.get(ConnectionResolver)
@@ -255,7 +255,7 @@ describe('E2E — a request that enqueues while the application closes', () => {
     // enqueue created may keep a connection of its own.
     const client = new Redis(redis.url, { maxRetriesPerRequest: 20 })
     const localApp = await NestFactory.createApplicationContext(buildTestModule({ client }), {
-      logger: false,
+      logger: false
     })
     const probe = localApp.get(ShutdownRequestProbe)
     const mine = await maintenance.client('ID')
