@@ -6,30 +6,10 @@
  * The spec is the family template and is copied byte for byte; everything that differs between libraries
  * lives here. This file is data for that spec, so `stryker.config.json` does not mutate it.
  */
-import type { Exclusion } from './stryker-scope.spec'
+import type { Exclusion } from './stryker-scope.types'
 
-/** The shipped files `mutate` does not select, each with the property that justifies leaving it out. */
-export const EXCLUSIONS: readonly Exclusion[] = [
-  {
-    kind: 'barrel',
-    reason:
-      'Re-exports only: there is no statement to mutate, and a barrel that gains logic fails this spec.',
-    files: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts']
-  },
-  {
-    kind: 'types',
-    reason:
-      'Types only: it compiles to nothing, and a runtime declaration added to it fails this spec.',
-    files: ['src/server/interfaces/*.interface.ts', 'src/shared/types/*.types.ts']
-  },
-  {
-    kind: 'constants',
-    reason:
-      'Constant data with no logic, judged one entry at a time by the const-table mutation check ' +
-      '(`pnpm mutation:const-tables`), which Stryker cannot do for a literal table; logic added to one fails this spec.',
-    files: ['src/server/bymax-queue.constants.ts', 'src/server/constants/*.ts']
-  }
-]
+/** The shipped files `mutate` does not select, each with the property that justifies leaving it out: none. */
+export const EXCLUSIONS: readonly Exclusion[] = []
 
 /** What the closure of the package entries must contain, so an empty closure cannot pass the checks vacuously. */
 export const EXPECTED = {

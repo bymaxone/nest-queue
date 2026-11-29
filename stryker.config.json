@@ -14,12 +14,7 @@
     "src/server/**/*.ts",
     "src/shared/**/*.ts",
     "src/observability/**/*.ts",
-    "!src/**/*.spec.ts",
-    "!src/**/index.ts",
-    "!src/server/interfaces/**",
-    "!src/server/constants/**",
-    "!src/server/bymax-queue.constants.ts",
-    "!src/shared/types/**"
+    "!src/**/*.spec.ts"
   ],
   "thresholds": {
     "high": 100,
