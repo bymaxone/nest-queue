@@ -96,15 +96,19 @@ interface WelcomeResult {
 declare const queueService: QueueService
 declare const bulk: readonly BulkJob<WelcomePayload>[]
 
-// `enqueue<TData, TResult>` threads BOTH parameters into the resolved Job, so a
-// consumer reads `job.data.userId` and `job.returnvalue.delivered` without a cast.
+/**
+ * `enqueue<TData, TResult>` threads BOTH parameters into the resolved Job, so a
+ * consumer reads `job.data.userId` and `job.returnvalue.delivered` without a cast.
+ */
 export const enqueued = queueService.enqueue<WelcomePayload, WelcomeResult>('welcome', 'send', {
   userId: 'u1'
 })
 export type _Enqueue = Expect<Equal<typeof enqueued, Promise<Job<WelcomePayload, WelcomeResult>>>>
 
-// `getJob` resolves to `null` — never `undefined` — for a missing job, so the
-// documented `=== null` narrowing holds.
+/**
+ * `getJob` resolves to `null` — never `undefined` — for a missing job, so the
+ * documented `=== null` narrowing holds.
+ */
 export const fetched = queueService.getJob<WelcomePayload, WelcomeResult>('welcome', '42')
 export type _GetJob = Expect<
   Equal<typeof fetched, Promise<Job<WelcomePayload, WelcomeResult> | null>>
@@ -119,8 +123,10 @@ export type _FlowServiceDeadlineArg = Expect<
 
 export type _GetJobsStatusArg = Expect<Equal<Parameters<QueueService['getJobs']>[1], JobStatus>>
 
-// Bulk input is a readonly array — the service cannot mutate a caller's batch —
-// and the generics reach the created jobs just like the single-job path.
+/**
+ * Bulk input is a readonly array — the service cannot mutate a caller's batch —
+ * and the generics reach the created jobs just like the single-job path.
+ */
 export const bulkEnqueued = queueService.enqueueBulk<WelcomePayload, WelcomeResult>('welcome', bulk)
 export type _EnqueueBulk = Expect<
   Equal<typeof bulkEnqueued, Promise<Job<WelcomePayload, WelcomeResult>[]>>
