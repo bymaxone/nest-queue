@@ -70,6 +70,13 @@ function rejected(error: Error): Promise<never> {
 const settledWith = (value: unknown): Promise<unknown> => statics.resolve.call(Native, value)
 const never = (): Promise<never> => new Native<never>(() => undefined)
 
+/**
+ * Yield once with the engine's own promise, so that the runner has subscribed to the test's promise
+ * before a plant replaces `then`: a runner subscribed through a forged `then` never hears a failed
+ * assertion, and the rejection reaches the process as unhandled.
+ */
+const subscribed = (): Promise<unknown> => settledWith(undefined)
+
 /** A plant: how to arm it, and whether the guard sees it. */
 interface Plant {
   readonly name: string
@@ -225,6 +232,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('settles with the value of the work, or is refused when the guard sees the plant', async () => {
       const value = { ok: true }
       const work = settledWith(value)
+      await subscribed()
       arm()
 
       await observe(
@@ -244,6 +252,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('rejects with the work, never with a forged answer, when the work fails', async () => {
       const failure = new Error('boom')
       const work = rejected(failure)
+      await subscribed()
       arm()
 
       await observe(
@@ -259,6 +268,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('ends at the deadline, with its error, for work that never settles', async () => {
       const work = never()
       const deadline = new Error('deadline')
+      await subscribed()
       arm()
 
       await observe(
@@ -276,6 +286,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('leaves an answered quit alone, and disconnects only where the guard refuses', async () => {
       const { client, disconnect } = clientWith(() => settledWith('OK'))
       const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
+      await subscribed()
       arm()
 
       await observe(quitWithin(client, 50, logger), 600)
@@ -288,6 +299,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('disconnects a quit that is never answered, once, at the bound', async () => {
       const { client, disconnect } = clientWith(never)
       const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
+      await subscribed()
       arm()
 
       await observe(quitWithin(client, 50, logger), 600)
@@ -299,6 +311,7 @@ describe.each(PLANTS)('under $name', ({ arm, refused }) => {
     it('disconnects a quit that failed, and reports nothing unheard', async () => {
       const { client, disconnect } = clientWith(() => rejected(new Error('closed')))
       const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
+      await subscribed()
       arm()
 
       await observe(quitWithin(client, 50, logger), 600)

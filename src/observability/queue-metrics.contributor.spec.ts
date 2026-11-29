@@ -129,6 +129,8 @@ describe('QueueMetricsContributor', () => {
     }
 
     const second = registry.metrics()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void second.catch(() => undefined)
 
     expect(Object.keys(gauge.hashMap)).toHaveLength(4)
     answer([])

@@ -200,6 +200,8 @@ describe('FlowService — close', () => {
     const closing = service.close().then(() => {
       closed = true
     })
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void closing.catch(() => undefined)
     await new Promise((resolve) => setImmediate(resolve))
 
     expect(closed).toBe(false)

@@ -329,6 +329,8 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     })
 
     const pending = lifecycle.onModuleDestroy()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void pending.catch(() => undefined)
     await jest.advanceTimersByTimeAsync(2999)
     expect(close).not.toHaveBeenCalled()
     await jest.advanceTimersByTimeAsync(1)
@@ -390,6 +392,8 @@ describe('QueueLifecycle shutdown — stopping a worker', () => {
     const pending = lifecycle.onModuleDestroy().then(() => {
       done = true
     })
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void pending.catch(() => undefined)
     await jest.advanceTimersByTimeAsync(2000)
     expect(done).toBe(false)
     await jest.advanceTimersByTimeAsync(1000)
@@ -492,6 +496,8 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     })
 
     const pending = lifecycle.onModuleDestroy()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void pending.catch(() => undefined)
     await jest.advanceTimersByTimeAsync(2999)
     expect(close).not.toHaveBeenCalledWith(true)
     await jest.advanceTimersByTimeAsync(1)
@@ -512,6 +518,8 @@ describe('QueueLifecycle shutdown — one overall budget', () => {
     })
 
     const pending = lifecycle.onModuleDestroy()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void pending.catch(() => undefined)
     await jest.advanceTimersByTimeAsync(0)
 
     expect(fast).toHaveBeenCalledTimes(1)

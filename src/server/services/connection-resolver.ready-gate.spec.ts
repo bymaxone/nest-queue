@@ -62,6 +62,8 @@ describe('ConnectionResolver.awaitReady', () => {
       const wait = resolver.awaitReady().then(() => {
         settled = true
       })
+      // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+      void wait.catch(() => undefined)
       await Promise.resolve()
       expect(settled).toBe(false)
 

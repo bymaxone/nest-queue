@@ -74,6 +74,8 @@ describe('quitWithin', () => {
     )
 
     const done = quitWithin(client, 1000)
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void done.catch(() => undefined)
     await jest.advanceTimersByTimeAsync(999)
     expect(disconnect).not.toHaveBeenCalled()
     await jest.advanceTimersByTimeAsync(1)
