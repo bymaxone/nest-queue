@@ -112,9 +112,8 @@ function descriptorNow(position: number): DescriptorFields | undefined {
 }
 
 /** The descriptors of the standard keys as they were when this module loaded. */
-const SNAPSHOT: readonly (DescriptorFields | undefined)[] = (() => {
-  // Stryker disable next-line ArrayDeclaration: the only mutant on this line seeds the list with one element, and every index from zero is assigned below before the list is read, so the seed is overwritten
-  const taken: (DescriptorFields | undefined)[] = []
+const SNAPSHOT: Readonly<Record<number, DescriptorFields | undefined>> = (() => {
+  const taken: Record<number, DescriptorFields | undefined> = {}
   let position = 0
   while (position < STANDARD_NAMES.length) {
     taken[position] = descriptorNow(position)
@@ -147,9 +146,8 @@ function hasExpectedKind(name: string, descriptor: DescriptorFields | undefined)
 }
 
 /** Whether the standard key at each position was not what the language gives it when this module loaded. */
-const BASELINE_DEFECT: readonly boolean[] = (() => {
-  // Stryker disable next-line ArrayDeclaration: the only mutant on this line seeds the list with one element, and every index from zero is assigned below before the list is read, so the seed is overwritten
-  const flags: boolean[] = []
+const BASELINE_DEFECT: Readonly<Record<number, boolean>> = (() => {
+  const flags: Record<number, boolean> = {}
   let position = 0
   while (position < STANDARD_NAMES.length) {
     flags[position] = !hasExpectedKind(at(STANDARD_NAMES, position), SNAPSHOT[position])
@@ -335,9 +333,8 @@ const BASELINE: readonly BaselineEntry[] = (() => {
 })()
 
 /** The globals that name the built-ins above, as they were at load. */
-const GLOBAL_BINDINGS: readonly unknown[] = (() => {
-  // Stryker disable next-line ArrayDeclaration: the only mutant on this line seeds the list with one element, and every index from zero is assigned below before the list is read, so the seed is overwritten
-  const bound: unknown[] = []
+const GLOBAL_BINDINGS: Readonly<Record<number, unknown>> = (() => {
+  const bound: Record<number, unknown> = {}
   let position = 0
   while (position < BASELINE_GLOBALS.length) {
     bound[position] = (globalThis as unknown as Record<string, unknown>)[
@@ -354,7 +351,7 @@ function replacedBuiltins(): number {
   let position = 0
   while (position < BASELINE_GLOBALS.length) {
     const now = (globalThis as unknown as Record<string, unknown>)[at(BASELINE_GLOBALS, position)]
-    if (now !== at(GLOBAL_BINDINGS, position)) count += 1
+    if (now !== GLOBAL_BINDINGS[position]) count += 1
     position += 1
   }
   position = 0

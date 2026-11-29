@@ -206,9 +206,10 @@ export class FlowService {
    * only caller.
    */
   async close(): Promise<void> {
+    // Started outside the `try`: BullMQ's `close()` is async, so only its outcome needs absorbing.
+    const closing = this.producer?.close()
     try {
-      // Stryker disable next-line OptionalChaining: the only mutant on this line drops the `?.`, and equivalent — with no producer, `this.producer.close()` throws a TypeError into the catch below, which swallows it
-      await own(this.producer?.close())
+      await own(closing)
     } catch {
       // A producer that fails to close is gone either way.
     }
