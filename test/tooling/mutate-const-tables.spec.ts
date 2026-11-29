@@ -18,8 +18,8 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
-const SCRIPT = resolve(__dirname, '..', 'scripts', 'mutate-const-tables.mjs')
-const REPOSITORY_MODULES = resolve(__dirname, '..', 'node_modules')
+const SCRIPT = resolve(__dirname, '..', '..', 'scripts', 'mutate-const-tables.mjs')
+const REPOSITORY_MODULES = resolve(__dirname, '..', '..', 'node_modules')
 
 /** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
 const ENV = Object.fromEntries(

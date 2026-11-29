@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-const ROOT = resolve(__dirname, '..')
+const ROOT = resolve(__dirname, '..', '..')
 
 /** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
 const ENV = Object.fromEntries(

@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const SRC = join(__dirname, '..', '..')
+const SRC = join(__dirname, '..', '..', 'src')
 
 /** Every way the library could reach a replaceable promise operation. */
 const SITE =

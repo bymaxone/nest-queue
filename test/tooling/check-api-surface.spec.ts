@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const SCRIPT = resolve(__dirname, '..', 'scripts', 'check-api-surface.mjs')
+const SCRIPT = resolve(__dirname, '..', '..', 'scripts', 'check-api-surface.mjs')
 
 const BASE = `/** Writes entries. */
 export declare class Logger {

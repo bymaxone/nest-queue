@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const SRC = join(__dirname, '..', '..')
+const SRC = join(__dirname, '..', '..', 'src')
 
 /** The files that read by name, each with the guard that its reads sit inside. */
 const GUARDED_SITES: Readonly<Record<string, string>> = {
