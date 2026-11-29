@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as ts from 'typescript'
 
-const ROOT = join(__dirname, '..')
+const ROOT = join(__dirname, '..', '..')
 const readme = readFileSync(join(ROOT, 'README.md'), 'utf8')
 
 /** The classes of BullMQ the main entry re-exports as types. */

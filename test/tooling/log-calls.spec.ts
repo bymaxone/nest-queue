@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const SRC = join(__dirname, '..', '..')
+const SRC = join(__dirname, '..', '..', 'src')
 
 /** Every source file of the library that is not a spec. */
 function sources(directory: string): string[] {

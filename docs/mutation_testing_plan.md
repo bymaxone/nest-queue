@@ -9,6 +9,8 @@ high mutation score on its critical logic.
 
 - **Runner:** Stryker (`@stryker-mutator/core`) with the Jest test runner
   (`@stryker-mutator/jest-runner`), driven by `jest.stryker.config.ts`.
+- **Test set:** the specs under `src/`. The specs in `test/tooling/` execute no code under
+  `src/`; `pnpm test:tooling` runs them.
 - **Coverage analysis:** `perTest` — only the tests covering a mutant are run,
   keeping the suite fast without losing precision.
 - **Concurrency:** pinned to `1` to stay memory-safe (the module graph is

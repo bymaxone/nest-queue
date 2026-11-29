@@ -1,13 +1,5 @@
 [
   {
-    "file": "src/check-api-surface.spec.ts",
-    "reason": "Runs scripts/check-api-surface.mjs on fixture directories; executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/check-file-length.spec.ts",
-    "reason": "Runs scripts/check-file-length.mjs against throwaway git repositories; executes no code under src."
-  },
-  {
     "file": "src/check-function-length.baseline.spec.ts",
     "reason": "Runs scripts/check-function-length.mjs against throwaway repositories to hold its baseline rules; executes no code under src, so it can kill no mutant."
   },
@@ -20,39 +12,11 @@
     "reason": "Runs scripts/check-function-length.mjs against throwaway git repositories; executes no code under src, so it can kill no mutant."
   },
   {
-    "file": "src/mutate-const-tables.spec.ts",
-    "reason": "Runs scripts/mutate-const-tables.mjs against fixture trees; executes no code under src."
-  },
-  {
-    "file": "src/readme-members.spec.ts",
-    "reason": "Reads the README and the entry sources with the TypeScript compiler; it executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/spec-headers.spec.ts",
-    "reason": "Reads the tracked spec files and their leading comments to require a header tag; it executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/strip-bundle-comments.spec.ts",
-    "reason": "Runs the bundle comment-stripping script on fixture directories; executes no code under src."
-  },
-  {
     "file": "src/stryker-scope.data.spec.ts",
     "reason": "Compares the data of the scope check with a literal copy; it reaches no mutated source, so it can kill no mutant."
   },
   {
     "file": "src/stryker-scope.spec.ts",
     "reason": "Reads stryker.config.json, tsup.config.ts and the source text to pin the mutation scope; it executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/server/utils/host-read-sites.spec.ts",
-    "reason": "Scans the source files for reads by name and checks each sits in a file that names its guard; executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/server/utils/log-calls.spec.ts",
-    "reason": "Scans the source files for a log method called straight on a logger instead of through writeLog; executes no code under src, so it can kill no mutant."
-  },
-  {
-    "file": "src/server/utils/promise-sites.spec.ts",
-    "reason": "Scans the source files for Promise statics and then, catch and finally calls and checks each file against a listed count and every `new Promise` or global alias against a listed site; executes no code under src, so it can kill no mutant."
   }
 ]

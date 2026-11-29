@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const SCRIPT = resolve(__dirname, '..', 'scripts', 'strip-bundle-comments.mjs')
+const SCRIPT = resolve(__dirname, '..', '..', 'scripts', 'strip-bundle-comments.mjs')
 
 const roots: string[] = []
 

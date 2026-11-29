@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
-const SCRIPT = resolve(__dirname, '..', 'scripts', 'check-file-length.mjs')
+const SCRIPT = resolve(__dirname, '..', '..', 'scripts', 'check-file-length.mjs')
 
 /** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
 const ENV = Object.fromEntries(
