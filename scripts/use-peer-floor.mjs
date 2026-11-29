@@ -4,8 +4,8 @@
  * lockfile: `pnpm install --no-frozen-lockfile`.
  * @layer scripts
  */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 /** The packages whose override this moves, each a peer dependency with a `^x.y.z` range. */
 const STACK = ['bullmq', 'bullmq-otel', 'ioredis']
@@ -30,7 +30,20 @@ export function useFloor(workspace, peers) {
   }, workspace)
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * Whether Node was started on this file. Real paths are compared, because the main module is
+ * loaded from its real path while the argument may still hold a symlink.
+ */
+function invokedDirectly() {
+  const entry = process.argv[1]
+  return (
+    entry !== undefined &&
+    existsSync(entry) &&
+    realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+  )
+}
+
+if (invokedDirectly()) {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   const path = 'pnpm-workspace.yaml'
   writeFileSync(path, useFloor(readFileSync(path, 'utf8'), manifest.peerDependencies))

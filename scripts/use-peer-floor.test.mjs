@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -44,6 +44,21 @@ test('rewrites the workspace file of the directory it is run in', () => {
     writeFileSync(join(directory, 'pnpm-workspace.yaml'), workspace)
     const script = fileURLToPath(new URL('use-peer-floor.mjs', import.meta.url))
     execFileSync(process.execPath, [script], { cwd: directory })
+    const written = readFileSync(join(directory, 'pnpm-workspace.yaml'), 'utf8')
+    assert.match(written, /^ +'ioredis': '6\.0\.0'$/m)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('rewrites the workspace when it is run through a symlinked path', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'peer-floor-link-'))
+  try {
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({ peerDependencies: peers }))
+    writeFileSync(join(directory, 'pnpm-workspace.yaml'), workspace)
+    const link = join(directory, 'linked-floor.mjs')
+    symlinkSync(fileURLToPath(new URL('use-peer-floor.mjs', import.meta.url)), link)
+    execFileSync(process.execPath, [link], { cwd: directory })
     const written = readFileSync(join(directory, 'pnpm-workspace.yaml'), 'utf8')
     assert.match(written, /^ +'ioredis': '6\.0\.0'$/m)
   } finally {
