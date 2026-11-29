@@ -7,7 +7,7 @@
  * @layer repository tooling, tests
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -223,6 +223,18 @@ describe('strip-bundle-comments', () => {
     expect(read(dist, 'index.d.ts')).toBe(dts)
     expect(read(dist, 'index.d.cts')).toBe(dts)
     expect(read(dist, 'helper.mjs')).toBe(other)
+  })
+
+  // Node loads the main module from its real path while the argument keeps the link.
+  it('strips when it is invoked through a symlinked path', () => {
+    const dist = layout({ 'index.mjs': '// gone\nconst a = 1\n' })
+    const link = join(dist, '..', 'linked-strip.mjs')
+    symlinkSync(SCRIPT, link)
+
+    const result = spawnSync(process.execPath, [link, dist], { encoding: 'utf8' })
+
+    expect(result.status).toBe(0)
+    expect(read(dist, 'index.mjs')).toBe('const a = 1\n')
   })
 
   it('fails when there is no bundle to strip', () => {

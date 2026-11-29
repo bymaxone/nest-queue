@@ -8,7 +8,7 @@
  * @layer repository tooling, tests
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -422,6 +422,23 @@ describe('check-api-surface', () => {
     expect(run.status).toBe(1)
     expect(run.stdout).toContain('index.d.cts')
     expect(run.stdout).toContain('removed')
+  })
+
+  it('runs the gate when it is invoked through a symlinked path', () => {
+    /*
+     * Scenario: Node loads the main module from its real path, while the argument keeps the
+     * link. The gate must still run, or it exits 0 having compared nothing.
+     */
+    const previous = layout('1.4.4', BASE)
+    const current = layout('1.4.5', BASE.replace('    readonly name: string;\n', ''))
+    const link = join(current, 'linked-gate.mjs')
+    symlinkSync(SCRIPT, link)
+    const run = spawnSync('node', [link, '--against', previous], {
+      cwd: current,
+      encoding: 'utf8'
+    })
+    expect(run.status).toBe(1)
+    expect(run.stderr).toContain('The public declarations changed')
   })
 
   it('picks the highest stable version below the current one', () => {
