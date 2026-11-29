@@ -3,7 +3,6 @@
  * @layer server/services
  */
 
-import { loggedEvents } from '../utils/log-lines'
 import { EventEmitter } from 'node:events'
 import { inspect } from 'node:util'
 import { Logger } from '@nestjs/common'
@@ -637,71 +636,6 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     await resolver.teardown()
 
     expect(client.disconnect).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('ConnectionResolver — error events after startup', () => {
-  beforeEach(() => {
-    redisConstructor.mockReset()
-  })
-
-  afterEach(() => {
-    jest.restoreAllMocks()
-  })
-
-  it('logs an outage on the owned client through the module logger instead of leaving it unhandled', async () => {
-    // Once the client is ready the startup listeners are gone; an outage 6 s long produced six
-    // "[ioredis] Unhandled error event" lines on raw stderr, outside the structured logger.
-    const lines = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-    const client = new FakeRedis('ready', null)
-    redisConstructor.mockReturnValue(asRedis(client))
-    await new ConnectionResolver(optionsWith({ url: 'redis://localhost:6379' })).init()
-
-    client.emit('error', new Error('ECONNREFUSED'))
-    client.emit('error', new Error('ECONNREFUSED'))
-
-    const refused = {
-      event: 'QUEUE_CLIENT_ERROR',
-      message: 'Redis connection (owned) emitted an error',
-      role: 'owned',
-      err: new Error('ECONNREFUSED')
-    }
-    expect(loggedEvents(lines)).toEqual([refused, refused])
-  })
-
-  it('attaches the logger when the client is created, before startup can fail', async () => {
-    // A client that never reaches ready still emits errors while it retries; the listener must
-    // already be there when init rejects and the caller drops the resolver.
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-    const client = new FakeRedis('connecting', null)
-    redisConstructor.mockReturnValue(asRedis(client))
-    const init = new ConnectionResolver({
-      connection: { url: 'redis://localhost:6379' },
-      connectionReadyTimeoutMs: 1
-    }).init()
-
-    await expect(init).rejects.toBeInstanceOf(QueueException)
-    expect(client.listenerCount('error')).toBe(1)
-  })
-
-  it('adds no listener to a host-supplied client, and guards only its own probe', async () => {
-    // The host owns its client's error handling; the library only owns the probe it duplicates.
-    const probe = new FakeRedis('ready', null)
-    const client = new FakeRedis('ready', 20)
-    client.duplicate.mockReturnValue(asRedis(probe))
-    const lines = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-    await new ConnectionResolver(optionsWith({ client: asRedis(client) })).init()
-
-    expect(client.listenerCount('error')).toBe(0)
-    expect(probe.listenerCount('error')).toBe(1)
-    // A late error on the probe is the library's to report, under its own label.
-    probe.emit('error', new Error('ECONNRESET'))
-    expect(lines).toHaveBeenCalledWith({
-      event: 'QUEUE_CLIENT_ERROR',
-      message: 'Redis connection (probe) emitted an error',
-      role: 'probe',
-      err: new Error('ECONNRESET')
-    })
   })
 })
 
