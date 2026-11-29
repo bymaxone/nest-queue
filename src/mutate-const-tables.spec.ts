@@ -21,6 +21,11 @@ import { dirname, join, resolve } from 'node:path'
 const SCRIPT = resolve(__dirname, '..', 'scripts', 'mutate-const-tables.mjs')
 const REPOSITORY_MODULES = resolve(__dirname, '..', 'node_modules')
 
+/** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
+const ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+)
+
 interface Result {
   readonly status: number | null
   readonly stdout: string
@@ -37,7 +42,7 @@ const roots: string[] = []
 function repo(files: Record<string, string>, required: readonly string[]): string {
   const root = mkdtempSync(join(tmpdir(), 'mutate-const-spec-'))
   roots.push(root)
-  spawnSync('git', ['init', '-q'], { cwd: root })
+  spawnSync('git', ['init', '-q'], { cwd: root, env: ENV })
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), text)
@@ -55,7 +60,10 @@ function repo(files: Record<string, string>, required: readonly string[]): strin
     ].join('\n')
   )
   symlinkSync(REPOSITORY_MODULES, join(root, 'node_modules'))
-  spawnSync('git', ['add', 'package.json', 'checker.mjs', ...Object.keys(files)], { cwd: root })
+  spawnSync('git', ['add', 'package.json', 'checker.mjs', ...Object.keys(files)], {
+    cwd: root,
+    env: ENV
+  })
   return root
 }
 
@@ -64,7 +72,10 @@ function run(
   root: string,
   args: readonly string[] = ['--', 'node', 'checker.mjs', '{file}']
 ): Result {
-  const result = spawnSync('node', [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
+  const result = spawnSync('node', [SCRIPT, '--root', root, ...args], {
+    encoding: 'utf8',
+    env: ENV
+  })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
@@ -332,7 +343,8 @@ describe('mutate-const-tables', () => {
       ].join('\n')
     )
     const child = spawn('node', [SCRIPT, '--root', root, '--', 'node', 'hang.mjs'], {
-      stdio: 'ignore'
+      stdio: 'ignore',
+      env: ENV
     })
     const closed = new Promise<number | null>((done) => child.once('close', done))
     const deadline = Date.now() + 20_000
