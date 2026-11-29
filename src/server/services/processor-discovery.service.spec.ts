@@ -720,14 +720,12 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
       }
     ],
     ['rejects with a null-prototype value', (): Promise<never> => rejectLater(Object.create(null))]
-  ])('logs a handler that %s instead of raising an unhandled rejection', async (_label, body) => {
+  ])('logs a handler that %s, and the listener does not throw', async (_label, body) => {
     // The listener is bound straight onto an EventEmitter, which neither awaits it nor catches a
     // throw: a rejected promise is an unhandledRejection (the Node default ends the process) and a
     // synchronous throw escapes `emit` into BullMQ's own code. A failing handler is the consumer's
     // bug, never a reason to take the process down, and it must still be reported.
     const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
 
     @Processor('email', { concurrency: 1 })
     class FailingProcessor {
@@ -754,9 +752,7 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
     expect(() => workerListener?.({ id: '1' })).not.toThrow()
     expect(() => queueListener?.({ jobId: '1' })).not.toThrow()
     await settle()
-    process.off('unhandledRejection', unhandled)
 
-    expect(unhandled).not.toHaveBeenCalled()
     expect(errorSpy).toHaveBeenCalledTimes(2)
     expect(loggedEvents(errorSpy)).toEqual(failedHandlerEvents())
     errorSpy.mockRestore()

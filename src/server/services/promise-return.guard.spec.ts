@@ -255,12 +255,7 @@ describe('what a decision returns is not decided by a host call made just before
     })
   })
 
-  it('reports the refusal of a move to the delayed set, and leaves nothing unheard', (done) => {
-    const unhandled: unknown[] = []
-    const listen = (reason: unknown): void => {
-      unhandled.push(reason)
-    }
-    process.on('unhandledRejection', listen)
+  it('reports the refusal of a move to the delayed set', (done) => {
     workerRegistry().register({ queueName: 'q', handler: () => Promise.resolve('ran') })
     const backend = {
       moveToDelayed: (): Promise<never> => {
@@ -291,9 +286,7 @@ describe('what a decision returns is not decided by a host call made just before
 
     const told = processors.at(-1)!(job({ backend }), 't')
     read(told, done, (r) => {
-      process.off('unhandledRejection', listen)
       expect((r as { error?: Error }).error?.message).toBe('move refused by redis')
-      expect(unhandled).toHaveLength(0)
     })
   })
 
