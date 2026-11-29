@@ -22,8 +22,6 @@ export class RetryProcessor {
 
   /**
    * Fail until {@link SUCCEED_ON_ATTEMPT} is reached, then succeed.
-   *
-   * @param _job - The retry job (payload unused).
    */
   @Process()
   async handle(): Promise<void> {

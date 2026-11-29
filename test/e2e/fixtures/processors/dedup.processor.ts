@@ -17,8 +17,6 @@ export class DedupProcessor {
 
   /**
    * Count a processed job after a brief delay (so concurrent enqueues collapse).
-   *
-   * @param _job - The dedup job (payload unused).
    */
   @Process()
   async handle(): Promise<void> {
