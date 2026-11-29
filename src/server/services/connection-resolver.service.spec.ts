@@ -290,6 +290,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
       connectionReadyTimeoutMs: 1000
     })
     const init = resolver.init()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void init.catch(() => undefined)
     expect(jest.getTimerCount()).toBe(1)
     client.emit('ready')
     await init
@@ -490,6 +492,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     const client = new FakeRedis('connecting', null)
     redisConstructor.mockReturnValue(asRedis(client))
     const init = new ConnectionResolver(optionsWith({ url: 'redis://localhost:6379' })).init()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void init.catch(() => undefined)
 
     expect(() => client.emit('error', null)).not.toThrow()
     expect(() => client.emit('error', undefined)).not.toThrow()
@@ -503,6 +507,8 @@ describe('ConnectionResolver — Mode B (library-owned)', () => {
     redisConstructor.mockReturnValue(asRedis(client))
     const before = client.listenerCount('end')
     const init = new ConnectionResolver(optionsWith({ url: 'redis://localhost:6379' })).init()
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void init.catch(() => undefined)
     expect(client.listenerCount('end')).toBe(before + 1)
     client.emit('ready')
     await init

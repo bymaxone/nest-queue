@@ -163,6 +163,8 @@ describe('WorkerRegistry — jobTimeoutMs', () => {
     }, 3000)
 
     const running = processor(job, 'token', outer.signal)
+    // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
+    void running.catch(() => undefined)
     await Promise.resolve()
     expect(seen?.aborted).toBe(false)
     outer.abort(new Error('shutdown'))
