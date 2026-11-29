@@ -20,7 +20,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 ### Fixed
 
 - `bymax_queue_jobs_total` counts those jobs as `failed`. The duration histogram gets no sample for them.
-- Four places built or joined promises through the global `Promise` binding, so a host that replaced it after load had them built by its replacement: the call of an async observer hook, the join of `MetricsService.getAll`, the rejection of a job with no handler, and the call of an async `@OnWorkerEvent` handler. They now use the intrinsic constructor and owned awaits, as the 1.2.27 entry said every promise the library builds already did.
+- The call of an async observer hook, the join of `MetricsService.getAll`, the rejection of a job with no handler, and the call of an async `@OnWorkerEvent` or `@OnQueueEvent` handler built or joined promises through the global `Promise` binding, so a host that replaced it after load had them built by its replacement. They now use the intrinsic constructor and owned awaits, as the 1.2.27 entry said every promise the library builds already did.
 
 ### Changed
 
