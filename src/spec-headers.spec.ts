@@ -11,6 +11,11 @@ import { join, resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '..')
 
+/** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
+const ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+)
+
 /** The leading block comment of a file, or an empty string when the file does not open with one. */
 function leadingComment(text: string): string {
   const match = /^\s*\/\*\*[\s\S]*?\*\//.exec(text)
@@ -21,7 +26,8 @@ function leadingComment(text: string): string {
 function trackedSpecs(): string[] {
   const out = execFileSync('git', ['ls-files', '-z', '--', 'src', 'test'], {
     cwd: ROOT,
-    encoding: 'utf8'
+    encoding: 'utf8',
+    env: ENV
   })
   return out.split('\0').filter((path) => path.endsWith('.spec.ts') || path.endsWith('.test-d.ts'))
 }
