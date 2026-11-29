@@ -64,7 +64,7 @@ describe('the guard holds every built-in of its baseline', () => {
     const outcome = outcomeOf(() => {
       const original = describeOwn(globalThis, name)!
       define(globalThis, name, { ...original, value: function Replaced() {} })
-      return () => {
+      return (): void => {
         define(globalThis, name, original)
       }
     })
@@ -79,7 +79,7 @@ describe('the guard holds every built-in of its baseline', () => {
     const outcome = outcomeOf(() => {
       const original = describeOwn(prototype, method)!
       define(prototype, method, { ...original, value: function replaced() {} })
-      return () => {
+      return (): void => {
         define(prototype, method, original)
       }
     })

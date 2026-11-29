@@ -4,7 +4,7 @@
  * @layer server/services
  */
 
-import type { Job, WorkerOptions as BullWorkerOptions } from 'bullmq'
+import type { WorkerOptions as BullWorkerOptions } from 'bullmq'
 import { WorkerRegistry } from './worker-registry.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
@@ -80,7 +80,7 @@ function makeOptions(telemetry?: ResolvedQueueOptions['telemetry']): ResolvedQue
 }
 
 /** A minimal job handler used as the process function. */
-function noopHandler(_job: Job): Promise<unknown> {
+function noopHandler(): Promise<unknown> {
   return Promise.resolve(undefined)
 }
 

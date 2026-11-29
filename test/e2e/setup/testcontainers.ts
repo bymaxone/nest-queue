@@ -38,7 +38,7 @@ export async function startRedisContainer(): Promise<RedisContainer> {
   return {
     container,
     url,
-    stop: async () => {
+    stop: async (): Promise<void> => {
       await container.stop()
     }
   }

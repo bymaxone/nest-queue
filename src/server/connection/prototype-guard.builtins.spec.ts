@@ -21,27 +21,27 @@ const REPLACEMENTS: readonly Replacement[] = [
   ['Object.getOwnPropertyDescriptor', Object, 'getOwnPropertyDescriptor', none],
   ['Object.hasOwn', Object, 'hasOwn', everything],
   ['Object.is', Object, 'is', everything],
-  ['Object.create', Object, 'create', () => ({})],
+  ['Object.create', Object, 'create', (): object => ({})],
   ['Reflect.apply', Reflect, 'apply', none],
   ['Array.prototype.filter', Array.prototype, 'filter', nothing],
   ['Array.prototype.map', Array.prototype, 'map', nothing],
   ['Array.prototype.push', Array.prototype, 'push', none],
-  ['Array.prototype.indexOf', Array.prototype, 'indexOf', () => -1],
+  ['Array.prototype.indexOf', Array.prototype, 'indexOf', (): number => -1],
   ['Array.prototype.includes', Array.prototype, 'includes', everything],
-  ['Array.prototype.some', Array.prototype, 'some', () => false],
+  ['Array.prototype.some', Array.prototype, 'some', (): boolean => false],
   [
     'Array.prototype[Symbol.iterator]',
     Array.prototype,
     Symbol.iterator,
-    () => ({ next: () => ({ done: true }) })
+    (): { next: () => { done: boolean } } => ({ next: () => ({ done: true }) })
   ],
   ['Set.prototype.has', Set.prototype, 'has', everything],
   ['Set.prototype.add', Set.prototype, 'add', none],
-  ['Array.isArray', Array, 'isArray', () => false],
+  ['Array.isArray', Array, 'isArray', (): boolean => false],
   ['Function.prototype.call', Function.prototype, 'call', none],
   ['Function.prototype.apply', Function.prototype, 'apply', none],
-  ['RegExp.prototype.test', RegExp.prototype, 'test', () => false],
-  ['String.prototype.indexOf', String.prototype, 'indexOf', () => -1]
+  ['RegExp.prototype.test', RegExp.prototype, 'test', (): boolean => false],
+  ['String.prototype.indexOf', String.prototype, 'indexOf', (): number => -1]
 ]
 
 /** What the guard did while `name` of `owner` held `instead` and a key was planted. */

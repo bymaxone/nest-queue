@@ -290,8 +290,8 @@ async function connectedPair(): Promise<{ client: Redis; copy: Redis }> {
     sentinels: [{ host: '127.0.0.1', port: sentinel }],
     name: 'mymaster',
     lazyConnect: true,
-    retryStrategy: () => 50,
-    sentinelRetryStrategy: () => 50,
+    retryStrategy: (): number => 50,
+    sentinelRetryStrategy: (): number => 50,
     disconnectTimeout: 20
   })
   closers.push(() => {
@@ -434,8 +434,8 @@ function sentinelClient(sentinelPort: number): Redis {
     name: 'mymaster',
     sentinelPassword: 'sentinel-secret',
     lazyConnect: true,
-    retryStrategy: () => 50,
-    sentinelRetryStrategy: () => 50,
+    retryStrategy: (): number => 50,
+    sentinelRetryStrategy: (): number => 50,
     disconnectTimeout: 20
   })
   closers.push(() => {

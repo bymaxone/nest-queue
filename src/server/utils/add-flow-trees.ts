@@ -164,7 +164,7 @@ export function runFlowBulk(
   return {
     done,
     outcome,
-    stop: () => {
+    stop: (): void => {
       stopped = true
     }
   }

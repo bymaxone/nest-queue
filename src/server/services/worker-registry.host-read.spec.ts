@@ -82,7 +82,7 @@ describe('WorkerRegistry.register — the options are the host’s', () => {
     const reads: Record<string, number> = {}
     const counted = (name: string, first: unknown, later: unknown): PropertyDescriptor => ({
       enumerable: true,
-      get: () => {
+      get: (): unknown => {
         reads[name] = (reads[name] ?? 0) + 1
         return reads[name] === 1 ? first : later
       }

@@ -36,7 +36,7 @@ const capturedIsEnumerable: unknown = Object.getOwnPropertyDescriptor(
 const isEnumerable: (this: object, key: PropertyKey) => boolean =
   typeof capturedIsEnumerable === 'function'
     ? (capturedIsEnumerable as (this: object, key: PropertyKey) => boolean)
-    : () => true
+    : (): boolean => true
 const isProxy = types.isProxy
 const objectPrototype = Object.prototype
 const min = Math.min
@@ -112,7 +112,10 @@ function descriptorNow(position: number): DescriptorFields | undefined {
 }
 
 /** The descriptors of the standard keys as they were when this module loaded. */
-const SNAPSHOT: Readonly<Record<number, DescriptorFields | undefined>> = (() => {
+const SNAPSHOT: Readonly<Record<number, DescriptorFields | undefined>> = ((): Record<
+  number,
+  DescriptorFields | undefined
+> => {
   const taken: Record<number, DescriptorFields | undefined> = {}
   let position = 0
   while (position < STANDARD_NAMES.length) {
@@ -146,7 +149,7 @@ function hasExpectedKind(name: string, descriptor: DescriptorFields | undefined)
 }
 
 /** Whether the standard key at each position was not what the language gives it when this module loaded. */
-const BASELINE_DEFECT: Readonly<Record<number, boolean>> = (() => {
+const BASELINE_DEFECT: Readonly<Record<number, boolean>> = ((): Record<number, boolean> => {
   const flags: Record<number, boolean> = {}
   let position = 0
   while (position < STANDARD_NAMES.length) {
@@ -298,7 +301,7 @@ function describeOwners(owners: readonly object[]): BaselineEntry[] {
 }
 
 /** Every own property of the built-ins above and of their prototypes, as they were at load. */
-const BASELINE: readonly BaselineEntry[] = (() => {
+const BASELINE: readonly BaselineEntry[] = ((): BaselineEntry[] => {
   const owners: object[] = []
   let position = 0
   while (position < BASELINE_GLOBALS.length) {
@@ -333,7 +336,7 @@ const BASELINE: readonly BaselineEntry[] = (() => {
 })()
 
 /** The globals that name the built-ins above, as they were at load. */
-const GLOBAL_BINDINGS: Readonly<Record<number, unknown>> = (() => {
+const GLOBAL_BINDINGS: Readonly<Record<number, unknown>> = ((): Record<number, unknown> => {
   const bound: Record<number, unknown> = {}
   let position = 0
   while (position < BASELINE_GLOBALS.length) {

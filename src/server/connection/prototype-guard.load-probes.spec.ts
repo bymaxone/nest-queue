@@ -73,8 +73,12 @@ describe('the probes the guard takes at load', () => {
    * its baseline took the prototype of the iterator answered for the empty subject.
    */
   it.each([
-    ['an array', Array.prototype, (subject: unknown) => (subject as unknown[]).length === 0],
-    ['a string', String.prototype, (subject: unknown) => String(subject).length === 0]
+    [
+      'an array',
+      Array.prototype,
+      (subject: unknown): boolean => (subject as unknown[]).length === 0
+    ],
+    ['a string', String.prototype, (subject: unknown): boolean => String(subject).length === 0]
   ] as const)('takes the iterator prototype of %s from an empty one', (_name, owner, isEmpty) => {
     const forEmpty = distinctIterator()
     const real = Reflect.get(owner, Symbol.iterator) as (this: unknown) => unknown

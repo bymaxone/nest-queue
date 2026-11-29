@@ -26,7 +26,7 @@ describe('writeLog', () => {
   it('absorbs a logger that throws', () => {
     const throwing = {
       log: jest.fn(),
-      warn: () => {
+      warn: (): never => {
         throw new Error('sync transport')
       },
       error: jest.fn()

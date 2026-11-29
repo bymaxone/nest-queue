@@ -134,15 +134,25 @@ describe('QueueService.upsertJobScheduler — failure classification', () => {
   it.each([
     [
       'its next run falls after its end date',
-      () => ({ pattern: '0 0 1 1 *', endDate: Date.now() + 3_600_000 })
+      (): { pattern: string; endDate: number } => ({
+        pattern: '0 0 1 1 *',
+        endDate: Date.now() + 3_600_000
+      })
     ],
     [
       'its iteration limit is already reached',
-      () => ({ pattern: '0 3 * * *', limit: 1, count: 1 })
+      (): { pattern: string; limit: number; count: number } => ({
+        pattern: '0 3 * * *',
+        limit: 1,
+        count: 1
+      })
     ],
     [
       'it starts in the far future',
-      () => ({ pattern: '0 3 * * *', startDate: '2090-01-01T00:00:00Z' })
+      (): { pattern: string; startDate: string } => ({
+        pattern: '0 3 * * *',
+        startDate: '2090-01-01T00:00:00Z'
+      })
     ]
   ])('hands a valid pattern to BullMQ even when %s', async (_label, build) => {
     // A finished or not-yet-started schedule is valid: BullMQ's own upsert accepts it (it simply

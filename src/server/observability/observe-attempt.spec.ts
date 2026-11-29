@@ -210,7 +210,10 @@ describe('observeUnrunFailures', () => {
       'email'
     )
     return {
-      fail: (job, error = new UnrecoverableError('job stalled more than allowable limit')) => {
+      fail: (
+        job,
+        error = new UnrecoverableError('job stalled more than allowable limit')
+      ): void => {
         listener(job, error)
       },
       unrun

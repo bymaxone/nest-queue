@@ -61,7 +61,10 @@ async function startupFailure(
   extra: { commandTimeoutMs?: number } = {}
 ): Promise<QueueException> {
   const resolver = new ConnectionResolver({
-    connection: { url: `redis://${host}:${String(port)}`, options: { retryStrategy: () => null } },
+    connection: {
+      url: `redis://${host}:${String(port)}`,
+      options: { retryStrategy: (): null => null }
+    },
     connectionReadyTimeoutMs: 20_000,
     ...extra
   })

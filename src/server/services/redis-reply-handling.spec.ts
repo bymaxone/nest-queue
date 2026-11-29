@@ -8,7 +8,8 @@ import { EventEmitter } from 'node:events'
 import { Logger } from '@nestjs/common'
 import { ReplyError } from 'ioredis'
 import type { Redis } from 'ioredis'
-import type { FlowJob } from 'bullmq'
+import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
+import type { FlowJob, Job, JobNode } from 'bullmq'
 import { FlowService } from './flow.service'
 import { QueueService } from './queue.service'
 import { WorkerRegistry } from './worker-registry.service'
@@ -44,7 +45,7 @@ jest.mock('bullmq', () => {
   const method = (name: string): object => ({ [name]: () => Promise.resolve() })
   return {
     QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
-    defaultRepeatStrategy: () => undefined,
+    defaultRepeatStrategy: (): undefined => undefined,
     Queue: jest
       .fn()
       .mockImplementation(() =>
@@ -128,13 +129,18 @@ const tree: FlowJob = { name: 'parent', queueName: 'orders' }
 
 describe('a call Redis refuses', () => {
   it.each<[string, (service: QueueService) => Promise<unknown>]>([
-    ['enqueue', (service) => service.enqueue('email', 'send', { token: SECRET })],
+    [
+      'enqueue',
+      (service): Promise<Job<{ token: string }>> =>
+        service.enqueue('email', 'send', { token: SECRET })
+    ],
     [
       'upsertJobScheduler',
-      (service) => service.upsertJobScheduler('email', 'nightly', { every: 1000 })
+      (service): Promise<Job | undefined> =>
+        service.upsertJobScheduler('email', 'nightly', { every: 1000 })
     ],
-    ['getJob', (service) => service.getJob('email', '1')],
-    ['getMetrics', (service) => service.getMetrics('email')]
+    ['getJob', (service): Promise<Job | null> => service.getJob('email', '1')],
+    ['getMetrics', (service): Promise<QueueMetrics> => service.getMetrics('email')]
   ])('%s rejects with the reply code alone', async (_label, call) => {
     await expectReplaced(call(new QueueService(connection(), options)))
   })
@@ -158,11 +164,12 @@ describe('a call Redis refuses', () => {
   it.each<[string, (observers: QueueObserverRegistry) => Promise<unknown>]>([
     [
       'enqueue',
-      (observers) => new QueueService(connection(), options, observers).enqueue('email', 'send', {})
+      (observers): Promise<Job> =>
+        new QueueService(connection(), options, observers).enqueue('email', 'send', {})
     ],
     [
       'FlowService.add',
-      (observers) =>
+      (observers): Promise<JobNode> =>
         new FlowService(connection(), true, 'bull', undefined, 3000, observers).add(tree)
     ]
   ])('shows an observer of %s the reply code alone, and does not blame it', async (_l, call) => {
@@ -200,19 +207,19 @@ describe('an error event Redis caused', () => {
   it.each<[string, (emitter: EventEmitter, logger: Logger) => void]>([
     [
       'a client the library opened',
-      (emitter, logger) => {
+      (emitter, logger): void => {
         attachClientErrorListener(emitter, logger, 'owned')
       }
     ],
     [
       'a queue on a client of the host',
-      (emitter, logger) => {
+      (emitter, logger): void => {
         attachDefaultErrorListener(emitter, logger, 'Queue', 'email')
       }
     ],
     [
       'a worker whose finishing move was refused',
-      (emitter, logger) => {
+      (emitter, logger): void => {
         attachDefaultErrorListener(emitter, logger, 'Worker', 'email')
       }
     ]

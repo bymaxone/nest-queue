@@ -89,7 +89,7 @@ describe('a value the host gave is still read', () => {
   it('reads a field of a Proxy over an empty target that answers by its get trap', () => {
     const shutdown = new Proxy(
       {},
-      { get: (_target, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) }
+      { get: (_target, key): number | undefined => (key === 'drainTimeoutMs' ? 5000 : undefined) }
     )
 
     const copy = snapshotOptions({ connection, shutdown })
@@ -138,7 +138,7 @@ describe('what the root-prototype check keeps and drops', () => {
     // What was planted is decided from the holder alone, never by comparing two reads.
     const shutdown = new Proxy(
       {},
-      { get: (_t, key) => (key === 'drainTimeoutMs' ? 5000 : undefined) }
+      { get: (_t, key): number | undefined => (key === 'drainTimeoutMs' ? 5000 : undefined) }
     )
 
     const copy = withPlanted('drainTimeoutMs', 1, () => snapshotOptions({ connection, shutdown }))

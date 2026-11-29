@@ -7,7 +7,6 @@
 
 import { Injectable } from '@nestjs/common'
 import { Process, Processor } from '@bymax-one/nest-queue'
-import type { Job } from 'bullmq'
 
 /** Processes the `dedup` queue, counting real (non-deduplicated) jobs. */
 @Injectable()
@@ -22,7 +21,7 @@ export class DedupProcessor {
    * @param _job - The dedup job (payload unused).
    */
   @Process()
-  async handle(_job: Job): Promise<void> {
+  async handle(): Promise<void> {
     await new Promise<void>((resolve) => setTimeout(resolve, 50))
     this.processed += 1
   }

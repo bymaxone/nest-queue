@@ -9,6 +9,7 @@ import { WorkerRegistry } from './worker-registry.service'
 import { QueueException } from '../errors/queue-exception'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import type { Worker } from 'bullmq'
 
 const getClient = jest.fn()
 
@@ -25,7 +26,7 @@ function throwing(boom: Error): never {
   return new Proxy(
     { queueName: 'q', handler: () => Promise.resolve(), processorFile: '/p.js' },
     {
-      getOwnPropertyDescriptor: () => {
+      getOwnPropertyDescriptor: (): never => {
         throw boom
       }
     }
@@ -54,8 +55,8 @@ describe('a worker configuration that cannot be read is refused', () => {
   beforeEach(() => getClient.mockReset())
 
   it.each([
-    ['register', (config: never) => makeRegistry().register(config)],
-    ['registerSandboxed', (config: never) => makeRegistry().registerSandboxed(config)]
+    ['register', (config: never): Worker => makeRegistry().register(config)],
+    ['registerSandboxed', (config: never): Worker => makeRegistry().registerSandboxed(config)]
   ])('%s ends in WORKER_REGISTRATION_FAILED with the host error as the cause', (_name, call) => {
     const boom = new Error('host')
 

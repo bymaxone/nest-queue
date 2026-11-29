@@ -7,7 +7,7 @@
 import 'reflect-metadata'
 import type { DiscoveryService } from '@nestjs/core'
 import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper'
-import type { Job, Worker } from 'bullmq'
+import type { Worker } from 'bullmq'
 import { Process } from '../decorators/process.decorator'
 import { Processor } from '../decorators/processor.decorator'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
@@ -41,7 +41,7 @@ describe('discovery after a second reflect-metadata copy loaded', () => {
     @Processor('email', { concurrency: 1 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }

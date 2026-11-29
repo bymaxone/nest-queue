@@ -12,6 +12,8 @@ import { ConnectionResolver } from './connection-resolver.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
+import type { Job, JobSchedulerJson } from 'bullmq'
 
 /** Every Queue method QueueService calls, all mocked. */
 type MockQueue = Record<string, jest.Mock>
@@ -90,21 +92,33 @@ beforeEach(() => {
 
 describe('QueueService — a command timeout is reported as CONNECTION_TIMEOUT', () => {
   const calls: [string, string, (service: QueueService) => Promise<unknown>][] = [
-    ['enqueue', 'add', (s) => s.enqueue('email', 'send', {})],
-    ['enqueueBulk', 'addBulk', (s) => s.enqueueBulk('email', [{ name: 'send', data: {} }])],
-    ['getJob', 'getJob', (s) => s.getJob('email', '1')],
-    ['getJobs', 'getJobs', (s) => s.getJobs('email', 'waiting')],
-    ['getMetrics', 'getJobCounts', (s) => s.getMetrics('email')],
+    ['enqueue', 'add', (s): Promise<Job> => s.enqueue('email', 'send', {})],
+    [
+      'enqueueBulk',
+      'addBulk',
+      (s): Promise<Job[]> => s.enqueueBulk('email', [{ name: 'send', data: {} }])
+    ],
+    ['getJob', 'getJob', (s): Promise<Job | null> => s.getJob('email', '1')],
+    ['getJobs', 'getJobs', (s): Promise<Job[]> => s.getJobs('email', 'waiting')],
+    ['getMetrics', 'getJobCounts', (s): Promise<QueueMetrics> => s.getMetrics('email')],
     [
       'upsertJobScheduler',
       'upsertJobScheduler',
-      (s) => s.upsertJobScheduler('email', 'tick', { every: 1000 })
+      (s): Promise<Job | undefined> => s.upsertJobScheduler('email', 'tick', { every: 1000 })
     ],
-    ['removeJobScheduler', 'removeJobScheduler', (s) => s.removeJobScheduler('email', 'tick')],
-    ['getJobSchedulers', 'getJobSchedulers', (s) => s.getJobSchedulers('email')],
-    ['pauseQueue', 'pause', (s) => s.pauseQueue('email')],
-    ['resumeQueue', 'resume', (s) => s.resumeQueue('email')],
-    ['cleanQueue', 'clean', (s) => s.cleanQueue('email', 1000, 10)]
+    [
+      'removeJobScheduler',
+      'removeJobScheduler',
+      (s): Promise<boolean> => s.removeJobScheduler('email', 'tick')
+    ],
+    [
+      'getJobSchedulers',
+      'getJobSchedulers',
+      (s): Promise<JobSchedulerJson[]> => s.getJobSchedulers('email')
+    ],
+    ['pauseQueue', 'pause', (s): Promise<void> => s.pauseQueue('email')],
+    ['resumeQueue', 'resume', (s): Promise<void> => s.resumeQueue('email')],
+    ['cleanQueue', 'clean', (s): Promise<string[]> => s.cleanQueue('email', 1000, 10)]
   ]
 
   it.each(calls)('%s names itself and the connection deadline', async (operation, method, call) => {
@@ -172,7 +186,7 @@ describe('QueueService — against a Redis that never replies, with real ioredis
           enableReadyCheck: false,
           protocol: 2 as const,
           disableClientInfo: true,
-          retryStrategy: () => 100
+          retryStrategy: (): number => 100
         }
       },
       commandTimeoutMs

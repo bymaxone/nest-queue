@@ -49,12 +49,12 @@ describe('withCommandTimeoutCode with a constructor planted before the await', (
 
     const result = withCommandTimeoutCode('add', () => 1, work)
     Reflect.apply(thenOf, result, [
-      (value: unknown) => {
+      (value: unknown): void => {
         finish(done, () => {
           expect(value).toBe('rejected')
         })
       },
-      (error: unknown) => {
+      (error: unknown): void => {
         finish(done, () => {
           expect(error).toBe(failure)
         })

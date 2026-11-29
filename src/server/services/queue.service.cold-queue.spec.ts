@@ -8,9 +8,11 @@
 import { EventEmitter } from 'node:events'
 import { QueueService } from './queue.service'
 import type { QueueException } from '../errors/queue-exception'
+import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import type { Job, JobSchedulerJson } from 'bullmq'
 
 /** Every Queue method QueueService calls, all mocked. */
 type MockQueue = Record<string, jest.Mock>
@@ -76,21 +78,33 @@ function describeException(err: unknown): { code: string; details: unknown } {
 }
 
 const calls: [string, string, (s: QueueService) => Promise<unknown>][] = [
-  ['enqueue', 'add', (s) => s.enqueue('cold', 'send', {})],
-  ['enqueueBulk', 'addBulk', (s) => s.enqueueBulk('cold', [{ name: 'send', data: {} }])],
-  ['getJob', 'getJob', (s) => s.getJob('cold', '1')],
-  ['getJobs', 'getJobs', (s) => s.getJobs('cold', 'waiting')],
-  ['getMetrics', 'getJobCounts', (s) => s.getMetrics('cold')],
+  ['enqueue', 'add', (s): Promise<Job> => s.enqueue('cold', 'send', {})],
+  [
+    'enqueueBulk',
+    'addBulk',
+    (s): Promise<Job[]> => s.enqueueBulk('cold', [{ name: 'send', data: {} }])
+  ],
+  ['getJob', 'getJob', (s): Promise<Job | null> => s.getJob('cold', '1')],
+  ['getJobs', 'getJobs', (s): Promise<Job[]> => s.getJobs('cold', 'waiting')],
+  ['getMetrics', 'getJobCounts', (s): Promise<QueueMetrics> => s.getMetrics('cold')],
   [
     'upsertJobScheduler',
     'upsertJobScheduler',
-    (s) => s.upsertJobScheduler('cold', 'tick', { every: 1000 })
+    (s): Promise<Job | undefined> => s.upsertJobScheduler('cold', 'tick', { every: 1000 })
   ],
-  ['removeJobScheduler', 'removeJobScheduler', (s) => s.removeJobScheduler('cold', 'tick')],
-  ['getJobSchedulers', 'getJobSchedulers', (s) => s.getJobSchedulers('cold')],
-  ['pauseQueue', 'pause', (s) => s.pauseQueue('cold')],
-  ['resumeQueue', 'resume', (s) => s.resumeQueue('cold')],
-  ['cleanQueue', 'clean', (s) => s.cleanQueue('cold', 1000, 10)]
+  [
+    'removeJobScheduler',
+    'removeJobScheduler',
+    (s): Promise<boolean> => s.removeJobScheduler('cold', 'tick')
+  ],
+  [
+    'getJobSchedulers',
+    'getJobSchedulers',
+    (s): Promise<JobSchedulerJson[]> => s.getJobSchedulers('cold')
+  ],
+  ['pauseQueue', 'pause', (s): Promise<void> => s.pauseQueue('cold')],
+  ['resumeQueue', 'resume', (s): Promise<void> => s.resumeQueue('cold')],
+  ['cleanQueue', 'clean', (s): Promise<string[]> => s.cleanQueue('cold', 1000, 10)]
 ]
 
 beforeEach(() => {

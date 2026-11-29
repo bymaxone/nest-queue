@@ -9,7 +9,7 @@
 import { Logger } from '@nestjs/common'
 import { DelayedError } from 'bullmq'
 import { EventEmitter } from 'node:events'
-import type { FlowJob, Job } from 'bullmq'
+import type { FlowJob, Job, JobNode } from 'bullmq'
 import { FlowService } from './flow.service'
 import { QueueService } from './queue.service'
 import { QueueObserverRegistry } from '../observability/queue-observer'
@@ -140,9 +140,17 @@ describe('QueueService under a polluted Object.prototype', () => {
 
   /** The calls of the service, each with the mock a clean run reaches. */
   const calls: [string, (s: QueueService) => Promise<unknown>, keyof (typeof queues)[number]][] = [
-    ['enqueue', (s) => s.enqueue('q', 'job', { a: 1 }), 'add'],
-    ['enqueueBulk', (s) => s.enqueueBulk('q', [{ name: 'job', data: 1 }]), 'addBulk'],
-    ['upsertJobScheduler', (s) => s.upsertJobScheduler('q', 'id', schedule), 'upsertJobScheduler']
+    ['enqueue', (s): Promise<Job<{ a: number }>> => s.enqueue('q', 'job', { a: 1 }), 'add'],
+    [
+      'enqueueBulk',
+      (s): Promise<Job<number>[]> => s.enqueueBulk('q', [{ name: 'job', data: 1 }]),
+      'addBulk'
+    ],
+    [
+      'upsertJobScheduler',
+      (s): Promise<Job | undefined> => s.upsertJobScheduler('q', 'id', schedule),
+      'upsertJobScheduler'
+    ]
   ]
 
   it.each(calls)('%s is refused before a queue is built', async (_name, call) => {
@@ -173,16 +181,21 @@ describe('QueueService when a key is planted while it waits for the client', () 
     'add' | 'addBulk' | 'upsertJobScheduler',
     string
   ][] = [
-    ['enqueue', (s) => s.enqueue('q', 'job', { a: 1 }), 'add', 'queue.invalid_options'],
+    [
+      'enqueue',
+      (s): Promise<Job<{ a: number }>> => s.enqueue('q', 'job', { a: 1 }),
+      'add',
+      'queue.invalid_options'
+    ],
     [
       'enqueueBulk',
-      (s) => s.enqueueBulk('q', [{ name: 'job', data: 1 }]),
+      (s): Promise<Job<number>[]> => s.enqueueBulk('q', [{ name: 'job', data: 1 }]),
       'addBulk',
       'queue.invalid_options'
     ],
     [
       'upsertJobScheduler',
-      (s) => s.upsertJobScheduler('q', 'id', schedule),
+      (s): Promise<Job | undefined> => s.upsertJobScheduler('q', 'id', schedule),
       'upsertJobScheduler',
       'queue.invalid_options'
     ]
@@ -219,8 +232,8 @@ describe('QueueService when a key is planted while it waits for the client', () 
 
 describe('FlowService under a polluted Object.prototype', () => {
   const calls: [string, (s: FlowService) => Promise<unknown>][] = [
-    ['add', (s) => s.add(flow)],
-    ['addBulk', (s) => s.addBulk([flow])]
+    ['add', (s): Promise<JobNode> => s.add(flow)],
+    ['addBulk', (s): Promise<JobNode[]> => s.addBulk([flow])]
   ]
 
   it.each(calls)('%s is refused before the producer is touched', async (_name, call) => {
@@ -424,7 +437,7 @@ describe('the processor the worker registry gives BullMQ', () => {
     try {
       // Replacing Object.create makes the guard refuse, which is the scenario.
       Object.create = (() => ({})) as typeof Object.create
-      Date.now = () => NaN
+      Date.now = (): number => NaN
       outcome = await processor(jobWith(moveToDelayed), 'token').catch((e: unknown) => e)
     } finally {
       Object.create = create

@@ -152,7 +152,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     enableReadyCheck: false,
     protocol: 2 as const,
     disableClientInfo: true,
-    retryStrategy: () => 100
+    retryStrategy: (): number => 100
   }
 
   it('closes the client it opened when the budget ends, so nothing keeps reconnecting', async () => {
@@ -302,7 +302,7 @@ describe('ConnectionResolver Mode B startup, with real ioredis', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: `redis://127.0.0.1:${String(port)}`,
-        options: { ...ownedOptions, retryStrategy: () => 5000 }
+        options: { ...ownedOptions, retryStrategy: (): number => 5000 }
       }
     })
     await resolver.init()

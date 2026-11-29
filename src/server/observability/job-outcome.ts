@@ -74,7 +74,7 @@ export function reportFailedMove(job: Job, report: (outcome: JobOutcome) => void
     reported = true
     report(outcome)
   }
-  job.moveToFailed = (...args) => {
+  job.moveToFailed = (...args): ReturnType<typeof move> => {
     const moving = Reflect.apply(move, job, args)
     // Gives the move the intrinsic constructor before `readMove` awaits it. That await comes before
     // BullMQ's own, so the observers hear the outcome before BullMQ acts on it.

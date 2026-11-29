@@ -32,7 +32,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
       )
       // The guard refuses before the await, so nothing else listens to this rejection; the captured
       // `then` is used because the one on the prototype is about to be replaced.
-      void Reflect.apply(thenOf, work, [undefined, () => undefined])
+      void Reflect.apply(thenOf, work, [undefined, (): undefined => undefined])
       void Object.freeze(work)
       void Object.defineProperty(proto, 'then', {
         configurable: true,
@@ -55,7 +55,7 @@ describe('outcomeOf with a frozen promise and a constructor planted before the a
     }
 
     Reflect.apply(thenOf, outcomeOf(call), [
-      (outcome: { state: string }) => {
+      (outcome: { state: string }): void => {
         void Object.defineProperty(proto, 'then', realThen)
         void Object.defineProperty(proto, 'constructor', realConstructor)
         try {

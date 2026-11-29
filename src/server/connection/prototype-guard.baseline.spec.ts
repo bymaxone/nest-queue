@@ -165,7 +165,7 @@ describe('a replaced built-in is refused on a clean Object.prototype', () => {
       const run = outcomeOf
       let error: unknown
       try {
-        holder[name] = function Other() {
+        holder[name] = function Other(): undefined {
           return undefined
         }
         error = run(guard)
@@ -194,7 +194,7 @@ describe('Promise and Date are exempt', () => {
     const run = outcomeOf
     let error: unknown
     try {
-      holder[name] = function Other() {
+      holder[name] = function Other(): undefined {
         return undefined
       }
       error = run(guard)
@@ -287,7 +287,7 @@ describe('the count of a refusal', () => {
     const run = outcomeOf
     let error: unknown
     try {
-      holder.Array = function Other() {
+      holder.Array = function Other(): undefined {
         return undefined
       }
       error = run(guard)

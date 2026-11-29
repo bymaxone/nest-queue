@@ -7,7 +7,6 @@
 import 'reflect-metadata'
 import { DiscoveryModule, type DiscoveryService } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
-import type { Job } from 'bullmq'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
 import { WorkerRegistry } from './worker-registry.service'
 import { QueueEventsRegistry } from './queue-events-registry.service'
@@ -17,7 +16,7 @@ import { Process } from '../decorators/process.decorator'
 @Processor('named', { concurrency: 1 })
 class NamedProcessor {
   @Process()
-  handle(_job: Job): Promise<void> {
+  handle(): Promise<void> {
     return Promise.resolve()
   }
 }
@@ -25,7 +24,9 @@ class NamedProcessor {
 /** Run discovery over the given provider values and return the `register` mock. */
 function discover(...instances: object[]): jest.Mock {
   const register = jest.fn().mockReturnValue({ on: jest.fn() })
-  const discovery = { getProviders: () => instances.map((instance) => ({ instance })) }
+  const discovery = {
+    getProviders: (): { instance: object }[] => instances.map((instance) => ({ instance }))
+  }
   new ProcessorDiscoveryService(
     discovery as unknown as DiscoveryService,
     { register } as unknown as WorkerRegistry,
@@ -78,7 +79,10 @@ describe('ProcessorDiscoveryService — a value naming a @Processor class as its
         ProcessorDiscoveryService,
         { provide: WorkerRegistry, useValue: { register } },
         { provide: QueueEventsRegistry, useValue: {} },
-        { provide: 'BUILT', useFactory: () => Object.create(NamedProcessor.prototype) as object }
+        {
+          provide: 'BUILT',
+          useFactory: (): object => Object.create(NamedProcessor.prototype) as object
+        }
       ]
     }).compile()
     await moduleRef.init()

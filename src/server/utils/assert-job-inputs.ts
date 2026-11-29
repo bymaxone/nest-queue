@@ -100,7 +100,7 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
       node: flow,
       path,
       up: undefined,
-      place: (copy) => {
+      place: (copy): void => {
         root = copy
       }
     }

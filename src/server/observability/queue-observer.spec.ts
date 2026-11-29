@@ -26,7 +26,7 @@ describe('QueueObserverRegistry — enqueue', () => {
     const registry = new QueueObserverRegistry()
     const order: string[] = []
     const observer = (name: string): QueueObserver => ({
-      traceEnqueue: async (info, carrier, run) => {
+      traceEnqueue: async (info, carrier, run): ReturnType<typeof run> => {
         order.push(`${name} in ${info.queue}`)
         carrier[name] = 'written'
         const result = await run()
@@ -295,7 +295,7 @@ describe('QueueObserverRegistry — a hook that returns a promise', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const registry = new QueueObserverRegistry()
     const thenable = {
-      then: (_resolve: () => void, reject: (reason: unknown) => void) => {
+      then: (_resolve: () => void, reject: (reason: unknown) => void): void => {
         reject(new Error('thenable'))
       }
     }
@@ -347,7 +347,10 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
           throw new Error('sync')
         }
       ],
-      ['rejects before it runs the operation', () => Promise.reject(new Error('async'))]
+      [
+        'rejects before it runs the operation',
+        (): Promise<never> => Promise.reject(new Error('async'))
+      ]
     ])('still runs the operation once when the observer %s', async (_name, trace) => {
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
       const registry = new QueueObserverRegistry()
@@ -377,10 +380,10 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
     })
 
     it.each([
-      ['the observer returns without running it', () => Promise.resolve('skipped') as never],
+      ['the observer returns without running it', (): never => Promise.resolve('skipped') as never],
       [
         'the observer runs it and lets the throw through',
-        (_i: unknown, _c: unknown, run: () => Promise<never>) => run()
+        (_i: unknown, _c: unknown, run: () => Promise<never>): Promise<never> => run()
       ]
     ])(
       'runs an operation that throws synchronously once, and passes its error through, when %s',
@@ -434,14 +437,14 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
     it.each([
       [
         'starts the operation, does not await it and returns early',
-        (_info: unknown, _carrier: unknown, run: () => Promise<never>) => {
+        (_info: unknown, _carrier: unknown, run: () => Promise<never>): never => {
           void run()
           return Promise.resolve('returned early') as never
         }
       ],
       [
         'awaits the operation, swallows its error and returns a value of its own',
-        async (_info: unknown, _carrier: unknown, run: () => Promise<never>) => {
+        async (_info: unknown, _carrier: unknown, run: () => Promise<never>): Promise<never> => {
           await run().catch(() => undefined)
           return 'swallowed' as never
         }

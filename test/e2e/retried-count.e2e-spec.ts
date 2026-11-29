@@ -138,10 +138,10 @@ describe('E2E — the retried count follows what BullMQ scheduled', () => {
   })
 
   it.each([
-    ['an UnrecoverableError', () => new UnrecoverableError('final')],
+    ['an UnrecoverableError', (): UnrecoverableError => new UnrecoverableError('final')],
     [
       'an error that only has its name',
-      () => Object.assign(new Error('final'), { name: 'UnrecoverableError' })
+      (): Error => Object.assign(new Error('final'), { name: 'UnrecoverableError' })
     ]
   ])('counts failed for %s, whatever attempts remain', async (label, thrown) => {
     const queue = `final-${label.replaceAll(' ', '-')}`
@@ -197,7 +197,7 @@ describe('E2E — the retried count follows what BullMQ scheduled', () => {
 
   it('counts failed when a strategy set on the registered worker answers -1', async () => {
     const { worker, ran } = failingWorker('own-strategy')
-    worker.opts.settings = { backoffStrategy: () => -1 }
+    worker.opts.settings = { backoffStrategy: (): number => -1 }
 
     await addRaw('own-strategy', { attempts: 3, backoff: { type: 'mine' } })
     await waitFor(() => countedFor('own-strategy').length === 1)

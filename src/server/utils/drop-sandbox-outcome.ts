@@ -40,6 +40,6 @@ export function dropSandboxOutcomeOnceAbandoned(worker: object): boolean {
       if (isAbandoned(worker)) await own(new NativePromise<never>(() => undefined))
     }
   }
-  runner.processFn = (...args) => own(relay(args))
+  runner.processFn = (...args): Promise<unknown> => own(relay(args))
   return true
 }

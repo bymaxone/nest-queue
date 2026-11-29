@@ -166,7 +166,7 @@ describe('a worker abandoned before the handler settles', () => {
       const { worker, processor } = registered(
         () =>
           new Promise<string>((resolve, reject) => {
-            settle = () => {
+            settle = (): void => {
               if (how === 'resolves') resolve('late')
               else reject(new Error('late'))
             }
@@ -188,7 +188,7 @@ describe('a worker abandoned before the handler settles', () => {
       const { worker, processor } = registered(
         () =>
           new Promise<string>((resolve, reject) => {
-            settle = () => {
+            settle = (): void => {
               if (how === 'resolves') resolve('late')
               else reject(new Error('late'))
             }

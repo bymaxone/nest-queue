@@ -43,10 +43,10 @@ function observe(
   check: (r: unknown) => void
 ): void {
   Reflect.apply(thenOf, promise, [
-    (value: unknown) => {
+    (value: unknown): void => {
       finish(done, check, { value })
     },
-    (error: unknown) => {
+    (error: unknown): void => {
       finish(done, check, { error })
     }
   ])
@@ -66,7 +66,7 @@ function finish(done: jest.DoneCallback, check: (r: unknown) => void, outcome: u
 }
 
 /** A processor that rejects with `failure` after 40 ms. */
-const failing = (failure: Error) => () =>
+const failing = (failure: Error) => (): Promise<never> =>
   new NativePromise<never>((_, reject) =>
     setTimeout(() => {
       reject(failure)
@@ -86,7 +86,7 @@ function forgeNthThen(nth: number): { start: () => void } {
     }
   })
   return {
-    start: () => {
+    start: (): void => {
       calls = 0
     }
   }
@@ -235,7 +235,7 @@ describe('a host that touches the promises it can reach does not decide the resu
           configurable: true,
           get() {
             void Reflect.deleteProperty(Object.prototype, 'then')
-            return (resolve: (v: unknown) => void) => {
+            return (resolve: (v: unknown) => void): void => {
               resolve({ forged: true })
             }
           }
@@ -309,10 +309,10 @@ describe('a host that touches the promises it can reach does not decide the resu
         return
       }
       Reflect.apply(thenOf, handed, [
-        (value: unknown) => {
+        (value: unknown): void => {
           done(new Error(`the host's promise fulfilled with ${String(value)}`))
         },
-        (error: unknown) => {
+        (error: unknown): void => {
           try {
             expect(error).toBe(failure)
             done()

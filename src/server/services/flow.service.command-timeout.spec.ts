@@ -5,7 +5,7 @@
  */
 
 import { EventEmitter } from 'node:events'
-import type { FlowJob } from 'bullmq'
+import type { FlowJob, JobNode } from 'bullmq'
 import { FlowService } from './flow.service'
 import type { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
@@ -59,7 +59,7 @@ beforeEach(() => {
 })
 
 describe('FlowService — a command timeout is reported as CONNECTION_TIMEOUT', () => {
-  it.each([['addFlow', 'add', (s: FlowService) => s.add(flow)]])(
+  it.each([['addFlow', 'add', (s: FlowService): Promise<JobNode> => s.add(flow)]])(
     '%s names itself and the connection deadline',
     async (operation, method, call) => {
       const { service, producer } = makeFlow(5000)

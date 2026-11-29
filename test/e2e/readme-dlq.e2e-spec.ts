@@ -76,7 +76,7 @@ function failureFor(orderId: string): Error {
 
 /** Replace the recipe's work with one that counts the runs of each order and fails them by id. */
 function failByOrder(recipe: RecipeClass, runs: Map<string, number>): void {
-  recipe.prototype.fulfil = (orderId) => {
+  recipe.prototype.fulfil = (orderId): Promise<void> => {
     runs.set(orderId, (runs.get(orderId) ?? 0) + 1)
     if (orderId === 'flaky' && runs.get(orderId) === 1) return Promise.reject(new Error('once'))
     return orderId === 'flaky' ? Promise.resolve() : Promise.reject(failureFor(orderId))
@@ -179,7 +179,7 @@ describe('E2E — the README dead-letter recipe', () => {
 
   it('never runs for a job whose keys were removed while it ran', async () => {
     const recipe = loadRecipe()
-    recipe.prototype.fulfil = async () => {
+    recipe.prototype.fulfil = async (): Promise<never> => {
       await new Promise<void>((resolve) => setTimeout(resolve, 600))
       throw new Error('late')
     }

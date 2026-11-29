@@ -46,7 +46,7 @@ describe('ConnectionResolver — a failed startup', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: `redis://127.0.0.1:${String(port)}`,
-        options: { retryStrategy: () => null }
+        options: { retryStrategy: (): null => null }
       },
       connectionReadyTimeoutMs: 60_000
     })

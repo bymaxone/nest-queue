@@ -102,8 +102,8 @@ describe('shadowJobOptions', () => {
   it.each([
     ['get', 'x'],
     ['set', 'x'],
-    ['get', () => 1],
-    ['set', () => 1]
+    ['get', (): number => 1],
+    ['set', (): number => 1]
   ])('still shadows while `%s` holds %p on Object.prototype', (name, planted) => {
     const opts = {}
     Object.defineProperty(Object.prototype, name, {
@@ -140,8 +140,8 @@ describe('shadowJobOptions', () => {
     it('still shadows when Object.hasOwn is replaced', () => {
       shadowedWhile(() => {
         const original = Object.hasOwn
-        Object.hasOwn = () => true
-        return () => {
+        Object.hasOwn = (): boolean => true
+        return (): void => {
           Object.hasOwn = original
         }
       })
@@ -153,7 +153,7 @@ describe('shadowJobOptions', () => {
         Object.defineProperty = (() => {
           throw new Error('replaced')
         }) as typeof Object.defineProperty
-        return () => {
+        return (): void => {
           Object.defineProperty = original
         }
       })
@@ -165,7 +165,7 @@ describe('shadowJobOptions', () => {
         Array.prototype[Symbol.iterator] = function* empty() {
           // yields nothing
         } as typeof original
-        return () => {
+        return (): void => {
           Array.prototype[Symbol.iterator] = original
         }
       })

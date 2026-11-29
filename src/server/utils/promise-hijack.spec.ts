@@ -48,12 +48,14 @@ function observe(p: Promise<unknown>, capMs: number): Promise<undefined> {
       restore()
       done(undefined)
     }, capMs)
-    const end = (state: 'resolved' | 'rejected') => (value: unknown) => {
-      last = { state, value }
-      clearTimeout(cap)
-      restore()
-      done(undefined)
-    }
+    const end =
+      (state: 'resolved' | 'rejected') =>
+      (value: unknown): void => {
+        last = { state, value }
+        clearTimeout(cap)
+        restore()
+        done(undefined)
+      }
     void realThen.call(p, end('resolved'), end('rejected'))
   })
 }
@@ -95,35 +97,35 @@ const PLANTS: readonly Plant[] = [
   {
     name: 'Promise.race answering at once',
     refused: false,
-    arm: () => {
+    arm: (): void => {
       replace('race', () => statics.resolve.call(Native, 'FORGED'))
     }
   },
   {
     name: 'Promise.race answering with its first element only',
     refused: false,
-    arm: () => {
+    arm: (): void => {
       replace('race', (list: unknown[]) => list[0])
     }
   },
   {
     name: 'Promise.race that never settles',
     refused: false,
-    arm: () => {
+    arm: (): void => {
       replace('race', never)
     }
   },
   {
     name: 'Promise.resolve answering at once',
     refused: false,
-    arm: () => {
+    arm: (): void => {
       replace('resolve', () => statics.resolve.call(Native, 'FORGED'))
     }
   },
   {
     name: 'Promise.all, allSettled and any answering at once',
     refused: false,
-    arm: () => {
+    arm: (): void => {
       replace('all', () => statics.resolve.call(Native, []))
       replace('allSettled', () => statics.resolve.call(Native, []))
       replace('any', () => statics.resolve.call(Native, 'FORGED'))
@@ -132,29 +134,29 @@ const PLANTS: readonly Plant[] = [
   {
     name: 'a self-erasing then on Object.prototype',
     refused: true,
-    arm: () => {
+    arm: (): void => {
       selfErasingThen(Object.prototype)
     }
   },
   {
     name: 'a self-erasing then on Array.prototype',
     refused: true,
-    arm: () => {
+    arm: (): void => {
       selfErasingThen(Array.prototype)
     }
   },
   {
     name: 'a self-erasing then on Function.prototype',
     refused: true,
-    arm: () => {
+    arm: (): void => {
       selfErasingThen(Function.prototype)
     }
   },
   {
     name: 'a replaced constructor that a forged then puts back',
     refused: true,
-    arm: () => {
-      Promise.prototype.constructor = function Forged() {
+    arm: (): void => {
+      Promise.prototype.constructor = function Forged(): undefined {
         return undefined
       }
       Promise.prototype.then = function forged(this: Promise<unknown>, resolve: unknown) {
