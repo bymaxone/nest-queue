@@ -69,7 +69,7 @@ The prototype guard compares at checkpoints, not continuously: of the built-ins 
 built-in replaced after load is detected at the next guarded operation, not at every read. A built-in already replaced
 before the library is imported is what the guard records as loaded, so it is not detected, and the reads the library makes while its
 modules load use it; the standard methods of `Object.prototype` are the exception, as they must hold
-native functions of their own names at load too.
+what the language gives them at load too.
 
 ---
 
