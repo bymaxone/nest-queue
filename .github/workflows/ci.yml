@@ -261,8 +261,6 @@ jobs:
   # `always()` is what makes this a gate rather than decoration: without it the
   # job is skipped the moment a dependency fails, and a skipped check reports
   # neutral — the pull request would look unblocked precisely when it is broken.
-  # `cancelled` is named explicitly for the same reason; a cancelled job is not
-  # a passing one, and a queue timeout produces exactly that.
   #
   # `security` runs on pull requests only, so it alone may be skipped, and only on other events.
   # Every other dependency has to succeed.
