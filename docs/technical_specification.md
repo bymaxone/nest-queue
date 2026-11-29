@@ -49,7 +49,7 @@ This spec follows the cross-portfolio Bymax public-library standard (the same on
 4. **Recurring jobs use the current BullMQ Job Schedulers API** (`upsertJobScheduler` / `removeJobScheduler` / `getJobSchedulers`). The legacy "repeatable jobs" API (`addRepeatable` / `removeRepeatable` / `getRepeatableJobs`) is **deprecated and removed in BullMQ v6** and must not appear in the public surface.
 5. **Observability and deduplication are first-class**, not consumer responsibilities: the module accepts a BullMQ `telemetry` instance (OpenTelemetry via `bullmq-otel`) and exposes BullMQ native `deduplication` options through `enqueue`.
 6. **English everywhere** — code, comments, JSDoc, identifiers, commit messages, and every file under `docs/`.
-7. **Repo-as-config files are mandatory deliverables** and appear in the package tree: `SECURITY.md`, `CLAUDE.md`, `AGENTS.md`, `commitlint.config.mjs`, and the four Copilot review files (`.github/copilot-instructions.md`, `.github/instructions/code.instructions.md`, `.github/instructions/tests.instructions.md`, `.github/agents/agent-code-reviewer.agent.md`).
+7. **Repo-as-config files are mandatory deliverables** and appear in the package tree: `SECURITY.md`, `CLAUDE.md`, `AGENTS.md`, `commitlint.config.mjs`, and the four Copilot review files (`.github/copilot-instructions.md`, `.github/instructions/code.library.instructions.md`, `.github/instructions/tests.instructions.md`, `.github/agents/agent-code-reviewer.agent.md`).
 8. **Planning docs are English and kept in sync with this spec:** `development_plan.md` holds the phased plan + status dashboard, and detailed executable tasks live one-file-per-phase under `docs/tasks/phase-NN-<slug>.md` (the rust-auth layout). Each phase file carries a JIRA-style task index, acceptance criteria, exact file paths, and a self-contained agent prompt per task.
 9. **CI hard gates:** lint + typecheck + 100% coverage, CodeQL, OpenSSF Scorecard ≥ 7.0, OSV-Scanner, TruffleHog OSS (secret scan), and npm publish with **provenance** (OIDC trusted publishing). GitHub Actions are pinned by commit SHA.
 10. **A consumer-shaped typecheck fixture** (`test/consumer-app`) compiles application code against the built package on every pull request.
@@ -2534,7 +2534,7 @@ Enqueue + process + typed result; bounded graceful shutdown (finish in-flight, f
 
 - All third-party actions **pinned by commit SHA**; workflows use least-privilege `permissions:`.
 - Secret scanning via **TruffleHog OSS** in CI.
-- Conventional Commits enforced by `commitlint.config.mjs`; the changelog is generated from commit history.
+- Conventional Commits enforced by `commitlint.config.mjs`; the changelog is written by hand.
 - **Provenance** attestation on every published artifact; npm publish token is 2FA/granular-scoped.
 
 ### 19.3 Repo-as-config deliverables
