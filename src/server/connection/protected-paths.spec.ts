@@ -51,7 +51,6 @@ const BASELINED_GLOBALS: readonly string[] = [
 
 /** The globals the paths use that the baseline leaves out, each with the reason it is safe to. */
 const EXEMPT_GLOBALS: Readonly<Record<string, string>> = {
-  Promise: 'exempt on purpose: a library may patch it for scheduling, and the paths only await',
   Date: 'exempt on purpose: a library may patch the clock; its value is never a key or an option',
   Error: 'builds an error object; nothing reads an option off it',
   AbortController:
@@ -60,11 +59,8 @@ const EXEMPT_GLOBALS: Readonly<Record<string, string>> = {
 
 /** Method names only a non-baselined built-in has, each with the reason it is safe to call. */
 const EXEMPT_METHODS: Readonly<Record<string, string>> = {
-  catch: 'Promise: exempt with Promise',
   now: 'Date.now: exempt with Date',
   toISOString: 'Date: exempt with Date',
-  resolve: 'Promise.resolve: exempt with Promise',
-  reject: 'Promise.reject: exempt with Promise',
   abort: 'AbortController: exempt with AbortController',
   addEventListener: 'AbortSignal: exempt with AbortController',
   removeEventListener: 'AbortSignal: exempt with AbortController'

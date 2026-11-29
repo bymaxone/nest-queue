@@ -13,7 +13,7 @@ import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_METRICS_COLLECT_TIMEOUT_MS } from '../constants/default-options'
 import { assertPrototypeClean } from '../connection/prototype-guard'
-import { own, startWait } from '../utils/bounded-wait'
+import { hear, own, startWait } from '../utils/bounded-wait'
 
 /** A cached metrics snapshot together with its absolute expiry timestamp. */
 interface CacheEntry {
@@ -79,15 +79,21 @@ export class MetricsService {
   }
 
   /**
-   * Return a metrics snapshot for every queue currently cached in `QueueService`.
+   * Return a metrics snapshot for every queue currently cached in `QueueService`. The reads run
+   * together and are joined through owned awaits, one after another, rather than `Promise.all`,
+   * which the global binding answers; when several fail, the first in queue order is thrown.
    *
-   * @returns Metrics for all known queues.
+   * @returns Metrics for all known queues, in the order of the cached queues.
    * @throws {QueueException} `METRICS_DISABLED` (503) when metrics are disabled.
    */
   async getAll(): Promise<readonly QueueMetrics[]> {
     this.ensureEnabled()
     const names = Array.from(this.queueService.getCachedQueues().keys())
-    return Promise.all(names.map((name) => this.get(name)))
+    const reads = names.map((name) => this.get(name))
+    for (const read of reads) hear(read)
+    const all: QueueMetrics[] = []
+    for (const read of reads) all.push(await own(read))
+    return all
   }
 
   /**

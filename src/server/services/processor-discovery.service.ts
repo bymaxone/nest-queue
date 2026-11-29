@@ -28,6 +28,8 @@ import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_WORKER_CONCURRENCY } from '../constants/default-options'
 import { logEvent, logFailure, QUEUE_LOG_EVENTS, writeLog } from '../utils/log-event'
+import { own, reportFailure } from '../utils/bounded-wait'
+import { NativePromise } from '../connection/prototype-guard'
 
 // Captured when the module is loaded, so a later write to either global does not decide who is
 // registered.
@@ -39,6 +41,23 @@ const isPrototypeOf = Object.getOwnPropertyDescriptor(Object.prototype, 'isProto
 
 /** Stable code in the log line of a failing `@OnWorkerEvent` / `@OnQueueEvent` handler. */
 const EVENT_HANDLER_FAILED = 'queue.event_handler_failed'
+
+/**
+ * The failure of a job that no handler is routed to, built from the intrinsic constructor rather
+ * than by `Promise.reject`, which builds it from whatever a host put on the global binding.
+ */
+function refuseUnrouted(name: string): Promise<never> {
+  return own(
+    new NativePromise<never>((_, reject) => {
+      reject(
+        new Error(
+          `No handler registered for job name "${name}" on queue — ` +
+            'add a matching @Process("name") or a catch-all @Process() method.'
+        )
+      )
+    })
+  )
+}
 
 /**
  * Minimal event-emitter interface used to attach listeners to BullMQ `Worker`
@@ -148,12 +167,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       const specific = namedHandlers.get(job.name)
       if (specific) return specific(job, signal)
       if (catchAll) return catchAll(job, signal)
-      return Promise.reject(
-        new Error(
-          `No handler registered for job name "${job.name}" on queue — ` +
-            'add a matching @Process("name") or a catch-all @Process() method.'
-        )
-      )
+      return refuseUnrouted(job.name)
     }
   }
 
@@ -299,7 +313,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
     }
     return (...args: unknown[]): void => {
       try {
-        void Promise.resolve(method.apply(instance, args)).catch(report)
+        void reportFailure(method.apply(instance, args), report)
       } catch (cause) {
         report(cause)
       }

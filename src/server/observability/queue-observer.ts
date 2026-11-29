@@ -8,7 +8,7 @@
 
 import { readByName } from '../config/read-by-name'
 import { assertPrototypeClean, NativePromise } from '../connection/prototype-guard'
-import { hear, outcomeOf, own, type Ended } from '../utils/bounded-wait'
+import { hear, outcomeOf, own, reportFailure, type Ended } from '../utils/bounded-wait'
 import { Injectable, Logger } from '@nestjs/common'
 import { logEvent, QUEUE_LOG_EVENTS, writeLog } from '../utils/log-event'
 import { redactRedisError } from '../utils/redact-redis-error'
@@ -222,7 +222,7 @@ export class QueueObserverRegistry {
         const returned: unknown = heard?.call(observer, Object.freeze({ ...event }))
         // A hook typed to return nothing can still be an `async` function, and its rejection would
         // reach no one: the registry does not await it, so it is caught here.
-        Promise.resolve(returned).catch(() => {
+        void reportFailure(returned, () => {
           this.#failed(hook)
         })
       } catch {

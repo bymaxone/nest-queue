@@ -65,6 +65,12 @@ The limits, in one line: code in the process can still replace what the guards c
 reproduces its prototype and its native source text. These are listed under Known limits in the
 [CHANGELOG](CHANGELOG.md).
 
+The guards compare at checkpoints, not continuously: a built-in replaced after load is detected at the
+next guarded operation, not at every read. A built-in already replaced before the library is imported
+is what the guards record as loaded, so it is not detected, and the reads the library makes while its
+modules load use it; the standard methods of `Object.prototype` are the exception, as they must hold
+native functions of their own names at load too.
+
 ---
 
 ## Provenance
