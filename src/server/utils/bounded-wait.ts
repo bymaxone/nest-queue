@@ -206,7 +206,7 @@ export function startWait<T>(
   else signal?.addEventListener('abort', expire)
   return {
     result,
-    release: () => {
+    release: (): void => {
       clearTimeout(timer)
       signal?.removeEventListener('abort', expire)
     }

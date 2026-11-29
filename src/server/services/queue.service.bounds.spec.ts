@@ -74,10 +74,11 @@ afterEach(() => {
 
 describe('QueueService — what a timed-out call reports', () => {
   it.each([
-    ['enqueue', (service: QueueService) => service.enqueue('email', 'send', {})],
+    ['enqueue', (service: QueueService): Promise<Job> => service.enqueue('email', 'send', {})],
     [
       'enqueueBulk',
-      (service: QueueService) => service.enqueueBulk('email', [{ name: 'send', data: {} }])
+      (service: QueueService): Promise<Job[]> =>
+        service.enqueueBulk('email', [{ name: 'send', data: {} }])
     ]
   ])('names the operation and the deadline for %s', async (operation, call) => {
     jest.useFakeTimers()

@@ -38,12 +38,21 @@ const BAD: [string, unknown, string][] = [
 
 /** Each numeric option, as the path under `opts` it is named by and how to set it. */
 const OPTIONS: [string, (value: unknown) => JobsOptions][] = [
-  ['delay', (value) => ({ delay: value }) as JobsOptions],
-  ['attempts', (value) => ({ attempts: value }) as JobsOptions],
-  ['priority', (value) => ({ priority: value }) as JobsOptions],
-  ['backoff.delay', (value) => ({ backoff: { type: 'fixed', delay: value } }) as JobsOptions],
-  ['removeOnFail.count', (value) => ({ removeOnFail: { count: value } }) as JobsOptions],
-  ['removeOnComplete.age', (value) => ({ removeOnComplete: { age: value } }) as JobsOptions]
+  ['delay', (value): JobsOptions => ({ delay: value }) as JobsOptions],
+  ['attempts', (value): JobsOptions => ({ attempts: value }) as JobsOptions],
+  ['priority', (value): JobsOptions => ({ priority: value }) as JobsOptions],
+  [
+    'backoff.delay',
+    (value): JobsOptions => ({ backoff: { type: 'fixed', delay: value } }) as JobsOptions
+  ],
+  [
+    'removeOnFail.count',
+    (value): JobsOptions => ({ removeOnFail: { count: value } }) as JobsOptions
+  ],
+  [
+    'removeOnComplete.age',
+    (value): JobsOptions => ({ removeOnComplete: { age: value } }) as JobsOptions
+  ]
 ]
 
 describe('assertJobInputs', () => {

@@ -180,7 +180,7 @@ describe('MetricsService — a read in flight when the cache is invalidated', ()
     return {
       qs,
       service: makeService(qs),
-      answer: (index, waiting) => {
+      answer: (index, waiting): void => {
         reads[index]?.(waiting)
       }
     }
@@ -307,10 +307,10 @@ describe('MetricsService — getAllWithinBound', () => {
     return {
       qs,
       service: new MetricsService(qs as unknown as QueueService, true, TTL_MS, BOUND_MS),
-      answer: () => {
+      answer: (): void => {
         for (const read of reads.splice(0)) read.answer()
       },
-      fail: (error) => {
+      fail: (error): void => {
         for (const read of reads.splice(0)) read.fail(error)
       }
     }

@@ -40,7 +40,7 @@ describe('readBulkJobs', () => {
 
   it('names the list when its length cannot be read', () => {
     const list = new Proxy([], {
-      get: (target, key, receiver) => {
+      get: (target, key, receiver): unknown => {
         if (key === 'length') throw new Error('host')
         return Reflect.get(target, key, receiver) as unknown
       }
@@ -78,7 +78,7 @@ describe('readBulkJobs', () => {
 
   it('names the index of an entry that cannot be fetched', () => {
     const list = new Proxy([{ name: 'a', data: 1 }], {
-      get: (target, key, receiver) => {
+      get: (target, key, receiver): unknown => {
         if (key === '0') throw new Error('host')
         return Reflect.get(target, key, receiver) as unknown
       }

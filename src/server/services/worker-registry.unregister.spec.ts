@@ -4,7 +4,6 @@
  * @layer server/services
  */
 
-import type { Job } from 'bullmq'
 import { EventEmitter } from 'node:events'
 import type { Redis } from 'ioredis'
 import { WorkerRegistry } from './worker-registry.service'
@@ -67,7 +66,7 @@ function makeOptions(): ResolvedQueueOptions {
 }
 
 /** A minimal job handler used as the process function. */
-function noopHandler(_job: Job): Promise<unknown> {
+function noopHandler(): Promise<unknown> {
   return Promise.resolve(undefined)
 }
 

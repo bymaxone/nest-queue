@@ -33,7 +33,7 @@ describe('received and kindOf — what a refusal says about a value', () => {
     ['a bigint', 1n, 'a bigint'],
     ['a boxed Number, which is an object and not a number', new Number(1), 'an object'],
     ['a symbol', Symbol('s'), 'a symbol'],
-    ['a function', () => 1, 'a function'],
+    ['a function', (): number => 1, 'a function'],
     ['null', null, 'null'],
     ['an array', [1], 'an array'],
     ['an object', { key: 'a-secret' }, 'an object']
@@ -47,7 +47,7 @@ describe('received and kindOf — what a refusal says about a value', () => {
     ['a string', 'a-secret', 'a string'],
     ['a boolean', false, 'a boolean'],
     ['a symbol', Symbol('s'), 'a symbol'],
-    ['a function', () => 1, 'a function'],
+    ['a function', (): number => 1, 'a function'],
     ['a bigint', 1n, 'a bigint'],
     ['a boxed Number', new Number(1), 'an object'],
     ['null', null, 'null'],

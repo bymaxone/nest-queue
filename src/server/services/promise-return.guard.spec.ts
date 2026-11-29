@@ -83,7 +83,7 @@ function plantObjectThen(): void {
     configurable: true,
     get() {
       void Reflect.deleteProperty(Object.prototype, 'then')
-      return (resolve: (v: unknown) => void) => {
+      return (resolve: (v: unknown) => void): void => {
         resolve({ forged: true })
       }
     }
@@ -102,10 +102,10 @@ function read(promise: unknown, done: jest.DoneCallback, check: (r: unknown) => 
     }
   }
   Reflect.apply(thenOf, promise, [
-    (value: unknown) => {
+    (value: unknown): void => {
       finish({ value })
     },
-    (error: unknown) => {
+    (error: unknown): void => {
       finish({ error })
     }
   ])
@@ -263,7 +263,7 @@ describe('what a decision returns is not decided by a host call made just before
     process.on('unhandledRejection', listen)
     workerRegistry().register({ queueName: 'q', handler: () => Promise.resolve('ran') })
     const backend = {
-      moveToDelayed: () => {
+      moveToDelayed: (): Promise<never> => {
         const refused = new NativePromise<never>((_, reject) =>
           setTimeout(() => {
             reject(new Error('move refused by redis'))

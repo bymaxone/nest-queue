@@ -63,17 +63,40 @@ const WHOLE = [0, 1, 3, 1_000_000]
 
 /** Each option that must be a whole number >= 0, as the path it is named by and how to set it. */
 const WHOLE_NUMBER_OPTIONS: [string, (value: unknown) => unknown][] = [
-  ['defaultJobOptions.attempts', (value) => ({ attempts: value })],
-  ['defaultJobOptions.delay', (value) => ({ delay: value })],
-  ['defaultJobOptions.priority', (value) => ({ priority: value })],
-  ['defaultJobOptions.backoff', (value) => ({ backoff: value })],
-  ['defaultJobOptions.backoff.delay', (value) => ({ backoff: { type: 'fixed', delay: value } })],
-  ['defaultJobOptions.removeOnComplete', (value) => ({ removeOnComplete: value })],
-  ['defaultJobOptions.removeOnComplete.age', (value) => ({ removeOnComplete: { age: value } })],
-  ['defaultJobOptions.removeOnComplete.count', (value) => ({ removeOnComplete: { count: value } })],
-  ['defaultJobOptions.removeOnFail', (value) => ({ removeOnFail: value })],
-  ['defaultJobOptions.removeOnFail.age', (value) => ({ removeOnFail: { age: value } })],
-  ['defaultJobOptions.removeOnFail.count', (value) => ({ removeOnFail: { count: value } })]
+  ['defaultJobOptions.attempts', (value): { attempts: unknown } => ({ attempts: value })],
+  ['defaultJobOptions.delay', (value): { delay: unknown } => ({ delay: value })],
+  ['defaultJobOptions.priority', (value): { priority: unknown } => ({ priority: value })],
+  ['defaultJobOptions.backoff', (value): { backoff: unknown } => ({ backoff: value })],
+  [
+    'defaultJobOptions.backoff.delay',
+    (value): { backoff: { type: string; delay: unknown } } => ({
+      backoff: { type: 'fixed', delay: value }
+    })
+  ],
+  [
+    'defaultJobOptions.removeOnComplete',
+    (value): { removeOnComplete: unknown } => ({ removeOnComplete: value })
+  ],
+  [
+    'defaultJobOptions.removeOnComplete.age',
+    (value): { removeOnComplete: { age: unknown } } => ({ removeOnComplete: { age: value } })
+  ],
+  [
+    'defaultJobOptions.removeOnComplete.count',
+    (value): { removeOnComplete: { count: unknown } } => ({ removeOnComplete: { count: value } })
+  ],
+  [
+    'defaultJobOptions.removeOnFail',
+    (value): { removeOnFail: unknown } => ({ removeOnFail: value })
+  ],
+  [
+    'defaultJobOptions.removeOnFail.age',
+    (value): { removeOnFail: { age: unknown } } => ({ removeOnFail: { age: value } })
+  ],
+  [
+    'defaultJobOptions.removeOnFail.count',
+    (value): { removeOnFail: { count: unknown } } => ({ removeOnFail: { count: value } })
+  ]
 ]
 
 /** The options that take an object as well as a number. */

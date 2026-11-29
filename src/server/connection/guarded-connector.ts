@@ -162,7 +162,7 @@ function guardedProbe(
 export function guardSentinelConnector<T extends object>(client: T): T {
   const connector = (client as { connector: IWrappableConnector }).connector
   const connect = connector.connect.bind(connector)
-  connector.connectToSentinel = (endpoint, probeOptions) =>
+  connector.connectToSentinel = (endpoint, probeOptions): Redis =>
     guardedProbe(connector.options, endpoint, probeOptions)
   connector.connect = async (...args): Promise<unknown> => {
     assertPrototypeClean()

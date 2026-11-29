@@ -18,6 +18,7 @@ import type { FlowService } from './flow.service'
 import type { QueueService } from './queue.service'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import type { Worker } from 'bullmq'
 
 const INFO = 'redis_version:7.4.0\r\nmaxmemory_policy:noeviction\r\n'
 /** A processor that exists on disk; with `autorun: false` it is never loaded. */
@@ -84,7 +85,7 @@ beforeEach(async () => {
     port,
     host: '127.0.0.1',
     protocol: 2,
-    retryStrategy: () => 20,
+    retryStrategy: (): number => 20,
     disconnectTimeout: 1
   })
   client.on('error', () => undefined)
@@ -99,7 +100,7 @@ describe('the connection of a closed worker', () => {
   it.each([
     [
       'register',
-      (workers: WorkerRegistry) =>
+      (workers: WorkerRegistry): Worker<unknown, void> =>
         workers.register({
           queueName: 'q',
           handler: () => Promise.resolve(),
@@ -108,7 +109,7 @@ describe('the connection of a closed worker', () => {
     ],
     [
       'registerSandboxed',
-      (workers: WorkerRegistry) =>
+      (workers: WorkerRegistry): Worker =>
         workers.registerSandboxed({ queueName: 'q', processorFile, options: { autorun: false } })
     ]
   ])('logs a later fault when the worker came from %s', async (_name, start) => {
@@ -181,10 +182,13 @@ describe('the blocking connection of a released worker', () => {
   }
 
   it.each([
-    ['unregister', ({ workers }: ReturnType<typeof registries>) => workers.unregister('q')],
+    [
+      'unregister',
+      ({ workers }: ReturnType<typeof registries>): Promise<void> => workers.unregister('q')
+    ],
     [
       'the shutdown',
-      ({ workers, events }: ReturnType<typeof registries>) =>
+      ({ workers, events }: ReturnType<typeof registries>): Promise<void> =>
         lifecycleOf(workers, events).onModuleDestroy()
     ]
   ])('stays closed after %s, whatever still asks it to connect', async (_name, release) => {

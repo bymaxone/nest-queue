@@ -276,7 +276,13 @@ describe('redactRedisError, on an error built out of another error’s text', ()
     ['a message that is not text', { message: 1 }],
     [
       'a message that only answers as text would',
-      { message: { startsWith: () => true, indexOf: () => 0, slice: () => 'ERR x' } }
+      {
+        message: {
+          startsWith: (): boolean => true,
+          indexOf: (): number => 0,
+          slice: (): string => 'ERR x'
+        }
+      }
     ]
   ])('returns %s as it is', (_label, value) => {
     expect(redactRedisError(value)).toBe(value)

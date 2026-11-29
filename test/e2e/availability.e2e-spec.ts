@@ -18,6 +18,8 @@ import {
   QueueException,
   QueueService
 } from '@bymax-one/nest-queue'
+import type { Job, JobSchedulerJson } from 'bullmq'
+import type { QueueMetrics } from '@bymax-one/nest-queue'
 
 /** The same pinned image the other end-to-end suites use. */
 const REDIS_IMAGE =
@@ -98,16 +100,19 @@ afterAll(async () => {
 function coldQueueCalls(): [string, () => Promise<unknown>][] {
   const cold = 'cold'
   return [
-    ['getMetrics', () => queues.getMetrics(`${cold}-1`)],
-    ['getJob', () => queues.getJob(`${cold}-2`, '1')],
-    ['getJobs', () => queues.getJobs(`${cold}-3`, 'waiting')],
-    ['getJobSchedulers', () => queues.getJobSchedulers(`${cold}-4`)],
-    ['removeJobScheduler', () => queues.removeJobScheduler(`${cold}-5`, 'tick')],
-    ['pauseQueue', () => queues.pauseQueue(`${cold}-6`)],
-    ['resumeQueue', () => queues.resumeQueue(`${cold}-7`)],
-    ['cleanQueue', () => queues.cleanQueue(`${cold}-8`, 1000, 10)],
-    ['enqueue', () => queues.enqueue(`${cold}-9`, 'job', {})],
-    ['enqueueBulk', () => queues.enqueueBulk(`${cold}-10`, [{ name: 'job', data: {} }])]
+    ['getMetrics', (): Promise<QueueMetrics> => queues.getMetrics(`${cold}-1`)],
+    ['getJob', (): Promise<Job | null> => queues.getJob(`${cold}-2`, '1')],
+    ['getJobs', (): Promise<Job[]> => queues.getJobs(`${cold}-3`, 'waiting')],
+    ['getJobSchedulers', (): Promise<JobSchedulerJson[]> => queues.getJobSchedulers(`${cold}-4`)],
+    ['removeJobScheduler', (): Promise<boolean> => queues.removeJobScheduler(`${cold}-5`, 'tick')],
+    ['pauseQueue', (): Promise<void> => queues.pauseQueue(`${cold}-6`)],
+    ['resumeQueue', (): Promise<void> => queues.resumeQueue(`${cold}-7`)],
+    ['cleanQueue', (): Promise<string[]> => queues.cleanQueue(`${cold}-8`, 1000, 10)],
+    ['enqueue', (): Promise<Job> => queues.enqueue(`${cold}-9`, 'job', {})],
+    [
+      'enqueueBulk',
+      (): Promise<Job[]> => queues.enqueueBulk(`${cold}-10`, [{ name: 'job', data: {} }])
+    ]
   ]
 }
 

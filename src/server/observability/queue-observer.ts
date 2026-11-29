@@ -100,7 +100,7 @@ function mirror<T>(outcome: Promise<Ended<T>>): Promise<T> {
   const view = new NativePromise<T>((resolve, reject) => {
     // What the operation rejected with, whatever its type, reaches the host, a Redis reply excepted.
     const fail: (reason: unknown) => void = reject
-    give = (ended) => {
+    give = (ended): void => {
       if (ended.state === 'done') resolve(ended.v)
       // The host's hook is shown no Redis reply; the caller of the operation is dealt with apart.
       else fail(redactRedisError(ended.v))

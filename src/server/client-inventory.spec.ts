@@ -30,11 +30,11 @@ const hostOptions = {
   port: 1,
   enableOfflineQueue: false,
   maxRetriesPerRequest: 3,
-  retryStrategy: () => null
+  retryStrategy: (): null => null
 }
 
 /** A library-owned connection to a port nothing listens on. */
-const owned = { url: 'redis://127.0.0.1:1', options: { retryStrategy: () => null } }
+const owned = { url: 'redis://127.0.0.1:1', options: { retryStrategy: (): null => null } }
 
 /** Every client created through `duplicate()`, including the ones BullMQ makes from ours. */
 const duplicates: Redis[] = []
@@ -126,7 +126,7 @@ async function buildStack(connection: BymaxQueueModuleOptions['connection']): Pr
   events.getOrCreate('inventory')
   return {
     resolver,
-    close: async () => {
+    close: async (): Promise<void> => {
       await workers.unregister('inventory')
       for (const qe of events.getAll().values()) await qe.close().catch(() => undefined)
       await queues.closeAll()
@@ -211,7 +211,7 @@ describe('the client inventory — what the log line carries', () => {
     const resolver = new ConnectionResolver({
       connection: {
         url: 'redis://user:SENTINEL@localhost:1',
-        options: { retryStrategy: () => null }
+        options: { retryStrategy: (): null => null }
       },
       connectionReadyTimeoutMs: 2000
     })

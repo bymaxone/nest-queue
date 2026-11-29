@@ -88,7 +88,8 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
       registry.register(
         observerWith(hook, () => {
           reads()
-          return (_info: unknown, _a: unknown, run: () => Promise<unknown>) => run()
+          return (_info: unknown, _a: unknown, run: () => Promise<unknown>): Promise<unknown> =>
+            run()
         })
       )
 
@@ -106,10 +107,14 @@ describe.each(['traceEnqueue', 'traceProcess'] as const)(
         })
       )
       registry.register(
-        observerWith(hook, () => (_info: unknown, _a: unknown, run: () => Promise<unknown>) => {
-          seen.push('second')
-          return run()
-        })
+        observerWith(
+          hook,
+          () =>
+            (_info: unknown, _a: unknown, run: () => Promise<unknown>): Promise<unknown> => {
+              seen.push('second')
+              return run()
+            }
+        )
       )
 
       await expect(RUN[hook](registry)).resolves.toBe('done')

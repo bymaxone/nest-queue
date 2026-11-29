@@ -41,7 +41,7 @@ function hostileHost(): { plant: () => void; restore: () => void } {
     }
   })
   return {
-    plant: () => {
+    plant: (): void => {
       void Object.defineProperty(proto, 'constructor', {
         configurable: true,
         get() {
@@ -51,7 +51,7 @@ function hostileHost(): { plant: () => void; restore: () => void } {
         }
       })
     },
-    restore: () => {
+    restore: (): void => {
       void Object.defineProperty(proto, 'constructor', original)
       void Object.defineProperty(proto, 'then', realThen)
     }
@@ -95,13 +95,13 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
     const host = hostileHost()
     const traced = plantingValue(host)
     const trees = [
-      () =>
+      (): Promise<unknown> =>
         new NativePromise((resolve) =>
           setTimeout(() => {
             resolve(traced)
           }, 20)
         ),
-      () =>
+      (): Promise<unknown> =>
         new NativePromise((_, reject) =>
           setTimeout(() => {
             reject(new Error('refused'))

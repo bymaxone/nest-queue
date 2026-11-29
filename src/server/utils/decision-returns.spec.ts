@@ -19,7 +19,7 @@ function plantForgedThen(): void {
     configurable: true,
     get() {
       delete (Object.prototype as { then?: unknown }).then
-      return (resolve: (value: unknown) => void) => {
+      return (resolve: (value: unknown) => void): void => {
         resolve({ id: 'FORGED' })
       }
     }
@@ -54,7 +54,7 @@ describe('withDeadline', () => {
   it('refuses a then planted while it releases its timer, instead of resolving with the forgery', async () => {
     const realClear = globalThis.clearTimeout
     const work = NativePromise.resolve({ id: 'real-job' })
-    globalThis.clearTimeout = (timer: Parameters<typeof clearTimeout>[0]) => {
+    globalThis.clearTimeout = (timer: Parameters<typeof clearTimeout>[0]): void => {
       globalThis.clearTimeout = realClear
       plantForgedThen()
       realClear(timer)
@@ -99,7 +99,7 @@ describe('runFlowBulk', () => {
       release = resolve
     })
     const tree = (flow: FlowJob): JobNode => ({ job: { id: flow.name } }) as unknown as JobNode
-    Promise.all = () => NativePromise.resolve([])
+    Promise.all = (): Promise<never[]> => NativePromise.resolve([])
     try {
       const run = runFlowBulk(
         [{ name: 'a', queueName: 'q' }],

@@ -232,10 +232,14 @@ describe('QueueTracingObserver — process', () => {
   })
 
   it.each([
-    ['DelayedError', () => new DelayedError(), 'delayed'],
-    ['WaitingChildrenError', () => new WaitingChildrenError(), 'waiting_children'],
-    ['RateLimitError', () => new RateLimitError(), 'rate_limited'],
-    ['WaitingError', () => new WaitingError(), 'waiting']
+    ['DelayedError', (): DelayedError => new DelayedError(), 'delayed'],
+    [
+      'WaitingChildrenError',
+      (): WaitingChildrenError => new WaitingChildrenError(),
+      'waiting_children'
+    ],
+    ['RateLimitError', (): RateLimitError => new RateLimitError(), 'rate_limited'],
+    ['WaitingError', (): WaitingError => new WaitingError(), 'waiting']
   ])(
     'ends the span without an error status when the processor hands the job back with %s',
     async (_name, make, outcome) => {

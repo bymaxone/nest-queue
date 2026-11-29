@@ -30,7 +30,7 @@ function ownKeysThrows(boom: Error): object {
   return new Proxy(
     {},
     {
-      ownKeys: () => {
+      ownKeys: (): never => {
         throw boom
       }
     }
@@ -82,7 +82,7 @@ describe('what the options snapshot names when a read throws', () => {
       { url: 'redis://x' },
       {
         // The connection is read through property descriptors, so this is the trap that fails the read.
-        getOwnPropertyDescriptor: () => {
+        getOwnPropertyDescriptor: (): never => {
           throw boom
         }
       }

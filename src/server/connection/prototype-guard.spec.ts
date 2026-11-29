@@ -191,7 +191,7 @@ describe('assertPrototypeClean refuses a planted key', () => {
 
   it('counts a planted Symbol.iterator, which changes how objects are iterated', () => {
     const outcome = whileSymbol(Symbol.iterator, {
-      value: () => ({ next: () => ({ done: true }) }),
+      value: () => ({ next: (): { done: boolean } => ({ done: true }) }),
       configurable: true
     })
 

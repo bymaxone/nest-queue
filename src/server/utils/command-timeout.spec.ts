@@ -63,7 +63,7 @@ describe('the installed ioredis', () => {
       enableReadyCheck: false,
       protocol: 2,
       disableClientInfo: true,
-      retryStrategy: () => null
+      retryStrategy: (): null => null
     })
 
     try {
@@ -107,7 +107,7 @@ describe('the installed ioredis, connection down', () => {
       port: 1,
       enableOfflineQueue: false,
       lazyConnect: true,
-      retryStrategy: () => null
+      retryStrategy: (): null => null
     })
 
     const err = await client.get('key').catch((e: unknown) => e)

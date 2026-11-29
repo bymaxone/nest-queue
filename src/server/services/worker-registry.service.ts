@@ -533,7 +533,7 @@ function adaptHandler<TData, TResult>(
     // The call waits one tick, so the deadline is armed before the handler's synchronous part runs.
     // Calling it inside an async function turns a throw before it returns a promise into a
     // rejection, so the cleanup below runs for it too.
-    const called = (async () => {
+    const called = (async (): Promise<TResult> => {
       await new NativePromise<void>((resolve) => {
         resolve()
       })
@@ -636,7 +636,7 @@ function toProcessor<TData, TResult>(
   const run: typeof adapted =
     observe === undefined
       ? settled
-      : (job, token, signal) =>
+      : (job, token, signal): ReturnType<typeof adapted> =>
           observeAttempt(observe.registry, observe.queue, job, () => settled(job, token, signal))
   return (job, token, signal) => {
     // A polluted `Object.prototype` is refused before each job, as it is before each add. The job

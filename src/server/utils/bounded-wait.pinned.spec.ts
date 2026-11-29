@@ -47,7 +47,7 @@ function forge(promise: Promise<unknown>, kind: 'locked' | 'open' | 'frozen'): P
 /** Read `promise` through the captured `then`. */
 function read(promise: unknown, done: jest.DoneCallback, check: (r: unknown) => void): void {
   Reflect.apply(thenOf, promise, [
-    (value: unknown) => {
+    (value: unknown): void => {
       try {
         check({ value })
         done()
@@ -55,7 +55,7 @@ function read(promise: unknown, done: jest.DoneCallback, check: (r: unknown) => 
         done(error)
       }
     },
-    (error: unknown) => {
+    (error: unknown): void => {
       try {
         check({ error })
         done()

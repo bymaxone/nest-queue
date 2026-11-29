@@ -9,6 +9,7 @@ import { WorkerRegistry } from './worker-registry.service'
 import { QueueException } from '../errors/queue-exception'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import type { Worker } from 'bullmq'
 
 jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((...args: unknown[]) => {
@@ -21,15 +22,21 @@ describe('WorkerRegistry — a constructor that fails after duplicating its conn
   it.each([
     [
       'register',
-      (r: WorkerRegistry) => r.register({ queueName: 'q', handler: () => Promise.resolve(1) })
+      (r: WorkerRegistry): Worker<unknown, number> =>
+        r.register({ queueName: 'q', handler: () => Promise.resolve(1) })
     ],
     [
       'registerSandboxed',
-      (r: WorkerRegistry) => r.registerSandboxed({ queueName: 'q', processorFile: '/p.js' })
+      (r: WorkerRegistry): Worker => r.registerSandboxed({ queueName: 'q', processorFile: '/p.js' })
     ]
   ])('%s ends that connection as well', (_name, start) => {
     const blocking = { status: 'connecting', on: jest.fn(), disconnect: jest.fn() }
-    const own = { status: 'ready', on: jest.fn(), disconnect: jest.fn(), duplicate: () => blocking }
+    const own = {
+      status: 'ready',
+      on: jest.fn(),
+      disconnect: jest.fn(),
+      duplicate: (): { status: string; on: jest.Mock; disconnect: jest.Mock } => blocking
+    }
     const redis = { duplicate: () => own } as unknown as Redis
     const connection = { getClient: () => redis } as unknown as ConnectionResolver
     const options = { prefix: 'bull' } as unknown as ResolvedQueueOptions

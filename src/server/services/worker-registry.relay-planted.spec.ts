@@ -128,7 +128,7 @@ describe('the outcome of a job is relayed through owned awaits', () => {
       }
     }
     Reflect.apply(thenOf, bullmq(), [
-      (result: { value?: unknown; error?: unknown }) => {
+      (result: { value?: unknown; error?: unknown }): void => {
         finish(done, () => {
           // The guard refuses before the await that reads the planted constructor, so the job fails with
           // the typed refusal; what must never happen is that BullMQ is told it completed.

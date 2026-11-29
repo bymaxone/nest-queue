@@ -85,7 +85,7 @@ describe('QueueLifecycle shutdown with a replaced Promise.all', () => {
   it('returns only after every worker, listener and connection has closed', async () => {
     const closed: string[] = []
     const lifecycle = make(closed)
-    Promise.all = () => Promise.resolve([])
+    Promise.all = (): Promise<never[]> => Promise.resolve([])
 
     await lifecycle.onModuleDestroy()
     Promise.all = original

@@ -47,7 +47,7 @@ async function resolverOnSilent(): Promise<ConnectionResolver> {
         enableReadyCheck: false,
         protocol: 2,
         disableClientInfo: true,
-        retryStrategy: () => null
+        retryStrategy: (): null => null
       }
     },
     commandTimeoutMs: 60_000

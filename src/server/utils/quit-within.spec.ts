@@ -87,8 +87,8 @@ describe('quitWithin', () => {
   })
 
   it.each([
-    ['failed', () => Promise.reject(new Error('Connection is closed.'))],
-    ['unanswered', () => new Promise<never>(() => undefined)]
+    ['failed', (): Promise<never> => Promise.reject(new Error('Connection is closed.'))],
+    ['unanswered', (): Promise<never> => new Promise<never>(() => undefined)]
   ])('never disconnects a client that has already ended, whose quit %s', async (_label, quit) => {
     jest.useFakeTimers()
     const { client, disconnect } = clientWith(quit, 'end')

@@ -28,9 +28,9 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
     (trap) => {
       const boom = new Error(`host ${trap}`)
       const options = new Proxy(
-        { useFactory: () => baseOptions },
+        { useFactory: (): { connection: { url: string } } => baseOptions },
         {
-          [trap]: () => {
+          [trap]: (): never => {
             throw boom
           }
         }
@@ -52,9 +52,9 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
 
   it('names the registration options in the refusal', () => {
     const options = new Proxy(
-      { useFactory: () => baseOptions },
+      { useFactory: (): { connection: { url: string } } => baseOptions },
       {
-        ownKeys: () => {
+        ownKeys: (): never => {
           throw new Error('host')
         }
       }
@@ -66,7 +66,10 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
   })
 
   it('names isGlobal and the type when it is not a boolean', () => {
-    const options = { useFactory: () => baseOptions, isGlobal: 'false' }
+    const options = {
+      useFactory: (): { connection: { url: string } } => baseOptions,
+      isGlobal: 'false'
+    }
 
     expect(reasonOf(() => BymaxQueueModule.forRootAsync(options as never))).toBe(
       'isGlobal must be a boolean, received a string'

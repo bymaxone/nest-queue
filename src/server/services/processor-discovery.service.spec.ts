@@ -104,7 +104,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 3 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -127,7 +127,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class ProcessorA {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -135,7 +135,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class ProcessorB {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -169,7 +169,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class AliasedProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -194,7 +194,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class TwiceProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -216,7 +216,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email')
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -252,7 +252,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 5 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -280,7 +280,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -318,7 +318,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
     }
@@ -339,12 +339,12 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
       @OnQueueEvent('completed')
-      onQueueCompleted(_payload: { jobId: string; returnvalue: string }): void {}
+      onQueueCompleted(): void {}
     }
 
     const mockQe: MockQueueEvents = { on: jest.fn() }
@@ -507,7 +507,7 @@ describe('ProcessorDiscoveryService — @OnWorkerEvent receives full Job (not se
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -556,7 +556,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -590,7 +590,7 @@ describe('ProcessorDiscoveryService — method-not-function guard (coverage of s
     @Processor('email', { concurrency: 2 })
     class EmailProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -671,7 +671,7 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
     @Processor('email', { concurrency: 1 })
     class SentinelProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -712,14 +712,14 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
   }
 
   it.each([
-    ['rejects asynchronously', async () => Promise.reject(new Error('boom'))],
+    ['rejects asynchronously', async (): Promise<never> => Promise.reject(new Error('boom'))],
     [
       'throws synchronously',
-      () => {
+      (): never => {
         throw new Error('boom')
       }
     ],
-    ['rejects with a null-prototype value', () => rejectLater(Object.create(null))]
+    ['rejects with a null-prototype value', (): Promise<never> => rejectLater(Object.create(null))]
   ])('logs a handler that %s instead of raising an unhandled rejection', async (_label, body) => {
     // The listener is bound straight onto an EventEmitter, which neither awaits it nor catches a
     // throw: a rejected promise is an unhandledRejection (the Node default ends the process) and a
@@ -732,7 +732,7 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
     @Processor('email', { concurrency: 1 })
     class FailingProcessor {
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 
@@ -771,7 +771,7 @@ describe('ProcessorDiscoveryService — a failing @OnWorkerEvent / @OnQueueEvent
       readonly tag = 'self'
 
       @Process()
-      handle(_job: Job): Promise<void> {
+      handle(): Promise<void> {
         return Promise.resolve()
       }
 

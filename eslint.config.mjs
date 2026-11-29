@@ -45,11 +45,7 @@ export default tseslint.config(
       }
     },
     rules: {
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      // The release-gate scripts report each assertion with `cond ? pass() : fail()`.
-      // The ternary IS the statement there, and spelling it out as if/else nine
-      // times obscures the one-line-per-assertion shape the output mirrors.
-      '@typescript-eslint/no-unused-expressions': ['error', { allowTernary: true }]
+      '@typescript-eslint/explicit-function-return-type': 'off'
     }
   },
   {
@@ -60,14 +56,10 @@ export default tseslint.config(
       }
     },
     rules: {
-      '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true }],
+      '@typescript-eslint/explicit-function-return-type': 'error',
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'separate-type-imports' }
-      ],
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
       ]
     }
   },

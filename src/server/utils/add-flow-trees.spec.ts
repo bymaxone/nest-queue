@@ -261,9 +261,12 @@ describe('runFlowBulk', () => {
   it('puts every tree in exactly one list, and hands to add exactly the trees that are not notStarted', async () => {
     // The invariant over many shapes: batch size, limit, which tree fails and how it fails.
     const failures: [string, () => unknown][] = [
-      ['a refusal', () => new Error('refused')],
-      ['a timeout', () => timeoutException('addFlow', 5000)],
-      ['a connection that was down', () => unavailableException('addFlow', new Error('down'))]
+      ['a refusal', (): Error => new Error('refused')],
+      ['a timeout', (): QueueException => timeoutException('addFlow', 5000)],
+      [
+        'a connection that was down',
+        (): QueueException => unavailableException('addFlow', new Error('down'))
+      ]
     ]
     for (const size of [0, 1, 2, 5, 9]) {
       for (const limit of [1, 2, 3, 50]) {

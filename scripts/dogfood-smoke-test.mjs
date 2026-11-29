@@ -142,13 +142,21 @@ for (const subpath of SUBPATHS) {
 section('2. ESM named exports — server')
 const serverEsm = await import(resolve(ROOT, 'dist/server/index.mjs'))
 for (const name of EXPECTED_SERVER_EXPORTS) {
-  name in serverEsm ? pass(`export ${name}`) : fail(`Missing export: ${name}`)
+  if (name in serverEsm) {
+    pass(`export ${name}`)
+  } else {
+    fail(`Missing export: ${name}`)
+  }
 }
 
 section('3. ESM named exports — shared')
 const sharedEsm = await import(resolve(ROOT, 'dist/shared/index.mjs'))
 for (const name of EXPECTED_SHARED_EXPORTS) {
-  name in sharedEsm ? pass(`export ${name}`) : fail(`Missing export: ${name}`)
+  if (name in sharedEsm) {
+    pass(`export ${name}`)
+  } else {
+    fail(`Missing export: ${name}`)
+  }
 }
 
 // -- 4. CJS exports ----------------------------------------------------------
@@ -156,11 +164,19 @@ section('4. CJS exports')
 const req = createRequire(import.meta.url)
 const serverCjs = req(resolve(ROOT, 'dist/server/index.cjs'))
 for (const name of EXPECTED_SERVER_EXPORTS) {
-  name in serverCjs ? pass(`cjs server ${name}`) : fail(`Missing CJS export: ${name}`)
+  if (name in serverCjs) {
+    pass(`cjs server ${name}`)
+  } else {
+    fail(`Missing CJS export: ${name}`)
+  }
 }
 const sharedCjs = req(resolve(ROOT, 'dist/shared/index.cjs'))
 for (const name of EXPECTED_SHARED_EXPORTS) {
-  name in sharedCjs ? pass(`cjs shared ${name}`) : fail(`Missing CJS export (shared): ${name}`)
+  if (name in sharedCjs) {
+    pass(`cjs shared ${name}`)
+  } else {
+    fail(`Missing CJS export (shared): ${name}`)
+  }
 }
 
 // -- 5. Tarball contents -----------------------------------------------------
@@ -201,9 +217,11 @@ try {
   }
   // LICENSE is listed in `files`, but npm silently omits an entry that does not
   // exist on disk — the package would ship MIT-licensed with no license text.
-  contentLines.includes('LICENSE')
-    ? pass('LICENSE is present in the tarball')
-    : fail('LICENSE is missing from the tarball')
+  if (contentLines.includes('LICENSE')) {
+    pass('LICENSE is present in the tarball')
+  } else {
+    fail('LICENSE is missing from the tarball')
+  }
 } catch (err) {
   fail(`npm pack --dry-run failed: ${err instanceof Error ? err.message : String(err)}`)
 }
@@ -294,9 +312,11 @@ try {
       encoding: 'utf8',
       timeout: 60_000
     })
-    esmResult.status === 0
-      ? pass('ESM: both subpaths resolve via the exports map from consumer cwd')
-      : fail(`ESM consumer import failed (code ${esmResult.status}): ${esmResult.stderr}`)
+    if (esmResult.status === 0) {
+      pass('ESM: both subpaths resolve via the exports map from consumer cwd')
+    } else {
+      fail(`ESM consumer import failed (code ${esmResult.status}): ${esmResult.stderr}`)
+    }
 
     // The CJS half is the one the `exports` map gets wrong most easily: `require`
     // must land on the `.cjs` bundle, not on the ESM one.
@@ -312,9 +332,11 @@ try {
       encoding: 'utf8',
       timeout: 60_000
     })
-    cjsResult.status === 0
-      ? pass('CJS: both subpaths resolve via the exports map with require()')
-      : fail(`CJS consumer require failed (code ${cjsResult.status}): ${cjsResult.stderr}`)
+    if (cjsResult.status === 0) {
+      pass('CJS: both subpaths resolve via the exports map with require()')
+    } else {
+      fail(`CJS consumer require failed (code ${cjsResult.status}): ${cjsResult.stderr}`)
+    }
   }
 } catch (err) {
   fail(`Consumer scaffolding failed: ${err instanceof Error ? err.message : String(err)}`)
@@ -344,9 +366,11 @@ try {
     Array.isArray(dynamicModule.providers) &&
     dynamicModule.providers.length > 0 &&
     Array.isArray(dynamicModule.exports)
-  wired
-    ? pass('forRoot({ connection }) returns a wired DynamicModule')
-    : fail('forRoot did not return a wired DynamicModule descriptor')
+  if (wired) {
+    pass('forRoot({ connection }) returns a wired DynamicModule')
+  } else {
+    fail('forRoot did not return a wired DynamicModule descriptor')
+  }
 
   // The fail-fast guard must survive bundling and tree-shaking: a build that
   // dropped it would accept a connectionless config and fail much later, at the
@@ -360,9 +384,11 @@ try {
   // The stable code lives in the response envelope (`{ error: { code, ... } }`),
   // which is the shape consumers branch on — assert it, not the message.
   const thrownCode = threw instanceof QueueException ? threw.getResponse()?.error?.code : undefined
-  thrownCode === QUEUE_ERROR_CODES.INVALID_OPTIONS
-    ? pass('forRoot({}) throws QueueException(INVALID_OPTIONS)')
-    : fail(`Expected QueueException(INVALID_OPTIONS) from forRoot({}), got: ${String(threw)}`)
+  if (thrownCode === QUEUE_ERROR_CODES.INVALID_OPTIONS) {
+    pass('forRoot({}) throws QueueException(INVALID_OPTIONS)')
+  } else {
+    fail(`Expected QueueException(INVALID_OPTIONS) from forRoot({}), got: ${String(threw)}`)
+  }
 } catch (err) {
   fail(`Behavioral smoke threw: ${err instanceof Error ? err.message : String(err)}`)
 }

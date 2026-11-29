@@ -7,7 +7,6 @@
 
 import { Injectable } from '@nestjs/common'
 import { Process, Processor } from '@bymax-one/nest-queue'
-import type { Job } from 'bullmq'
 
 /** Number of attempts before the handler succeeds. */
 const SUCCEED_ON_ATTEMPT = 3
@@ -23,11 +22,9 @@ export class RetryProcessor {
 
   /**
    * Fail until {@link SUCCEED_ON_ATTEMPT} is reached, then succeed.
-   *
-   * @param _job - The retry job (payload unused).
    */
   @Process()
-  async handle(_job: Job): Promise<void> {
+  async handle(): Promise<void> {
     await Promise.resolve()
     this.attempts += 1
     if (this.attempts < SUCCEED_ON_ATTEMPT) {

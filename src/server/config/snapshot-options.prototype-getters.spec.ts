@@ -15,7 +15,7 @@ function hostWith(name: string, value: unknown): Record<string, unknown> {
   return new Host() as unknown as Record<string, unknown>
 }
 
-const telemetry = { traceEnqueue: () => undefined }
+const telemetry = { traceEnqueue: (): undefined => undefined }
 
 describe('a top-level option that is a getter on a class prototype', () => {
   it.each([
