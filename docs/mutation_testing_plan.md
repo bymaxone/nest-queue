@@ -59,17 +59,9 @@ real test gap that must be closed:
 
 ## Accepted exclusions
 
-These are excluded from the `mutate` set because their mutants are either not
-meaningful or are covered exhaustively by integration behavior elsewhere:
-
-- **Barrel exports** (`**/index.ts`) — re-exports only, no executable logic.
-- **Type-only interfaces** (`server/interfaces/**`) — erased at compile time.
-- **Injection tokens / constant catalogs** (`server/bymax-queue.constants.ts`,
-  `server/constants/**`) — `Symbol` descriptions and message strings have no
-  behavioral assertions, so their mutants are equivalent.
-- **Metadata-only decorators** (`server/decorators/**`) — they only read/write
-  reflection metadata and are exercised end to end by processor discovery and
-  the E2E suite; their unit specs already assert the metadata.
+`stryker.config.json` mutates every `.ts` file under `src/server`, `src/shared` and
+`src/observability` and excludes only the spec files. A file with nothing to
+mutate, such as a barrel or a type declaration, yields no mutants.
 
 ## Residual survivors
 
