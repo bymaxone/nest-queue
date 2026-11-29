@@ -10,32 +10,14 @@ import prettier from 'eslint-config-prettier'
  */
 export default tseslint.config(
   {
-    ignores: [
-      'dist/**',
-      // Shared templates copied byte for byte from bymaxone/.github: their bytes are the contract, so no
-      // fixer may rewrite them.
-      'scripts/check-function-length.mjs',
-      'scripts/function-length-key.mjs',
-      'scripts/check-dist-fresh.mjs',
-      'scripts/check-dist-fresh.test.mjs',
-      'scripts/commitlint-no-ai-attribution.cjs',
-      'src/check-function-length.spec.ts',
-      'src/check-function-length.baseline.spec.ts',
-      'src/check-function-length.key.spec.ts',
-      'src/stryker-scope.spec.ts',
-      'coverage/**',
-      'node_modules/**',
-      '.stryker-tmp/**',
-      'test/consumer-app/**',
-      '*.config.ts',
-      'jest.*.config.ts',
-      // Compiled by the README snippet gate against `dist/` in its own throwaway project.
-      'scripts/readme-prelude.d.ts'
-    ]
+    ignores: ['dist/**', 'coverage/**', 'node_modules/**', '.stryker-tmp/**']
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
+  // Named because `test/consumer-app` has a config of its own, which leaves the parser two
+  // directories to choose between: https://typescript-eslint.io/packages/parser/#tsconfigrootdir
+  { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {
     // Plain-JavaScript tooling (build scripts, this config) is not part of the
     // TypeScript program, so the type-aware rules have no type information to
@@ -56,9 +38,10 @@ export default tseslint.config(
         AbortSignal: 'readonly',
         URL: 'readonly',
         setTimeout: 'readonly',
-        // CommonJS tooling (the commitlint config and plugin) uses `module.exports` and `require`.
-        module: 'readonly',
-        require: 'readonly'
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        // The CommonJS files, the commitlint plugin and a processor fixture, export through it.
+        module: 'readonly'
       }
     },
     rules: {
@@ -70,16 +53,10 @@ export default tseslint.config(
     }
   },
   {
-    // `require` is how a CommonJS file loads a module; there is no import form to prefer.
-    files: ['**/*.cjs'],
-    rules: { '@typescript-eslint/no-require-imports': 'off' }
-  },
-  {
     files: ['**/*.ts'],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.eslint.json'],
-        tsconfigRootDir: import.meta.dirname
+        project: ['./tsconfig.eslint.json']
       }
     },
     rules: {
