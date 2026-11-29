@@ -26,6 +26,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 - The library supplies its own key, `undefined` unless you set it, for the maintenance-notification options of ioredis, as it does for the other ioredis option names.
 - Tested against bullmq 6.7.10, ioredis 6.1.0 and bullmq-otel 2.0.1, and against 6.0.0, 6.0.0 and 2.0.0. The peer ranges are unchanged.
 - Troubleshooting documents the `TS7016` that the declarations of ioredis 6.1.0 raise with `skipLibCheck` off and `noImplicitAny` on.
+- The README names the commitlint configuration file of the repository as `commitlint.config.mjs`.
 
 ### Apply to a derived backend
 
