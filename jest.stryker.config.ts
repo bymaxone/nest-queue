@@ -9,9 +9,6 @@ const config: Config = {
   ...base,
   collectCoverage: false,
   coverageThreshold: undefined,
-  // Keep a mutated async error (settling after its test) from crashing the
-  // long-lived mutation worker and aborting the run.
-  setupFiles: ['<rootDir>/test/stryker-jest-setup.ts'],
   // `check-api-surface.spec.ts` and `strip-bundle-comments.spec.ts` run a repository script on
   // fixture directories and touch no code in `src`, so they kill no mutant; `pnpm test` still runs
   // them.
