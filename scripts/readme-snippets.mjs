@@ -71,10 +71,6 @@ function scaffoldConsumer() {
         compilerOptions: {
           noEmit: true,
           rootDir: '..',
-          baseUrl: '.',
-          // `baseUrl` blanks out the inherited `paths`, and TypeScript 6 reports it as the
-          // deprecation error TS5101; the flag accepts it so this generated config compiles.
-          ignoreDeprecations: '6.0',
           paths: {},
           noUnusedLocals: false,
           // A README snippet may name a handler parameter it does not use; that is
@@ -354,12 +350,11 @@ function prepareSnippet(code, exporters) {
  * added, and emit the ambient declarations that type the bound receivers.
  *
  * @param blocks - Every TypeScript block of the README.
- * @returns What the author wrote per file, and the header lines each file carries.
+ * @returns Snippet file name → header lines before the snippet body.
  */
 function writeSnippetFiles(blocks) {
   const classes = exportedClasses()
   const exporters = snippetExports(blocks)
-  const sources = new Map()
   const offsets = new Map()
   /** `<slot>_<prop>` → the exported class that types it. */
   const bindings = new Map()
@@ -368,13 +363,11 @@ function writeSnippetFiles(blocks) {
     const { rewritten, bound } = bindReceivers(code, classes, i, ext)
     for (const [prop, cls] of bound) bindings.set(`${i}_${prop}`, cls)
     const { text, offset } = prepareSnippet(rewritten, exporters)
-    // The abbreviated-type check reads what the author wrote, not the header added here.
-    sources.set(name, code)
     offsets.set(name, offset)
     writeFileSync(join(GATE_DIR, name), text)
   })
   if (bindings.size > 0) writeReceiverDeclarations(bindings)
-  return { sources, offsets }
+  return offsets
 }
 
 /** Whether a snippet imports the package itself. */
@@ -406,39 +399,6 @@ function compileGate(offsets) {
   })
 }
 
-/** `Property 'x' does not exist on type 'Y'` is an API defect when `Y` comes from the
- * package, and snippet noise when `Y` is a class the snippet declares itself and
- * abbreviates — a README example routinely writes `this.repo` without spelling out the
- * constructor that injects it. Decided by looking for the declaration in the same snippet. */
-function isAbbreviatedLocalType(line, sources) {
-  const m = /Property '[^']+' does not exist on type '([^']+)'/.exec(line)
-  if (!m) return false
-  const file = /^([^(]+)\(/.exec(line)?.[1]
-  // `tsc` emits backslashes on Windows, so the basename is taken on either.
-  const own = (sources.get(file?.split(/[\\/]/).pop() ?? '') ?? '').replace(IMPORT, '')
-  // The type text is escaped: it can hold `<`, `[`, `.` or `|`. Imports are left out of the
-  // search, so `import type Foo from` is not mistaken for a declaration of `Foo`.
-  const escaped = m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`\\b(class|interface|type)\\s+${escaped}\\b`).test(own)
-}
-
-/** Packages a README snippet may import although the fixture cannot resolve them, each with the
- * reason. Empty on purpose: every other package a snippet imports is installed here as a dev
- * dependency, so a wrong name or member is checked against its real types. Adding an entry
- * un-checks every snippet line that touches that package, so it needs a reason a reviewer can
- * weigh. */
-const UNCHECKED_IMPORTS = new Map([])
-
-/** An import the fixture cannot resolve, and that is allowed to stay unresolved. A specifier
- * missing from {@link UNCHECKED_IMPORTS} is a failure, whatever package it names. A relative
- * specifier must resolve to a README snippet that exports what it imports, and the package itself
- * and its subpaths resolve through `exports`, so neither is ever allowed. */
-function isForeignModule(line) {
-  if (!/error TS2307/.test(line)) return false
-  const specifier = /Cannot find module '([^']+)'/.exec(line)?.[1] ?? ''
-  return UNCHECKED_IMPORTS.has(specifier)
-}
-
 /**
  * Compile every TypeScript block of the README against `dist/` and record a failure for
  * each diagnostic about the published API.
@@ -457,24 +417,17 @@ export function checkSnippets(fail) {
     return
   }
   scaffoldConsumer()
-  const { sources, offsets } = writeSnippetFiles(blocks)
+  const offsets = writeSnippetFiles(blocks)
   try {
     const lines = compileGate(offsets)
     if (process.env.GATE_DEBUG) console.log(lines.join('\n'))
-    const real = lines.filter((l) => !isForeignModule(l) && !isAbbreviatedLocalType(l, sources))
-    if (real.length > 0) {
+    if (lines.length > 0) {
       fail(
         'snippets',
-        `${real.length} README snippet error(s) about the published API:\n${real.map((l) => `      ${l}`).join('\n')}`
+        `${lines.length} README snippet error(s) about the published API:\n${lines.map((l) => `      ${l}`).join('\n')}`
       )
     }
-    const ignored = lines.length - real.length
-    console.log(
-      `  snippets: ${blocks.length} compiled against dist/` +
-        (ignored > 0
-          ? ` (${ignored} diagnostic(s) ignored: an import listed in UNCHECKED_IMPORTS)`
-          : '')
-    )
+    console.log(`  snippets: ${blocks.length} compiled against dist/`)
   } finally {
     rmSync(GATE_DIR, { recursive: true, force: true })
   }

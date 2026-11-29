@@ -4,6 +4,6 @@
     "noEmit": true,
     "types": ["node", "jest", "reflect-metadata"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "*.config.ts", "scripts/**/*.d.ts"],
   "exclude": ["node_modules", "dist", "coverage"]
 }

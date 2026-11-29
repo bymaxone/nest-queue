@@ -3,8 +3,6 @@
  * `job.data.progressMs` while it waits when that is set.
  * @layer test/e2e/fixtures
  */
-const { setInterval, clearInterval, setTimeout } = require('node:timers')
-
 module.exports = async (job) => {
   const { ms, progressMs } = job.data
   let beats = 0

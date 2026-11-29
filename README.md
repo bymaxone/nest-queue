@@ -1200,7 +1200,7 @@ do not pick them up:
 Pull requests are welcome. Please open an issue first for significant changes.
 
 - Run the full gate listed in [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR.
-- Conventional Commits are enforced by `commitlint.config.cjs`.
+- Conventional Commits are enforced by `commitlint.config.mjs`.
 
 ---
 

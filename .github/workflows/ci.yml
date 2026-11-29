@@ -264,9 +264,8 @@ jobs:
   # `cancelled` is named explicitly for the same reason; a cancelled job is not
   # a passing one, and a queue timeout produces exactly that.
   #
-  # A skipped dependency is accepted on purpose: jobs here are conditional on the
-  # event, and failing on skip would break every push that legitimately runs a
-  # subset.
+  # `security` runs on pull requests only, so it alone may be skipped, and only on other events.
+  # Every other dependency has to succeed.
   ci-pass:
     name: CI passed
     if: always()
@@ -289,8 +288,9 @@ jobs:
             echo "$NEEDS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' | sort
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Named for what the condition does: `skipped` is deliberately not a failure
-      # here, so "did not succeed" would describe a stricter gate than this is.
-      - name: Fail when any dependency failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - name: Fail unless every dependency succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "$NEEDS" | jq -e --arg event "$EVENT" 'to_entries | all(.value.result == "success" or (.key == "security" and .value.result == "skipped" and $event != "pull_request"))'
