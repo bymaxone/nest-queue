@@ -38,9 +38,7 @@ jobs:
       # job is CANCELLED rather than failed when it lands, which reads as an infrastructure blip
       # instead of a budget.
       mutation-timeout-minutes: 90
-      # Tested at the lowest version of each range. bullmq, bullmq-otel and ioredis are not listed:
-      # the pnpm overrides pin them, which this input refuses, and the `peer-floor` job below
-      # tests their floors.
+      # pnpm overrides pin bullmq, bullmq-otel and ioredis, which this input refuses: see `peer-floor` below.
       peer-floor: '@bymax-one/nest-core @opentelemetry/api prom-client'
 
   verify:
