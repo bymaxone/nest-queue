@@ -8,8 +8,9 @@
  *   3. CJS require resolves the expected named exports (server + shared)
  *   4. Tarball contents (npm pack --dry-run) contain only dist/ + meta files
  *   5. The manifest still declares an explicit empty `dependencies`
- *   6. A minimal consumer (file: link in an OS temp dir) resolves both subpaths
- *      through the published `exports` map, in ESM *and* CJS
+ *   6. A minimal consumer (file: link in an OS temp dir), installed on the declared peer ranges
+ *      with strict peer checking, resolves both subpaths through the published `exports` map, in
+ *      ESM *and* CJS
  *   7. Behavioral smoke against the built artifact: forRoot wires a DynamicModule
  *      and the fail-fast validation path still throws
  *
@@ -233,6 +234,12 @@ if (declared === undefined) {
 section('6. Consumer file: link smoke (resolution check, ESM + CJS)')
 try {
   consumerDir = mkdtempSync(join(tmpdir(), 'dogfood-consumer-'))
+  // The ranges come from the manifest under test, so this consumer cannot drift from them.
+  const requiredPeers = Object.fromEntries(
+    Object.entries(manifest.peerDependencies).filter(
+      ([name]) => !manifest.peerDependenciesMeta?.[name]?.optional
+    )
+  )
   writeFileSync(
     resolve(consumerDir, 'package.json'),
     JSON.stringify(
@@ -243,13 +250,10 @@ try {
         // Every required peer is declared explicitly rather than left to pnpm's
         // auto-install-peers: the point of this check is that a consumer who
         // followed the README's install line can resolve the package.
+        // `rxjs` is a peer of the NestJS packages, not of this one.
         dependencies: {
           '@bymax-one/nest-queue': `file:${TARBALL ?? REPO_ROOT}`,
-          '@nestjs/common': '^11.0.0',
-          '@nestjs/core': '^11.0.0',
-          bullmq: '^5.16.0',
-          ioredis: '^5.0.0',
-          'reflect-metadata': '^0.2.0',
+          ...requiredPeers,
           rxjs: '^7.8.0'
         }
       },
@@ -257,6 +261,8 @@ try {
       2
     )
   )
+  // `--strict-peer-dependencies` turns an unmet peer into a failed install; by default pnpm
+  // installs anyway, and a consumer outside the declared ranges would still pass here.
   // `--ignore-scripts` is not a shortcut: this check proves the package RESOLVES,
   // and no lifecycle script participates in that. Leaving them on makes the check
   // fail for reasons that have nothing to do with this package — under pnpm 11 an
@@ -264,11 +270,11 @@ try {
   // pulls in `msgpackr-extract`, which builds natively. The repository itself is
   // unaffected because `pnpm-workspace.yaml` approves that build explicitly; a
   // throwaway consumer directory has no such policy and never will.
-  const installResult = spawnSync('pnpm', ['install', '--no-frozen-lockfile', '--ignore-scripts'], {
-    cwd: consumerDir,
-    encoding: 'utf8',
-    timeout: 180_000
-  })
+  const installResult = spawnSync(
+    'pnpm',
+    ['install', '--no-frozen-lockfile', '--ignore-scripts', '--strict-peer-dependencies'],
+    { cwd: consumerDir, encoding: 'utf8', timeout: 180_000 }
+  )
   if (installResult.status !== 0) {
     // pnpm reports this class of failure on stdout, not stderr. Printing only
     // stderr produced an empty reason and a gate that failed without saying why.
