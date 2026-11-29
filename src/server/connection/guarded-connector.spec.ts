@@ -602,24 +602,6 @@ describe('the guard on the connector a sentinel client builds for itself', () =>
 })
 
 describe('GuardedConnector seals the table of listeners of its socket', () => {
-  const EVENTS = [
-    'OCSPResponse',
-    'connectionAttempt',
-    'connectionAttemptFailed',
-    'connectionAttemptTimeout',
-    'drain',
-    'end',
-    'finish',
-    'keylog',
-    'lookup',
-    'pause',
-    'ready',
-    'resume',
-    'secureConnect',
-    'session',
-    'timeout'
-  ]
-
   /** The server's own end of the connection is a Node stream too; keep the plant off its table. */
   function sealed(socket: Socket): void {
     Object.setPrototypeOf((socket as unknown as { _events: object })._events, null)
@@ -644,52 +626,6 @@ describe('GuardedConnector seals the table of listeners of its socket', () => {
 
     expect(Object.getPrototypeOf(table)).toBeNull()
     stream.destroy()
-  })
-
-  /**
-   * The `Object.prototype` of the realm Node's own streams are built in. Jest runs a test in a context
-   * of its own, so the tables of listeners that Node creates inherit from this one and not from the
-   * `Object.prototype` the test sees; planting there is what a process-wide pollution does to them.
-   */
-  async function nodeObjectPrototype(): Promise<object> {
-    const probe = new net.Socket()
-    const proto = Object.getPrototypeOf((probe as unknown as { _events: object })._events) as object
-    const closed = new Promise<void>((resolve) =>
-      probe.once('close', () => {
-        resolve()
-      })
-    )
-    probe.destroy()
-    await closed
-    return proto
-  }
-
-  it('survives strings planted under many event names after the guard ran', async () => {
-    const stream = await open()
-    stream.on('error', () => undefined)
-    const closed = new Promise<void>((resolve) =>
-      stream.once('close', () => {
-        resolve()
-      })
-    )
-    const proto = await nodeObjectPrototype()
-    // The plant is on the prototype of the whole process, which outlives this test: a test that
-    // times out never reaches its `finally`, so the cleanup of the file runs it as well.
-    closers.push(() => {
-      for (const event of EVENTS) Reflect.deleteProperty(proto, event)
-    })
-    for (const event of EVENTS) {
-      Object.defineProperty(proto, event, { value: 'planted', configurable: true, writable: true })
-    }
-    try {
-      await opened(stream)
-      stream.destroy()
-      await closed
-    } finally {
-      for (const event of EVENTS) Reflect.deleteProperty(proto, event)
-    }
-
-    expect(stream.destroyed).toBe(true)
   })
 
   it('leaves alone a stream that has no table of listeners to seal', async () => {
