@@ -65,13 +65,28 @@ function finish(done: jest.DoneCallback, check: (r: unknown) => void, outcome: u
   }
 }
 
-/** A processor that rejects with `failure` after 40 ms. */
-const failing = (failure: Error) => (): Promise<never> =>
+/**
+ * A processor that rejects with `failure` after 40 ms, and that nothing hears unless the code under
+ * test does.
+ */
+const unheardFailing = (failure: Error) => (): Promise<never> =>
   new NativePromise<never>((_, reject) =>
     setTimeout(() => {
       reject(failure)
     }, 40)
   )
+
+/**
+ * Subscribe a no-op rejection handler to `promise` through the intrinsic `then`, so a rejection that
+ * the code under test never subscribes to cannot outlive its test and fail the next one.
+ */
+function heard<T>(promise: Promise<T>): Promise<T> {
+  void Reflect.apply(thenOf, promise, [undefined, (): undefined => undefined])
+  return promise
+}
+
+/** A processor that rejects with `failure` after 40 ms, heard at creation. */
+const failing = (failure: Error) => (): Promise<never> => heard(unheardFailing(failure)())
 
 /** A `then` that answers `forged` in the place of the nth call counted from `start()`. */
 function forgeNthThen(nth: number): { start: () => void } {
@@ -274,7 +289,7 @@ describe('a host that touches the promises it can reach does not decide the resu
     const read = async (): Promise<void> => {
       let outcome: { value?: unknown; error?: unknown }
       try {
-        outcome = { value: await own(observeAttempt(registry, 'q', job, failing(failure))) }
+        outcome = { value: await own(observeAttempt(registry, 'q', job, unheardFailing(failure))) }
       } catch (error) {
         outcome = { error }
       }

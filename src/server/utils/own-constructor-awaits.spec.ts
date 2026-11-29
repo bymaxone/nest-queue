@@ -21,6 +21,21 @@ jest.mock('ioredis', () => ({
   Redis: jest.fn()
 }))
 
+/** The intrinsic `then`, captured before any case replaces the one on the prototype. */
+const thenOf = Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')!.value as (
+  this: unknown,
+  ...args: unknown[]
+) => unknown
+
+/**
+ * Subscribe a no-op rejection handler to `promise` through the intrinsic `then`, so a rejection that
+ * the code under test never subscribes to cannot outlive its test and fail the next one.
+ */
+function heard<T>(promise: Promise<T>): Promise<T> {
+  void Reflect.apply(thenOf, promise, [undefined, (): undefined => undefined])
+  return promise
+}
+
 /** A host with a replaced `then` and a `constructor` getter it can plant and that erases itself. */
 function hostileHost(): { plant: () => void; restore: () => void } {
   const proto = NativePromise.prototype
@@ -102,10 +117,12 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
           }, 20)
         ),
       (): Promise<unknown> =>
-        new NativePromise((_, reject) =>
-          setTimeout(() => {
-            reject(new Error('refused'))
-          }, 80)
+        heard(
+          new NativePromise((_, reject) =>
+            setTimeout(() => {
+              reject(new Error('refused'))
+            }, 80)
+          )
         )
     ]
     let next = 0
@@ -158,15 +175,14 @@ describe('awaits that decide a result do not read a constructor planted meanwhil
   function traceFailing(registry: QueueObserverRegistry, failure: Error): () => unknown {
     let seen: unknown = 'pending'
     void registry
-      .traceProcess(
-        { queue: 'q' },
-        {},
-        () =>
+      .traceProcess({ queue: 'q' }, {}, () =>
+        heard(
           new NativePromise((_, reject) =>
             setTimeout(() => {
               reject(failure)
             }, 40)
           )
+        )
       )
       .then(
         () => (seen = 'resolved'),
