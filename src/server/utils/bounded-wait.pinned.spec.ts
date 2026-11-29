@@ -18,13 +18,20 @@ const thenOf = Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')!
 /** The error the work fails with after 20 ms. */
 const failure = new Error('work failed')
 
-/** A promise that rejects with `failure` after 20 ms. */
-const failing = (): Promise<never> =>
-  new NativePromise<never>((_, reject) =>
+/**
+ * A promise that rejects with `failure` after 20 ms. It is heard at creation through the captured
+ * `then`, because `forge` replaces its own `then` and the code under test may never subscribe to
+ * it: an unheard rejection would land in whichever test runs 20 ms later.
+ */
+function failing(): Promise<never> {
+  const promise = new NativePromise<never>((_, reject) =>
     setTimeout(() => {
       reject(failure)
     }, 20)
   )
+  void Reflect.apply(thenOf, promise, [undefined, (): undefined => undefined])
+  return promise
+}
 
 /** Give `promise` a `then` that answers `forged`, and a `constructor` of `kind`. */
 function forge(promise: Promise<unknown>, kind: 'locked' | 'open' | 'frozen'): Promise<unknown> {
