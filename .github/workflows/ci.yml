@@ -275,11 +275,12 @@ jobs:
   # neutral — the pull request would look unblocked precisely when it is broken.
   #
   # `security` runs on pull requests only, so it alone may be skipped, and only on other events.
+  # `full-mutation` has to succeed when `ci` asks for a full run and be skipped otherwise.
   # Every other dependency has to succeed.
   ci-pass:
     name: CI passed
     if: always()
-    needs: [ci, verify, e2e, consumer-app, peer-floor, secret-scan, security]
+    needs: [ci, verify, e2e, consumer-app, peer-floor, secret-scan, security, full-mutation]
     runs-on: ubuntu-latest
     # Once this is the required check, a hung runner holds every merge behind it
     # for GitHub's default of six hours. The job is one comparison, so a short
@@ -302,5 +303,6 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
+          FULL_MUTATION_EXPECTED: ${{ needs.ci.outputs.mutation-full-needed == 'true' && 'success' || 'skipped' }}
         run: |
-          echo "$NEEDS" | jq -e --arg event "$EVENT" 'to_entries | all(.value.result == "success" or (.key == "security" and .value.result == "skipped" and $event != "pull_request"))'
+          echo "$NEEDS" | jq -e --arg event "$EVENT" --arg full "$FULL_MUTATION_EXPECTED" 'to_entries | all(.value.result == (if .key == "full-mutation" then $full else "success" end) or (.key == "security" and .value.result == "skipped" and $event != "pull_request"))'
