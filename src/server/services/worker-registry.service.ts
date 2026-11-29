@@ -523,12 +523,13 @@ function adaptHandler<TData, TResult>(
   if (timeoutMs === undefined) return (job, _token, signal) => handler(job, signal)
   return (job, _token, signal) => {
     const own = new AbortController()
+    // A processor called without a signal listens to one that never aborts.
+    const upstream = signal ?? new AbortController().signal
     const relay = (): void => {
-      // Stryker disable next-line OptionalChaining: the only mutant on this line drops the `?.`, and equivalent — `relay` runs only when the signal exists, by the check and the listener below
-      own.abort(signal?.reason)
+      own.abort(upstream.reason)
     }
-    if (signal?.aborted === true) relay()
-    signal?.addEventListener('abort', relay)
+    if (upstream.aborted) relay()
+    upstream.addEventListener('abort', relay)
     // The call waits one tick, so the deadline is armed before the handler's synchronous part runs.
     // Calling it inside an async function turns a throw before it returns a promise into a
     // rejection, so the cleanup below runs for it too.
@@ -547,7 +548,7 @@ function adaptHandler<TData, TResult>(
             return error
           }),
         () => {
-          signal?.removeEventListener('abort', relay)
+          upstream.removeEventListener('abort', relay)
           // The listener is removed through `EventTarget.prototype`, which is the host's to replace;
           // the return that follows reads whatever it planted.
           assertPrototypeClean()

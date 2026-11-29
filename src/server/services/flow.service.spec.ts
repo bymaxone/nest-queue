@@ -186,6 +186,28 @@ describe('FlowService — close', () => {
     expect(producerInstances[0]?.close).toHaveBeenCalledTimes(1)
   })
 
+  it('waits for the producer close to settle', async () => {
+    // Shutdown must not move on while the producer is still closing.
+    const service = new FlowService(makeConnection(), true, 'bull')
+    let release = (): void => undefined
+    producerInstances[0]?.close.mockReturnValue(
+      new Promise<void>((resolve) => {
+        release = resolve
+      })
+    )
+    let closed = false
+
+    const closing = service.close().then(() => {
+      closed = true
+    })
+    await new Promise((resolve) => setImmediate(resolve))
+
+    expect(closed).toBe(false)
+    release()
+    await closing
+    expect(closed).toBe(true)
+  })
+
   it('swallows a close rejection', async () => {
     // A failing close must not abort the shutdown sequence.
     const service = new FlowService(makeConnection(), true, 'bull')

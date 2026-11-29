@@ -157,9 +157,7 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
                 )
           )
           // Bounded: a close that never settles must not hold the rest of the teardown.
-          // Stryker disable next-line ArrowFunction: the only mutant on this line makes the builder answer `undefined`, and equivalent — the value it builds is swallowed by the catch below, so nothing observes it
-          const deadlineError = (): DrainTimeoutError => new DrainTimeoutError()
-          await withDeadline(worker.close(true), FORCE_CLOSE_GRACE_MS, deadlineError).catch(
+          await withDeadline(worker.close(true), FORCE_CLOSE_GRACE_MS, drainTimeout).catch(
             () => undefined
           )
         }
@@ -248,6 +246,11 @@ export class QueueLifecycle implements OnModuleDestroy, OnApplicationShutdown {
   }
 }
 
+/** The error a wait that outlives its budget is given up with. */
+function drainTimeout(): DrainTimeoutError {
+  return new DrainTimeoutError()
+}
+
 /** Pause `worker` and then close it, each through an owned await, so a replaced `then` relays nothing. */
 async function pauseThenClose(worker: Worker): Promise<void> {
   await own(worker.pause())
@@ -260,5 +263,5 @@ async function pauseThenClose(worker: Worker): Promise<void> {
  * argument, so a timer is the only way to bound it. The work itself is not cancelled.
  */
 function bounded<T>(work: Promise<T>, deadline: number): Promise<T> {
-  return withDeadline(work, Math.max(0, deadline - Date.now()), () => new DrainTimeoutError())
+  return withDeadline(work, Math.max(0, deadline - Date.now()), drainTimeout)
 }
