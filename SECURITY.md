@@ -26,10 +26,12 @@ by email.
 
 ## Supported Versions
 
-| Version   | Support                                       |
-| --------- | --------------------------------------------- |
-| `1.2.x`   | Active — security fixes applied               |
-| `< 1.2.0` | Not supported — upgrade to the latest `1.2.x` |
+Only the most recent minor of the `1.x` line receives security fixes. Earlier versions are not supported: update to the latest minor to get a fix.
+
+| Version                 | Status                              |
+| ----------------------- | ----------------------------------- |
+| Latest `1.x` minor      | ✅ Active — receives security fixes |
+| Any earlier `1.x` minor | ❌ Not supported — update           |
 
 ---
 

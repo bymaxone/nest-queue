@@ -13,6 +13,10 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-11-30
+
+Against 1.2.37 the public surface gains an optional `QueueObserver` hook and the `QueueObserverRegistry` method that calls it, and the runtime of the main entry changes.
+
 ### Added
 
 - `QueueObserver` has an optional `jobFailedWithoutRun` hook, and `QueueObserverRegistry` the method that calls it, for a job an in-process worker reports as failed without having run its processor: stalled past `maxStalledCount`, started past `maxStartedAttempts`, or a flow parent whose child failed with `failParentOnFailure`. An observer without the hook is unaffected.
@@ -29,6 +33,9 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 - Tested against bullmq 6.7.10, ioredis 6.1.0 and bullmq-otel 2.0.1, and against 6.0.0, 6.0.0 and 2.0.0. The peer ranges are unchanged.
 - Troubleshooting documents the `TS7016` that the declarations of ioredis 6.1.0 raise with `skipLibCheck` off and `noImplicitAny` on.
 - The README names the commitlint configuration file of the repository as `commitlint.config.mjs`.
+- The README's code examples drop trailing commas, matching the formatting of the source.
+- SECURITY.md names no version in its supported-versions table: the latest `1.x` minor receives security fixes.
+- Loading the library throws a `TypeError` naming the built-in when one it captures at load is not an own data property, where it loaded and failed at the first call through it.
 - `MetricsService.getAll` still rejects at the first failed queue read, without waiting for a read that is still pending. When several reads have failed by the time it handles the first failure, it rejects with the failure of the first queue in cached order, where it rejected with the first to fail in time.
 - The README and SECURITY.md say when the prototype guard sees a replaced built-in: at the next guarded operation after load, and not at all when it was replaced before the library was imported, except for the standard methods of `Object.prototype`.
 
@@ -1505,7 +1512,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...v1.3.0
 [1.2.37]: https://github.com/bymaxone/nest-queue/compare/v1.2.36...v1.2.37
 [1.2.36]: https://github.com/bymaxone/nest-queue/compare/v1.2.35...v1.2.36
 [1.2.35]: https://github.com/bymaxone/nest-queue/compare/v1.2.34...v1.2.35
