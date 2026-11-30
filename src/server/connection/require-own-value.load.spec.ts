@@ -82,10 +82,15 @@ describe('a built-in a module takes when it loads', () => {
    * the throw is the module's own.
    */
   it.each([
-    ['../utils/bounded-wait', Promise.prototype, 'then'],
-    ['../services/worker-registry.service', Date, 'now'],
-    ['../services/processor-discovery.service', Object.prototype, 'isPrototypeOf']
-  ])('refuses to load %s when its %s is an accessor', (path, owner, key) => {
+    ['../utils/bounded-wait', 'Promise.prototype.then', Promise.prototype, 'then'],
+    ['../services/worker-registry.service', 'Date.now', Date, 'now'],
+    [
+      '../services/processor-discovery.service',
+      'Object.prototype.isPrototypeOf',
+      Object.prototype,
+      'isPrototypeOf'
+    ]
+  ])('refuses to load %s when %s is an accessor', (path, _, owner, key) => {
     const [guard, failure] = whileAccessor(owner, key, () => [
       loadFailure(GUARD),
       loadFailure(path)
