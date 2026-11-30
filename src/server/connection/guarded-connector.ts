@@ -127,24 +127,23 @@ function guardedProbe(
   endpoint: ISentinelEndpoint,
   probeOptions?: object
 ): Redis {
-  return new Redis(
-    withOwnKeys({
-      port: endpoint.port ?? 26379,
-      host: endpoint.host,
-      username: options.sentinelUsername ?? null,
-      password: options.sentinelPassword ?? null,
-      family: endpoint.family ?? ('path' in options && options.path ? undefined : options.family),
-      tls: options.sentinelTLS,
-      retryStrategy: null,
-      enableReadyCheck: false,
-      protocol: options.protocol,
-      replyMapping: 'legacy',
-      connectTimeout: options.connectTimeout,
-      commandTimeout: options.sentinelCommandTimeout,
-      ...probeOptions,
-      Connector: GuardedConnector
-    }) as Omit<RedisOptions, 'replyMapping'>
-  )
+  const probe = withOwnKeys({
+    port: endpoint.port ?? 26379,
+    host: endpoint.host,
+    username: options.sentinelUsername ?? null,
+    password: options.sentinelPassword ?? null,
+    family: endpoint.family ?? ('path' in options && options.path ? undefined : options.family),
+    tls: options.sentinelTLS,
+    retryStrategy: null,
+    enableReadyCheck: false,
+    protocol: options.protocol,
+    replyMapping: 'legacy',
+    connectTimeout: options.connectTimeout,
+    commandTimeout: options.sentinelCommandTimeout,
+    ...probeOptions,
+    Connector: GuardedConnector
+  })
+  return new Redis(probe as Omit<RedisOptions, 'replyMapping'>)
 }
 
 /**

@@ -131,7 +131,7 @@ export class ConnectionResolver {
    */
   private ownedOptions(options?: Partial<RedisOptions>): OwnedRedisOptions {
     const sentinel = Boolean(options?.sentinels)
-    return withOwnKeys({
+    const owned = withOwnKeys({
       commandTimeout: this.#options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS,
       enableOfflineQueue: false,
       disconnectTimeout: DISCONNECT_TIMEOUT_MS,
@@ -140,7 +140,8 @@ export class ConnectionResolver {
       // client builds its own connector, which is guarded after it is built, and takes none.
       Connector: sentinel ? undefined : GuardedConnector,
       lazyConnect: sentinel
-    }) as OwnedRedisOptions
+    })
+    return owned as OwnedRedisOptions
   }
 
   /** The resolved Queue-role client. */

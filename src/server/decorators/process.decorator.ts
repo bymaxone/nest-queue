@@ -34,8 +34,9 @@ import { PROCESS_HANDLERS_METADATA_KEY } from './metadata-keys.constants'
 export function Process(jobName?: string): MethodDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     // getOwnMetadata prevents walking the prototype chain and mutating an ancestor's array.
-    const existing = (Reflect.getOwnMetadata(PROCESS_HANDLERS_METADATA_KEY, target.constructor) ??
-      []) as ProcessHandlerMetadata[]
+    const existing =
+      (Reflect.getOwnMetadata(PROCESS_HANDLERS_METADATA_KEY, target.constructor) as
+        ProcessHandlerMetadata[] | undefined) ?? []
     const entry: ProcessHandlerMetadata =
       jobName !== undefined ? { jobName, methodKey: propertyKey } : { methodKey: propertyKey }
     Reflect.defineMetadata(PROCESS_HANDLERS_METADATA_KEY, [...existing, entry], target.constructor)
