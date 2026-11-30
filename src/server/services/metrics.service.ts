@@ -12,8 +12,8 @@ import type { QueueService } from './queue.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_METRICS_COLLECT_TIMEOUT_MS } from '../constants/default-options'
-import { assertPrototypeClean } from '../connection/prototype-guard'
-import { hear, own, startWait } from '../utils/bounded-wait'
+import { assertPrototypeClean, NativePromise } from '../connection/prototype-guard'
+import { own, startWait } from '../utils/bounded-wait'
 
 /** A cached metrics snapshot together with its absolute expiry timestamp. */
 interface CacheEntry {
@@ -21,6 +21,48 @@ interface CacheEntry {
   metrics: QueueMetrics
   /** Epoch milliseconds after which the entry is stale. */
   expiresAt: number
+}
+
+/**
+ * Join `reads` without a `Promise` static: resolve with every value, in order, once all have
+ * answered, and reject as soon as one fails instead of after the reads before it. The rejection
+ * waits one turn of the job queue, so every read that had already failed when the first failure
+ * was handled is weighed, and the first of those in order is thrown. Every read is listened to at
+ * once through an owned await, so none of them rejects unheard.
+ */
+function joinFailingFast<T>(reads: readonly Promise<T>[]): Promise<T[]> {
+  const values: T[] = []
+  const failures: unknown[] = []
+  const failed: boolean[] = []
+  let left = reads.length
+  let resolveJoin: (all: T[]) => void
+  let rejectJoin: (cause: unknown) => void
+  const joined = new NativePromise<T[]>((resolve, reject) => {
+    resolveJoin = resolve
+    rejectJoin = reject
+    if (left === 0) resolve(values)
+  })
+  const decide = async (): Promise<void> => {
+    await own(
+      new NativePromise<void>((resolve) => {
+        resolve()
+      })
+    )
+    rejectJoin(failures[failed.indexOf(true)])
+  }
+  const watch = async (read: Promise<T>, index: number): Promise<void> => {
+    try {
+      values[index] = await own(read)
+      left -= 1
+      if (left === 0) resolveJoin(values)
+    } catch (cause) {
+      failures[index] = cause
+      failed[index] = true
+      void decide()
+    }
+  }
+  reads.forEach((read, index) => void watch(read, index))
+  return own(joined)
 }
 
 /**
@@ -80,8 +122,9 @@ export class MetricsService {
 
   /**
    * Return a metrics snapshot for every queue currently cached in `QueueService`. The reads run
-   * together and are joined through owned awaits, one after another, rather than `Promise.all`,
-   * which the global binding answers; when several fail, the first in queue order is thrown.
+   * together and are joined without `Promise.all`, which the global binding answers. The first
+   * failure rejects at once, without waiting for an earlier read that is still pending; when
+   * several have failed by then, the first in queue order is thrown.
    *
    * @returns Metrics for all known queues, in the order of the cached queues.
    * @throws {QueueException} `METRICS_DISABLED` (503) when metrics are disabled.
@@ -89,10 +132,7 @@ export class MetricsService {
   async getAll(): Promise<readonly QueueMetrics[]> {
     this.ensureEnabled()
     const names = Array.from(this.queueService.getCachedQueues().keys())
-    const reads = names.map((name) => this.get(name))
-    for (const read of reads) hear(read)
-    const all: QueueMetrics[] = []
-    for (const read of reads) all.push(await own(read))
+    const all = await joinFailingFast(names.map((name) => this.get(name)))
     return all
   }
 

@@ -114,25 +114,49 @@ describe('MetricsService — getAll', () => {
     expect(qs.getCachedQueues).toHaveBeenCalledTimes(1)
   })
 
-  it('rejects with the failure of the first queue in order, even when a later one fails sooner', async () => {
-    // The later queue fails at once and the earlier one only afterwards: the earlier failure is thrown.
+  it('returns an empty list when no queue is cached', async () => {
+    // With nothing to read the join answers at once.
+    const service = makeService(makeQueueService([]))
+
+    await expect(service.getAll()).resolves.toEqual([])
+  })
+
+  it('rejects with a later failure while an earlier read is still pending', async () => {
+    // The earlier queue never answers; the later one fails, and the join must not wait on the first.
+    const qs = makeQueueService(['email', 'reports'])
+    const later = new Error('reports failed')
+    qs.getMetrics.mockImplementation((name: string) =>
+      name === 'email' ? new Promise<QueueMetrics>(() => undefined) : Promise.reject(later)
+    )
+    const service = makeService(qs)
+    let settled: unknown = 'pending'
+
+    service.getAll().then(
+      () => (settled = 'resolved'),
+      (cause: unknown) => (settled = cause)
+    )
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
+
+    expect(settled).toBe(later)
+  })
+
+  it('rejects with the first in queue order of the failures already in when the first is handled', async () => {
+    // The later queue fails first and the earlier one right behind it, before the join decides.
     const qs = makeQueueService(['email', 'reports'])
     const earlier = new Error('email failed')
     const later = new Error('reports failed')
-    let failEmail: (cause: Error) => void = () => undefined
-    qs.getMetrics.mockImplementation((name: string) =>
-      name === 'email'
-        ? new Promise<QueueMetrics>((_, reject) => {
-            failEmail = reject
-          })
-        : Promise.reject(later)
+    const fail = new Map<string, (cause: Error) => void>()
+    qs.getMetrics.mockImplementation(
+      (name: string) =>
+        new Promise<QueueMetrics>((_, reject) => {
+          fail.set(name, reject)
+        })
     )
     const service = makeService(qs)
 
     const all = service.getAll()
-    all.catch(() => undefined)
-    await Promise.resolve()
-    failEmail(earlier)
+    fail.get('reports')?.(later)
+    fail.get('email')?.(earlier)
 
     await expect(all).rejects.toBe(earlier)
   })
