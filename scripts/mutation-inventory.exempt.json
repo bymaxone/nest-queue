@@ -12,6 +12,10 @@
     "reason": "Runs scripts/check-function-length.mjs against throwaway git repositories; executes no code under src, so it can kill no mutant."
   },
   {
+    "file": "src/server/connection/promise-binding.spec.ts",
+    "reason": "Reads the shipped source text to pin that the global Promise binding is read nowhere; it executes no code under src, so it can kill no mutant."
+  },
+  {
     "file": "src/stryker-scope.data.spec.ts",
     "reason": "Compares the data of the scope check with a literal copy; it reaches no mutated source, so it can kill no mutant."
   },
