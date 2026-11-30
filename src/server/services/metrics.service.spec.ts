@@ -113,6 +113,29 @@ describe('MetricsService — getAll', () => {
     expect(all.map((m) => m.queue)).toEqual(['email', 'reports'])
     expect(qs.getCachedQueues).toHaveBeenCalledTimes(1)
   })
+
+  it('rejects with the failure of the first queue in order, even when a later one fails sooner', async () => {
+    // The later queue fails at once and the earlier one only afterwards: the earlier failure is thrown.
+    const qs = makeQueueService(['email', 'reports'])
+    const earlier = new Error('email failed')
+    const later = new Error('reports failed')
+    let failEmail: (cause: Error) => void = () => undefined
+    qs.getMetrics.mockImplementation((name: string) =>
+      name === 'email'
+        ? new Promise<QueueMetrics>((_, reject) => {
+            failEmail = reject
+          })
+        : Promise.reject(later)
+    )
+    const service = makeService(qs)
+
+    const all = service.getAll()
+    all.catch(() => undefined)
+    await Promise.resolve()
+    failEmail(earlier)
+
+    await expect(all).rejects.toBe(earlier)
+  })
 })
 
 describe('MetricsService — invalidate', () => {

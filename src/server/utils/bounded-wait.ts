@@ -120,6 +120,29 @@ export function hear(work: Promise<unknown>): void {
   void hearRejectionOf(work)
 }
 
+/**
+ * Await what a callback returned through an owned `await` and hand its failure to `report`, in place
+ * of `Promise.resolve(value).catch(report)`, which reads `resolve` off the global binding and builds
+ * its promises from whatever a host put there. A native promise that keeps a `constructor` of its
+ * own that is not the intrinsic one is reported as the refusal `own` throws for it.
+ *
+ * @param value - What the callback returned: a promise, a thenable or any other value.
+ * @param report - Called with the failure, when there is one.
+ * @returns A promise that settles once `value` has, and rejects only when `report` throws.
+ * @example
+ * void reportFailure(listener(event), (cause) => logger.error(cause))
+ */
+export async function reportFailure(
+  value: unknown,
+  report: (cause: unknown) => void
+): Promise<void> {
+  try {
+    await own(value)
+  } catch (cause) {
+    report(cause)
+  }
+}
+
 /** How a wait ended: the work answered, the work failed, or the bound or the signal ended it first. */
 export type WaitOutcome<T> =
   | { readonly state: 'done'; readonly v: T }
