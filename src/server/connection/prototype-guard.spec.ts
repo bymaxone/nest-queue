@@ -530,3 +530,30 @@ describe('ownValue', () => {
     expect(getter).not.toHaveBeenCalled()
   })
 })
+
+describe('requireOwnValue', () => {
+  it('reads the value an owner holds under its own key', () => {
+    expect(guardModule.requireOwnValue({ depth: 3 }, 'depth')).toBe(3)
+  })
+
+  it('reads a falsy value it holds, which is not an absent one', () => {
+    expect(guardModule.requireOwnValue({ depth: 0 }, 'depth')).toBe(0)
+  })
+
+  it('throws a TypeError naming the key for a key the owner does not hold', () => {
+    const owner: { missing?: number } = {}
+
+    expect(() => guardModule.requireOwnValue(owner, 'missing')).toThrow(
+      new TypeError('missing is not an own data property')
+    )
+  })
+
+  it('throws for an accessor, and never runs its getter', () => {
+    const getter = jest.fn(() => 1)
+    const owner: { counted?: number } = {}
+    Object.defineProperty(owner, 'counted', { get: getter })
+
+    expect(() => guardModule.requireOwnValue(owner, 'counted')).toThrow(TypeError)
+    expect(getter).not.toHaveBeenCalled()
+  })
+})

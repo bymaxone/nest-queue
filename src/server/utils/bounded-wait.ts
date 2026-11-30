@@ -15,8 +15,8 @@ import { types } from 'node:util'
 import {
   assertPrototypeClean,
   NativePromise,
-  ownValue,
-  refuseForeignPromise
+  refuseForeignPromise,
+  requireOwnValue
 } from '../connection/prototype-guard'
 
 /** The built-ins the wait runs on, taken when this module loaded. */
@@ -24,7 +24,7 @@ const create = Object.create
 const define = Object.defineProperty
 const isNativePromise = types.isPromise
 const descriptorOf = Object.getOwnPropertyDescriptor
-const thenOf = ownValue(NativePromise.prototype, 'then')
+const thenOf = requireOwnValue(NativePromise.prototype, 'then')
 
 /**
  * Give a native promise an own `constructor` that is the intrinsic one, so that an `await` of it

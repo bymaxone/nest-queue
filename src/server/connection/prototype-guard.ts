@@ -47,17 +47,36 @@ const min = Math.min
  *
  * @param owner - The object to read from.
  * @param key - The own key whose value is wanted.
- * @returns The value, typed as the key's declared type.
+ * @returns The value, or `undefined` for an absent key or an accessor.
  * @example
- * const dateNow = ownValue(Date, 'now')
+ * const maybeNow = ownValue(Date, 'now')
  */
-export function ownValue<O extends object, K extends keyof O>(owner: O, key: K): O[K] {
+export function ownValue<O extends object, K extends keyof O>(owner: O, key: K): O[K] | undefined {
   const value: unknown = getOwnPropertyDescriptor(owner, key)?.value
-  return value as O[K]
+  return value as O[K] | undefined
 }
 
-const nativeToString = ownValue(Function.prototype, 'toString')
-const regExpTest = ownValue(RegExp.prototype, 'test')
+/**
+ * The value `owner` holds under its own `key`, read as {@link ownValue} reads it, for a key the
+ * caller cannot work without.
+ *
+ * @param owner - The object to read from.
+ * @param key - The own key whose value is wanted.
+ * @returns The value.
+ * @throws {TypeError} When `owner` holds no own data property under `key`, or holds `undefined`.
+ * @example
+ * const dateNow = requireOwnValue(Date, 'now')
+ */
+export function requireOwnValue<O extends object, K extends keyof O>(owner: O, key: K): O[K] {
+  const value = ownValue(owner, key)
+  if (value === undefined) {
+    throw new TypeError(`${String(key)} is not an own data property`)
+  }
+  return value
+}
+
+const nativeToString = requireOwnValue(Function.prototype, 'toString')
+const regExpTest = requireOwnValue(RegExp.prototype, 'test')
 const NATIVE_CODE = /\{\s*\[native code\]\s*\}\s*$/
 
 /** The standard string keys of `Object.prototype`, in the order the snapshots below use. */
