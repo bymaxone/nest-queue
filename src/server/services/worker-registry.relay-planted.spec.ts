@@ -48,6 +48,15 @@ const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
 const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 
+/**
+ * Subscribe a no-op rejection handler to `promise` through the intrinsic `then`, so a rejection that
+ * the code under test never subscribes to cannot outlive its test and fail the next one.
+ */
+function heard<T>(promise: Promise<T>): Promise<T> {
+  void Reflect.apply(thenOf, promise, [undefined, (): undefined => undefined])
+  return promise
+}
+
 afterEach(() => {
   void Object.defineProperty(proto, 'then', realThen)
   void Object.defineProperty(proto, 'constructor', realConstructor)
@@ -107,12 +116,16 @@ describe('the outcome of a job is relayed through owned awaits', () => {
     new WorkerRegistry(resolver, options).register({
       queueName: 'q',
       handler: () => {
-        plant()
-        return new NativePromise<never>((_, reject) =>
-          setTimeout(() => {
-            reject(failure)
-          }, 40)
+        // Heard before plant(): the intrinsic `then` reads the constructor and would spend the getter.
+        const work = heard(
+          new NativePromise<never>((_, reject) =>
+            setTimeout(() => {
+              reject(failure)
+            }, 40)
+          )
         )
+        plant()
+        return work
       }
     })
     const processor = processors.at(-1)!

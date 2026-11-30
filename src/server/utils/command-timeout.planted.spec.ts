@@ -15,6 +15,15 @@ const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
 const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 
+/**
+ * Subscribe a no-op rejection handler to `promise` through the intrinsic `then`, so a rejection that
+ * the code under test never subscribes to cannot outlive its test and fail the next one.
+ */
+function heard<T>(promise: Promise<T>): Promise<T> {
+  void Reflect.apply(thenOf, promise, [undefined, (): undefined => undefined])
+  return promise
+}
+
 afterEach(() => {
   void Object.defineProperty(proto, 'then', realThen)
   void Object.defineProperty(proto, 'constructor', realConstructor)
@@ -23,10 +32,12 @@ afterEach(() => {
 describe('withCommandTimeoutCode with a constructor planted before the await', () => {
   it('reports the failure of the call, not the answer a replaced then forges', (done) => {
     const failure = new Error('refused')
-    const work = new NativePromise<number>((_, reject) =>
-      setTimeout(() => {
-        reject(failure)
-      }, 40)
+    const work = heard(
+      new NativePromise<number>((_, reject) =>
+        setTimeout(() => {
+          reject(failure)
+        }, 40)
+      )
     )
     let armed = false
     void Object.defineProperty(proto, 'then', {
