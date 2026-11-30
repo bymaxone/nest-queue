@@ -509,3 +509,24 @@ describe('the baseline the module takes at load', () => {
     expect(outcome.useThrew).toBe(false)
   })
 })
+
+describe('ownValue', () => {
+  it('reads the value an owner holds under its own key', () => {
+    expect(guardModule.ownValue({ depth: 3 }, 'depth')).toBe(3)
+  })
+
+  it('reads undefined, without throwing, for a key the owner does not hold', () => {
+    const owner: { missing?: number } = {}
+
+    expect(guardModule.ownValue(owner, 'missing')).toBeUndefined()
+  })
+
+  it('reads undefined for an accessor, and never runs its getter', () => {
+    const getter = jest.fn(() => 1)
+    const owner: { counted?: number } = {}
+    Object.defineProperty(owner, 'counted', { get: getter })
+
+    expect(guardModule.ownValue(owner, 'counted')).toBeUndefined()
+    expect(getter).not.toHaveBeenCalled()
+  })
+})

@@ -63,10 +63,9 @@ export type WorkerEventName =
 export function OnWorkerEvent(eventName: WorkerEventName): MethodDecorator {
   return (target: object, propertyKey: string | symbol): void => {
     // getOwnMetadata prevents walking the prototype chain and mutating an ancestor's array.
-    const existing = (Reflect.getOwnMetadata(
-      WORKER_EVENT_LISTENERS_METADATA_KEY,
-      target.constructor
-    ) ?? []) as QueueEventListenerMetadata[]
+    const existing =
+      (Reflect.getOwnMetadata(WORKER_EVENT_LISTENERS_METADATA_KEY, target.constructor) as
+        QueueEventListenerMetadata[] | undefined) ?? []
     Reflect.defineMetadata(
       WORKER_EVENT_LISTENERS_METADATA_KEY,
       [...existing, { eventName, methodKey: propertyKey }],

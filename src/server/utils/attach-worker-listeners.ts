@@ -49,7 +49,7 @@ function fit(value: string): string {
 
 /** The name, id and attempt of `job`; BullMQ's types allow `failed` to carry no job. */
 function identify(job: unknown): Record<string, string | number> {
-  const { name, id, attemptsMade } = (job ?? {}) as Record<string, unknown>
+  const { name, id, attemptsMade } = (job as Record<string, unknown> | undefined) ?? {}
   return {
     ...(typeof name === 'string' && { jobName: fit(name) }),
     ...(typeof id === 'string' && { jobId: fit(id) }),

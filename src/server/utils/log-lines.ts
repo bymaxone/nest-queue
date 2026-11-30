@@ -22,7 +22,7 @@ interface LoggerSpy {
 export function loggedEvents(spy: LoggerSpy): QueueLogMessage[] {
   return spy.mock.calls.map((call) => {
     const first = call[0]
-    const { event, message } = (first ?? {}) as { event?: unknown; message?: unknown }
+    const { event, message } = (first as { event?: unknown; message?: unknown } | undefined) ?? {}
     if (typeof event !== 'string' || typeof message !== 'string') {
       throw new Error(`the logger was called with something that is not an event: ${String(first)}`)
     }

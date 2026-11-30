@@ -40,13 +40,24 @@ const isEnumerable: (this: object, key: PropertyKey) => boolean =
 const isProxy = types.isProxy
 const objectPrototype = Object.prototype
 const min = Math.min
-const nativeToString = Object.getOwnPropertyDescriptor(Function.prototype, 'toString')?.value as (
-  this: unknown
-) => string
-const regExpTest = Object.getOwnPropertyDescriptor(RegExp.prototype, 'test')?.value as (
-  this: RegExp,
-  text: string
-) => boolean
+
+/**
+ * The value `owner` holds under its own `key`, read from the descriptor so that no getter runs, or
+ * `undefined` when `owner` has no such key.
+ *
+ * @param owner - The object to read from.
+ * @param key - The own key whose value is wanted.
+ * @returns The value, typed as the key's declared type.
+ * @example
+ * const dateNow = ownValue(Date, 'now')
+ */
+export function ownValue<O extends object, K extends keyof O>(owner: O, key: K): O[K] {
+  const value: unknown = getOwnPropertyDescriptor(owner, key)?.value
+  return value as O[K]
+}
+
+const nativeToString = ownValue(Function.prototype, 'toString')
+const regExpTest = ownValue(RegExp.prototype, 'test')
 const NATIVE_CODE = /\{\s*\[native code\]\s*\}\s*$/
 
 /** The standard string keys of `Object.prototype`, in the order the snapshots below use. */
@@ -380,12 +391,11 @@ function sameFields(was: DescriptorFields, now: DescriptorFields | undefined): b
   )
 }
 
+const intrinsicPromise: Promise<void> = (async (): Promise<void> => {
+  // Nothing to await: only the intrinsic promise this returns is wanted.
+})()
 /** The prototype of the promise an async function returns: the intrinsic one, whatever `constructor` says. */
-const NATIVE_PROMISE_PROTOTYPE: object = getPrototypeOf(
-  (async (): Promise<void> => {
-    // Nothing to await: only the intrinsic promise this returns is wanted.
-  })()
-) as object
+const NATIVE_PROMISE_PROTOTYPE: object = getPrototypeOf(intrinsicPromise) as object
 
 /** The source of `Promise` in a fresh realm, which no host code has had a chance to replace. */
 const NATIVE_PROMISE_SOURCE: string = nativeToString.call(runInNewContext('Promise'))

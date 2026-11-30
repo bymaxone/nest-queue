@@ -15,6 +15,12 @@ export const DEFAULT_WORKER_CONCURRENCY = 2 as const
  */
 export const MAX_WORKER_CONCURRENCY = 1_000 as const
 
+/** Seconds in a day, for the retention ages below. */
+const DAY_SECONDS = 24 * 3600
+
+/** Seconds in a week. */
+const WEEK_SECONDS = 7 * DAY_SECONDS
+
 /**
  * Default options applied to every job enqueued through the service. The
  * `removeOnFail.count` cap bounds Redis memory growth under failure storms. The backoff jitter
@@ -24,8 +30,8 @@ export const MAX_WORKER_CONCURRENCY = 1_000 as const
 export const DEFAULT_JOB_OPTIONS = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 2000, jitter: 0.5 },
-  removeOnComplete: { age: 24 * 3600, count: 1000 },
-  removeOnFail: { age: 7 * 24 * 3600, count: 5000 }
+  removeOnComplete: { age: DAY_SECONDS, count: 1000 },
+  removeOnFail: { age: WEEK_SECONDS, count: 5000 }
 } as const satisfies JobsOptions
 
 /** Default Mode B timeout (ms) to wait for Redis `ready` before throwing. */
