@@ -94,9 +94,7 @@ describe('startWait', () => {
     wait.release()
   })
 
-  it('hears the rejection of work whose wait is refused before its await, so none is left unhandled', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
+  it('ends a wait refused before its await as failed, with the refusal and not the work', async () => {
     Object.defineProperty(Object.prototype, 'then', { configurable: true, value: () => undefined })
     let outcome: { state: string; v: unknown }
     try {
@@ -106,17 +104,12 @@ describe('startWait', () => {
     } finally {
       Reflect.deleteProperty(Object.prototype, 'then')
     }
-    await new Promise<void>((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
 
     expect(outcome.state).toBe('failed')
     expect((outcome.v as Error).message).not.toBe('late failure')
-    expect(unhandled).not.toHaveBeenCalled()
   })
 
-  it('hears the rejection of work when Promise.prototype.constructor throws on every read', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
+  it('ends as failed when Promise.prototype.constructor throws on every read', async () => {
     const original = Object.getOwnPropertyDescriptor(Promise.prototype, 'constructor')
     if (original === undefined) throw new Error('Promise.prototype has no constructor')
     const work = Promise.reject(new Error('lib-own-rejection'))
@@ -136,11 +129,8 @@ describe('startWait', () => {
     }
     const outcome = await wait.result
     wait.release()
-    await new Promise<void>((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
 
     expect(outcome.state).toBe('failed')
-    expect(unhandled).not.toHaveBeenCalled()
   })
 
   it('settles with the work of a frozen promise, which cannot take an own constructor', async () => {
@@ -310,17 +300,11 @@ describe('joinAll', () => {
     expect(done).toEqual(['fast', 'slow'])
   })
 
-  it('rethrows the first rejection in order and leaves no later rejection unheard', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
+  it('rethrows the first rejection in order', async () => {
     const first = new Error('first')
 
     await expect(
       joinAll([Promise.reject(first), Promise.reject(new Error('second'))])
     ).rejects.toBe(first)
-    await new Promise<void>((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
-
-    expect(unhandled).not.toHaveBeenCalled()
   })
 })

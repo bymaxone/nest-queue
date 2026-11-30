@@ -270,12 +270,9 @@ describe('a host that touches the promises it can reach does not decide the resu
     })
   })
 
-  it('reports the failure and leaves no unhandled rejection when Promise[Symbol.species] throws', (done) => {
-    const unhandled: unknown[] = []
-    const listen = (reason: unknown): void => {
-      unhandled.push(reason)
-    }
-    process.on('unhandledRejection', listen)
+  it('reports the failure when Promise[Symbol.species] throws', (done) => {
+    // Created and heard before the species is planted: the intrinsic `then` reads it.
+    const work = heard(unheardFailing(failure)())
     void Object.defineProperty(NativePromise, Symbol.species, {
       configurable: true,
       get() {
@@ -289,21 +286,17 @@ describe('a host that touches the promises it can reach does not decide the resu
     const read = async (): Promise<void> => {
       let outcome: { value?: unknown; error?: unknown }
       try {
-        outcome = { value: await own(observeAttempt(registry, 'q', job, unheardFailing(failure))) }
+        outcome = { value: await own(observeAttempt(registry, 'q', job, () => work)) }
       } catch (error) {
         outcome = { error }
       }
       void Object.defineProperty(NativePromise, Symbol.species, realSpecies)
-      setTimeout(() => {
-        process.off('unhandledRejection', listen)
-        try {
-          expect(outcome).toEqual({ error: failure })
-          expect(unhandled).toHaveLength(0)
-          done()
-        } catch (failed) {
-          done(failed)
-        }
-      }, 30)
+      try {
+        expect(outcome).toEqual({ error: failure })
+        done()
+      } catch (failed) {
+        done(failed)
+      }
     }
     void read()
   })

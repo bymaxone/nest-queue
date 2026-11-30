@@ -112,19 +112,19 @@ describe('ConnectionResolver builds a sentinel client lazy and guards its connec
     expect(client.originalConnect).toHaveBeenCalledTimes(1)
   })
 
-  it('does not fail the boot, nor leave a rejection unhandled, when that connect rejects', async () => {
-    client.connect.mockRejectedValue(new Error('sentinels unreachable'))
-    const unhandled = jest.fn()
-    process.once('unhandledRejection', unhandled)
+  it('does not fail the boot when that connect rejects', async () => {
+    // Heard here, so a resolver that drops it cannot end this process; the count is measured in a
+    // process of its own.
+    const refused = Promise.reject(new Error('sentinels unreachable'))
+    refused.catch(() => undefined)
+    client.connect.mockReturnValue(refused)
     const resolver = new ConnectionResolver({
       connection: { options: { sentinels, name: 'mymaster' } }
     })
 
     await resolver.init()
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    process.off('unhandledRejection', unhandled)
 
-    expect(unhandled).not.toHaveBeenCalled()
+    expect(client.connect).toHaveBeenCalledTimes(1)
     expect(resolver.getMode()).toBe('mode-b-owned')
   })
 
