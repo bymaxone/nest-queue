@@ -32,7 +32,7 @@ interface CacheEntry {
  */
 function joinFailingFast<T>(reads: readonly Promise<T>[]): Promise<T[]> {
   const values: T[] = []
-  // Sparse: a hole is a read that has not failed, so a read that rejects with `undefined` still counts.
+  // Sparse: a hole means "not failed", so a read that rejects with `undefined` still counts; `findIndex` visits holes, and `in` tells a hole from that value.
   const failures: unknown[] = []
   let left = reads.length
   let resolveJoin: (all: T[]) => void

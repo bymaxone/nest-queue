@@ -186,6 +186,26 @@ describe('MetricsService — getAll', () => {
     await expect(all).rejects.toBeUndefined()
   })
 
+  it('rejects with the first queue when it fails first and a later one fails before the join decides', async () => {
+    // The lowest index wins whether it failed first or second.
+    const qs = makeQueueService(['email', 'reports'])
+    const earlier = new Error('email failed')
+    const fail = new Map<string, (cause: Error) => void>()
+    qs.getMetrics.mockImplementation(
+      (name: string) =>
+        new Promise<QueueMetrics>((_, reject) => {
+          fail.set(name, reject)
+        })
+    )
+    const service = makeService(qs)
+
+    const all = service.getAll()
+    fail.get('email')?.(earlier)
+    fail.get('reports')?.(new Error('reports failed'))
+
+    await expect(all).rejects.toBe(earlier)
+  })
+
   it('rejects with the first in queue order of the failures already in when the first is handled', async () => {
     // The later queue fails first and the earlier one right behind it, before the join decides.
     const qs = makeQueueService(['email', 'reports'])
