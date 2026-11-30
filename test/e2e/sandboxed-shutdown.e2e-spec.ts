@@ -6,8 +6,8 @@
  */
 
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { Queue, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
@@ -15,8 +15,30 @@ import { startRedisContainer, type RedisContainer } from './setup/testcontainers
 /** How long the harness lets the host live before it kills it. */
 const HOST_CAP_MS = 30_000
 
-/** The cap for a worker thread, which BullMQ may let run about 30 s before it terminates it. */
-const THREAD_HOST_CAP_MS = 45_000
+/** The installed BullMQ version, read from the `package.json` above its resolved entry. */
+function bullmqVersion(): readonly number[] {
+  let dir = dirname(require.resolve('bullmq'))
+  while (!dir.endsWith('bullmq') || !existsSync(resolve(dir, 'package.json'))) {
+    if (dirname(dir) === dir) throw new Error('No package.json found above the bullmq entry')
+    dir = dirname(dir)
+  }
+  const { version } = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8')) as {
+    version: string
+  }
+  return version.split('.').map(Number)
+}
+
+/** Whether the installed BullMQ is 6.6.1 or later, where a worker thread is left to end by itself. */
+function threadOutlivesDrain(): boolean {
+  const [major = 0, minor = 0, patch = 0] = bullmqVersion()
+  return major * 1e6 + minor * 1e3 + patch >= 6_006_001
+}
+
+/**
+ * The cap for a worker thread. From BullMQ 6.6.1 the thread may run about 30 s before BullMQ
+ * terminates it; before that it is terminated when the drain budget ends, so the ordinary cap holds.
+ */
+const THREAD_HOST_CAP_MS = threadOutlivesDrain() ? 45_000 : HOST_CAP_MS
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 

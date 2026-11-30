@@ -82,7 +82,8 @@ async function timerDelaysDuring(work: () => Promise<void>): Promise<unknown[]> 
 
 /** Whether a plain client of the installed ioredis arms its timer when ended while reconnecting. */
 async function armsATimerWhenReconnecting(): Promise<boolean> {
-  const value = 7_777
+  // A marker no teardown arms, kept short so a timer it leaves on an older ioredis ends quickly.
+  const value = 77
   const { port, server } = await silentServer()
   const client = new Redis({ ...STARTUP, host: '127.0.0.1', port, disconnectTimeout: value })
   clients.push(client)
