@@ -114,6 +114,33 @@ describe('MetricsService — getAll', () => {
     expect(qs.getCachedQueues).toHaveBeenCalledTimes(1)
   })
 
+  it('waits for every read before it answers', async () => {
+    // The earlier queue answers at once and the later one only when released; the join must not
+    // answer with the first value alone.
+    const qs = makeQueueService(['email', 'reports'])
+    let answer: (metrics: QueueMetrics) => void = () => undefined
+    qs.getMetrics.mockImplementation((name: string) =>
+      name === 'email'
+        ? Promise.resolve(snapshot(name))
+        : new Promise<QueueMetrics>((resolve) => {
+            answer = resolve
+          })
+    )
+    const service = makeService(qs)
+    let settled: unknown = 'pending'
+
+    const all = service.getAll()
+    all.then(
+      () => (settled = 'resolved'),
+      () => (settled = 'rejected')
+    )
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
+    expect(settled).toBe('pending')
+
+    answer(snapshot('reports'))
+    expect((await all).map((m) => m.queue)).toEqual(['email', 'reports'])
+  })
+
   it('returns an empty list when no queue is cached', async () => {
     // With nothing to read the join answers at once.
     const service = makeService(makeQueueService([]))
@@ -138,6 +165,25 @@ describe('MetricsService — getAll', () => {
     for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
 
     expect(settled).toBe(later)
+  })
+
+  it('rejects with undefined from the first queue in order when that read rejects with undefined', async () => {
+    // A failure that carries no value is still a failure, and it is earlier in order than the other.
+    const qs = makeQueueService(['email', 'reports'])
+    const fail = new Map<string, (cause: unknown) => void>()
+    qs.getMetrics.mockImplementation(
+      (name: string) =>
+        new Promise<QueueMetrics>((_, reject) => {
+          fail.set(name, reject)
+        })
+    )
+    const service = makeService(qs)
+
+    const all = service.getAll()
+    fail.get('reports')?.(new Error('reports failed'))
+    fail.get('email')?.(undefined)
+
+    await expect(all).rejects.toBeUndefined()
   })
 
   it('rejects with the first in queue order of the failures already in when the first is handled', async () => {

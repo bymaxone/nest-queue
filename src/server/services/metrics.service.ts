@@ -32,8 +32,8 @@ interface CacheEntry {
  */
 function joinFailingFast<T>(reads: readonly Promise<T>[]): Promise<T[]> {
   const values: T[] = []
+  // Sparse: a hole is a read that has not failed, so a read that rejects with `undefined` still counts.
   const failures: unknown[] = []
-  const failed: boolean[] = []
   let left = reads.length
   let resolveJoin: (all: T[]) => void
   let rejectJoin: (cause: unknown) => void
@@ -48,7 +48,7 @@ function joinFailingFast<T>(reads: readonly Promise<T>[]): Promise<T[]> {
         resolve()
       })
     )
-    rejectJoin(failures[failed.indexOf(true)])
+    rejectJoin(failures[failures.findIndex((_, index) => index in failures)])
   }
   const watch = async (read: Promise<T>, index: number): Promise<void> => {
     try {
@@ -57,7 +57,6 @@ function joinFailingFast<T>(reads: readonly Promise<T>[]): Promise<T[]> {
       if (left === 0) resolveJoin(values)
     } catch (cause) {
       failures[index] = cause
-      failed[index] = true
       void decide()
     }
   }
