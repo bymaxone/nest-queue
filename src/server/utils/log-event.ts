@@ -57,7 +57,10 @@ export interface QueueLogMessage {
   readonly message: string
   /** What caused the event, never as text in `message`; a Redis reply is replaced by its code. */
   readonly err?: unknown
-  /** Closed or numeric fields of the event. */
+  /**
+   * Fields of the event: closed or numeric values, queue names, and for a failed job its name and id,
+   * cut to a bound; never a payload or the text of an error.
+   */
   readonly [field: string]: unknown
 }
 
@@ -86,7 +89,7 @@ export function logEvent(
  * @param event - The code of the event.
  * @param message - The text, with nothing of the error in it.
  * @param err - What was thrown or emitted.
- * @param fields - Fields of closed or numeric values; never a value the host supplied.
+ * @param fields - Closed or numeric values and queue names; never a payload or the text of an error.
  */
 export function logFailure(
   event: QueueLogEvent,

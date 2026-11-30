@@ -170,6 +170,10 @@ jobs:
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
       - name: Pre-pull pinned Redis image (cache for Testcontainers)
         run: docker pull redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+      # Several e2e specs build `dist` when it is missing, and the build starts by removing it, so
+      # building here keeps parallel Jest workers from cleaning files out from under one another.
+      - name: Build
+        run: pnpm build
       - name: E2E tests
         run: pnpm test:e2e
 

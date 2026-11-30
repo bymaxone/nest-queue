@@ -29,12 +29,12 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_WORKER_CONCURRENCY } from '../constants/default-options'
 import { logEvent, logFailure, QUEUE_LOG_EVENTS, writeLog } from '../utils/log-event'
 import { own, reportFailure } from '../utils/bounded-wait'
-import { NativePromise, ownValue } from '../connection/prototype-guard'
+import { NativePromise, requireOwnValue } from '../connection/prototype-guard'
 
 // Captured when the module is loaded, so a later write to either global does not decide who is
 // registered.
 const apply = Reflect.apply
-const isPrototypeOf = ownValue(Object.prototype, 'isPrototypeOf')
+const isPrototypeOf = requireOwnValue(Object.prototype, 'isPrototypeOf')
 
 /** Stable code in the log line of a failing `@OnWorkerEvent` / `@OnQueueEvent` handler. */
 const EVENT_HANDLER_FAILED = 'queue.event_handler_failed'

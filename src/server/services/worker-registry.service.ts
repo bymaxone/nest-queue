@@ -10,7 +10,7 @@
  */
 
 import { shadowJobOptions } from '../utils/shadow-job-options'
-import { assertPrototypeClean, NativePromise, ownValue } from '../connection/prototype-guard'
+import { assertPrototypeClean, NativePromise, requireOwnValue } from '../connection/prototype-guard'
 import { own as ownPromise, relayOutcome } from '../utils/bounded-wait'
 import { isAbsolute, extname } from 'node:path'
 import { HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common'
@@ -573,7 +573,7 @@ const WORKER_SHADOWED_OPTIONS: readonly string[] = [
 
 /** The built-ins the refusal path runs on, taken when this module loaded. */
 const create = Object.create
-const dateNow = ownValue(Date, 'now')
+const dateNow = requireOwnValue(Date, 'now')
 
 /** How long a job refused under a polluted `Object.prototype` waits before it is offered again. */
 const REFUSED_JOB_DELAY_MS = 5000
