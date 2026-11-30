@@ -55,28 +55,10 @@ const EXEMPT: readonly Exemption[] = [
       'Each `catch` absorbs the failure of one close or quit during shutdown. The joins that decide how many workers were stopped, and the pause-then-close of a worker, are owned awaits.'
   },
   {
-    file: 'server/observability/queue-observer.ts',
-    count: 2,
-    reason:
-      "Absorbs the rejection of a host's `jobFinished` hook so it reaches no one; the event is told after the job ended and nothing reads the value."
-  },
-  {
     file: 'server/services/connection-resolver.service.ts',
     count: 1,
     reason:
       'The absorbed rejection of a sentinel connect; nothing reads its value or feeds a verdict from it.'
-  },
-  {
-    file: 'server/services/metrics.service.ts',
-    count: 1,
-    reason:
-      'Joins per-queue metric reads into one list of numbers; no verdict is read from the join.'
-  },
-  {
-    file: 'server/services/processor-discovery.service.ts',
-    count: 3,
-    reason:
-      'Adapts a host handler into a promise and reports its failure; the handler runs the host work.'
   }
 ]
 
