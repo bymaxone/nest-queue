@@ -26,8 +26,8 @@ function codeOf(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/.*$/gm, '')
-    .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""')
-    .replace(/`(?:\\.|[^`])*`/g, '""')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""')
+    .replace(/`(?:\\[\s\S]|[^`\\])*`/g, '""')
 }
 
 /**
@@ -73,5 +73,22 @@ describe('the binding scan can fail', () => {
     ].join('\n')
 
     expect(bindingReads(source)).toBe(0)
+  })
+
+  it('empties a literal that holds an escaped quote', () => {
+    expect(bindingReads("const a = 'x\\'Promise'")).toBe(0)
+    expect(bindingReads('const a = "x\\"Promise"')).toBe(0)
+    expect(bindingReads('const a = `x\\`Promise`')).toBe(0)
+  })
+
+  it.each([
+    ['a string', "'"],
+    ['a template', '`']
+  ])('reads an unterminated %s of many escapes in linear time', (_, quote) => {
+    const source = `${quote}${'\\_'.repeat(30)} Promise`
+    const started = performance.now()
+
+    expect(bindingReads(source)).toBe(1)
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 })
