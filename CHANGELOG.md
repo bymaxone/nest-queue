@@ -28,7 +28,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 - Tested against bullmq 6.7.10, ioredis 6.1.0 and bullmq-otel 2.0.1, and against 6.0.0, 6.0.0 and 2.0.0. The peer ranges are unchanged.
 - Troubleshooting documents the `TS7016` that the declarations of ioredis 6.1.0 raise with `skipLibCheck` off and `noImplicitAny` on.
 - The README names the commitlint configuration file of the repository as `commitlint.config.mjs`.
-- When several queue reads fail, `MetricsService.getAll` rejects with the failure of the first queue in cached order, where it rejected with the first to fail in time.
+- `MetricsService.getAll` still rejects at the first failed queue read, without waiting for a read that is still pending. When several reads have failed by the time it handles the first failure, it rejects with the failure of the first queue in cached order, where it rejected with the first to fail in time.
 - The README and SECURITY.md say when the prototype guard sees a replaced built-in: at the next guarded operation after load, and not at all when it was replaced before the library was imported, except for the standard methods of `Object.prototype`.
 
 ### Apply to a derived backend
