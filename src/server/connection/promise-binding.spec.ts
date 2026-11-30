@@ -21,13 +21,15 @@ function sources(dir: string): string[] {
   })
 }
 
+/**
+ * A comment, a string or a template literal. One pass over the source takes whichever starts first,
+ * so a `//` or a `/*` inside a literal is part of the literal and opens no comment.
+ */
+const LEXEME = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'])(?:\\.|(?!\1)[^\\\n])*\1|`(?:\\[\s\S]|[^`\\])*`/g
+
 /** The code of `source` without comments, and with every string and template literal emptied. */
 function codeOf(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/.*$/gm, '')
-    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""')
-    .replace(/`(?:\\[\s\S]|[^`\\])*`/g, '""')
+  return source.replace(LEXEME, (lexeme) => (lexeme.startsWith('/') ? '' : '""'))
 }
 
 /**
@@ -73,6 +75,13 @@ describe('the binding scan can fail', () => {
     ].join('\n')
 
     expect(bindingReads(source)).toBe(0)
+  })
+
+  it.each([
+    ['a template that holds //', ['const x = `redis://${url}`', 'const Built = Promise', '`z`']],
+    ['a string that holds /*', ["const x = '/*'", 'const Built = Promise', "'*/'"]]
+  ])('finds a read after %s', (_, lines) => {
+    expect(bindingReads(lines.join('\n'))).toBe(1)
   })
 
   it('empties a literal that holds an escaped quote', () => {
