@@ -4,8 +4,8 @@
  * @layer server/utils
  */
 
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { ReplyError } from 'ioredis'
 import { REDIS_FAILURE_MESSAGE, redactRedisError, redisFailure } from './redact-redis-error'
 
@@ -185,6 +185,8 @@ describe('redactRedisError', () => {
 const SENTINEL = 'All sentinels are unreachable; the text of the last error is not kept'
 const QUEUE_STATE = 'Command queue state error; the text of the last reply is not kept'
 const NEXT_ITERATION = 'A job scheduler iteration was not added; the text of the cause is not kept'
+const SENTINEL_CONNECT = 'A sentinel could not be reached; the text of the error is not kept'
+const REDIRECTIONS = 'Too many Cluster redirections; the text of the last error is not kept'
 
 /** A file of an installed package, found from its manifest. */
 function installed(name: string, file: string): string {
@@ -234,6 +236,18 @@ describe('redactRedisError, on an error built out of another error’s text', ()
       `Failed to add repeatable job for next iteration: OOM ${SECRET}`,
       NEXT_ITERATION,
       'OOM'
+    ],
+    [
+      'one sentinel that could not be reached',
+      `failed to connect to sentinel 127.0.0.1:26379 because WRONGPASS ${SECRET}`,
+      SENTINEL_CONNECT,
+      'WRONGPASS'
+    ],
+    [
+      'a cluster redirection limit',
+      `Too many Cluster redirections. Last error: ReplyError: ERR ${SECRET}`,
+      REDIRECTIONS,
+      undefined
     ]
   ])('replaces the one of %s', (_label, text, message, code) => {
     const kept = redactRedisError(new Error(text)) as Error & { code?: string }
@@ -294,9 +308,71 @@ describe('redactRedisError, on an error built out of another error’s text', ()
     ['ioredis', 'built/DataHandler.js', 'Command queue state error'],
     ['ioredis', 'built/DataHandler.js', ' Last error: ${reply.message}'],
     ['ioredis', 'built/DataHandler.js', ' Last reply: ${reply.toString()}'],
+    ['ioredis', 'built/connectors/SentinelConnector/index.js', '" because " +'],
+    ['ioredis', 'built/cluster/index.js', '"Too many Cluster redirections. Last error: " + error'],
     ['bullmq', 'dist/cjs/classes/worker.js', 'Failed to add repeatable job for next iteration: '],
     ['bullmq', 'dist/esm/classes/worker.js', 'Failed to add repeatable job for next iteration: ']
   ])('still finds in the installed %s %s the text it matches: %s', (name, file, text) => {
     expect(installed(name, file)).toContain(text)
+  })
+})
+
+/** Where each installed build is read, relative to its package. */
+const BUILDS = [
+  ['ioredis', 'built'],
+  ['bullmq', 'dist/cjs'],
+  ['bullmq', 'dist/esm']
+] as const
+
+/** Text that puts an error's or a reply's text into another string: an interpolation or a join. */
+const EMBEDDING =
+  /\$\{\s*[\w.]*(?:err|error|Error|reply|Message)[\w.]*\s*\}|["`']\s*\+\s*(?:err|error|lastError|reply)\b[\w.]*/g
+
+/** Every `.js` file under `dir`, relative to `base`. */
+function scripts(base: string, dir: string): string[] {
+  return readdirSync(join(base, dir), { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.js'))
+    .map((path) => join(dir, path))
+}
+
+/** Each place the installed builds embed an error's text, as `package file: text`, once each. */
+function embeddings(): string[] {
+  const found = BUILDS.flatMap(([name, dir]) => {
+    const base = dirname(require.resolve(`${name}/package.json`))
+    return scripts(base, dir).flatMap((file) =>
+      [...readFileSync(join(base, file), 'utf8').matchAll(EMBEDDING)].map(
+        ([text]) => `${name} ${relative('.', file)}: ${text.replace(/\s+/g, ' ')}`
+      )
+    )
+  })
+  return [...new Set(found)].sort()
+}
+
+/** A message each site builds, or why it builds none that leaves as an error. */
+const SITES: Record<string, string | { readonly printed: string }> = {
+  'ioredis built/DataHandler.js: ${reply.message}': `Command queue state error. Last error: ERR ${SECRET}`,
+  'ioredis built/Redis.js: ${err.message}': { printed: 'a warning written to the console' },
+  'ioredis built/cluster/index.js: " + error': `Too many Cluster redirections. Last error: Error: ${SECRET}`,
+  'ioredis built/connectors/SentinelConnector/index.js: ${lastError.message}': `All sentinels are unreachable. Last error: ${SECRET}`,
+  'ioredis built/connectors/SentinelConnector/index.js: " + err.message': `failed to connect to sentinel h:1 because ${SECRET}`,
+  'ioredis built/index.js: " + err': { printed: 'a callback that writes to the console' },
+  'ioredis built/index.js: " + reply': { printed: 'a callback that writes to the console' },
+  'bullmq dist/cjs/classes/worker.js: ${errorMessage}': `Failed to add repeatable job for next iteration: ${SECRET}`,
+  'bullmq dist/esm/classes/worker.js: ${errorMessage}': `Failed to add repeatable job for next iteration: ${SECRET}`
+}
+
+describe('the errors the installed ioredis and BullMQ build out of another error’s text', () => {
+  it('are each listed, and nothing listed is gone', () => {
+    expect(embeddings()).toEqual(Object.keys(SITES).sort())
+  })
+
+  it.each(
+    Object.entries(SITES).filter((site): site is [string, string] => typeof site[1] === 'string')
+  )('replaces the one of %s', (_site, text) => {
+    const kept = redactRedisError(new Error(text)) as Error
+
+    expect(kept.name).toBe('RedisCommandError')
+    expect(kept.message).not.toBe(REDIS_FAILURE_MESSAGE)
+    expect(visible(kept)).not.toContain(SECRET)
   })
 })

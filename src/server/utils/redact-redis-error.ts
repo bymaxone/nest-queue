@@ -37,6 +37,19 @@ const WRAPPERS = [
     coded: true
   },
   {
+    opening: 'failed to connect to sentinel ',
+    marker: ' because ',
+    message: 'A sentinel could not be reached; the text of the error is not kept',
+    coded: true
+  },
+  // The copied text is the error turned to a string, so it begins with the error's name.
+  {
+    opening: 'Too many Cluster redirections',
+    marker: ' Last error: ',
+    message: 'Too many Cluster redirections; the text of the last error is not kept',
+    coded: false
+  },
+  {
     opening: 'Failed to add repeatable job for next iteration: ',
     marker: 'iteration: ',
     message: 'A job scheduler iteration was not added; the text of the cause is not kept',

@@ -21,6 +21,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 - `bymax_queue_jobs_total` counts those jobs as `failed`. The duration histogram gets no sample for them.
 - The call of an async observer hook, the join of `MetricsService.getAll`, the rejection of a job with no handler, and the call of an async `@OnWorkerEvent` or `@OnQueueEvent` handler built or joined promises through the global `Promise` binding, so a host that replaced it after load had them built by its replacement. They now use the intrinsic constructor and owned awaits, as the 1.2.27 entry said every promise the library builds already did.
+- The error ioredis builds when a cluster command gives up after too many redirections was passed on with its message. It is now replaced like the other errors ioredis or BullMQ builds out of another error's message.
 
 ### Changed
 
