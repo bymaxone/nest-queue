@@ -324,9 +324,35 @@ const BUILDS = [
   ['bullmq', 'dist/esm']
 ] as const
 
-/** Text that puts an error's or a reply's text into another string: an interpolation or a join. */
+/**
+ * Text that puts an error's or a reply's text into another string: an interpolation of a value, of
+ * the message of a call's result, or of a caller's detail, or a join.
+ */
 const EMBEDDING =
-  /\$\{\s*[\w.]*(?:err|error|Error|reply|Message)[\w.]*\s*\}|["`']\s*\+\s*(?:err|error|lastError|reply)\b[\w.]*/g
+  /\$\{\s*[\w.]*(?:err|error|Error|reply|Message|detail)[\w.]*\s*\}|\$\{[^{}`]*\)\s*\.message\s*\}|["`']\s*\+\s*(?:err|error|lastError|reply)\b[\w.]*/g
+
+describe('the pattern that finds an embedding', () => {
+  it.each<[string, string]>([
+    ['an identifier', 'new Error(`Failed: ${errorMessage}`)'],
+    ['a property path', 'new Error(`Last error: ${lastError.message}`)'],
+    ['a join', '"Last error: " + error'],
+    // The form bullmq's worker uses for a legacy repeatable job, in its CommonJS build.
+    [
+      'a call result’s message',
+      'new Error(`Failed: ${(0, job_scheduler_1.getLegacyRepeatableJobError)(job.repeatJobKey).message}`)'
+    ],
+    ['a call result’s message, as ES modules', 'new Error(`Failed: ${legacyError(key).message}`)'],
+    // RelayError appends the text its caller hands it.
+    ['a detail', 'super(`${MESSAGES[code]}${detail ? `: ${detail}` : ""}`)']
+  ])('matches %s', (_form, source) => {
+    expect(source.match(EMBEDDING)).not.toBeNull()
+  })
+
+  it('does not match an interpolation of an unrelated value', () => {
+    expect('new Error(`Invalid queue: ${queueName}`)'.match(EMBEDDING)).toBeNull()
+    expect('`${(0, keys_1.toKey)(name).length}`'.match(EMBEDDING)).toBeNull()
+  })
+})
 
 /** Every `.js` file under `dir`, relative to `base`. */
 function scripts(base: string, dir: string): string[] {
@@ -348,8 +374,14 @@ function embeddings(): string[] {
   return [...new Set(found)].sort()
 }
 
-/** A message each site builds, or why it builds none that leaves as an error. */
-const SITES: Record<string, string | { readonly printed: string }> = {
+/**
+ * A message each site builds, or why it builds none that leaves as an error, or why the library never
+ * reaches it.
+ */
+const SITES: Record<
+  string,
+  string | { readonly printed: string } | { readonly unreached: string }
+> = {
   'ioredis built/DataHandler.js: ${reply.message}': `Command queue state error. Last error: ERR ${SECRET}`,
   'ioredis built/Redis.js: ${err.message}': { printed: 'a warning written to the console' },
   'ioredis built/cluster/index.js: " + error': `Too many Cluster redirections. Last error: Error: ${SECRET}`,
@@ -358,7 +390,15 @@ const SITES: Record<string, string | { readonly printed: string }> = {
   'ioredis built/index.js: " + err': { printed: 'a callback that writes to the console' },
   'ioredis built/index.js: " + reply': { printed: 'a callback that writes to the console' },
   'bullmq dist/cjs/classes/worker.js: ${errorMessage}': `Failed to add repeatable job for next iteration: ${SECRET}`,
-  'bullmq dist/esm/classes/worker.js: ${errorMessage}': `Failed to add repeatable job for next iteration: ${SECRET}`
+  'bullmq dist/esm/classes/worker.js: ${errorMessage}': `Failed to add repeatable job for next iteration: ${SECRET}`,
+  'bullmq dist/cjs/classes/worker.js: ${(0, job_scheduler_1.getLegacyRepeatableJobError)(job.repeatJobKey).message}': `Failed to add repeatable job for next iteration: Legacy repeatable job metadata is not supported (key: "${SECRET}")`,
+  'bullmq dist/esm/classes/worker.js: ${getLegacyRepeatableJobError(job.repeatJobKey).message}': `Failed to add repeatable job for next iteration: Legacy repeatable job metadata is not supported (key: "${SECRET}")`,
+  'bullmq dist/cjs/classes/relay-errors.js: ${detail}': {
+    unreached: 'the relay, which the library never constructs'
+  },
+  'bullmq dist/esm/classes/relay-errors.js: ${detail}': {
+    unreached: 'the relay, which the library never constructs'
+  }
 }
 
 describe('the errors the installed ioredis and BullMQ build out of another error’s text', () => {
