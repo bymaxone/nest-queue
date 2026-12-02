@@ -66,7 +66,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN, OPTIONS_TYPE, ASYN
  * })
  */
 /** The fields Nest reads from the options of an asynchronous registration. */
-const REGISTRATION_FIELDS = [
+export const REGISTRATION_FIELDS = [
   'imports',
   'inject',
   'provideInjectionTokensFrom',

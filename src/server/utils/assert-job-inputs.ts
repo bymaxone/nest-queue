@@ -49,7 +49,7 @@ export function assertJobInputs(
 }
 
 /** The keys of a flow node BullMQ reads. */
-const FLOW_NODE_KEYS = ['name', 'queueName', 'data', 'prefix', 'opts', 'children'] as const
+export const FLOW_NODE_KEYS = ['name', 'queueName', 'data', 'prefix', 'opts', 'children'] as const
 
 /** A node still to check, with the path that names it, the node that holds it, and where its copy goes. */
 interface PendingNode {

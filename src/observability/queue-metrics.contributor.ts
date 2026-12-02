@@ -13,7 +13,7 @@ import { Counter, Gauge, Histogram } from 'prom-client'
 import { MetricsService, QueueObserverRegistry } from '@bymax-one/nest-queue'
 
 /** The job states the depth gauge reports. */
-const DEPTH_STATES = ['waiting', 'active', 'delayed', 'failed'] as const
+export const DEPTH_STATES = ['waiting', 'active', 'delayed', 'failed'] as const
 
 /**
  * Registers `bymax_queue_jobs_total`, `bymax_queue_job_duration_seconds` and `bymax_queue_depth`.

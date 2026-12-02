@@ -17,7 +17,7 @@ type NamesNotEveryVersionTypes =
   | 'maintRelaxedSocketTimeout'
 
 /** Every key of the options of a client; a name ioredis adds fails the type check here. */
-const TYPED_OPTION_NAMES = {
+export const TYPED_OPTION_NAMES = {
   Connector: true,
   autoPipeliningIgnoredCommands: true,
   autoResendUnfulfilledCommands: true,
@@ -82,7 +82,7 @@ const TYPED_OPTION_NAMES = {
 } as const satisfies Record<keyof RedisOptions, true> & Record<NamesNotEveryVersionTypes, true>
 
 /** The names ioredis reads and does not type. */
-const UNTYPED_OPTION_NAMES = ['timeout'] as const
+export const UNTYPED_OPTION_NAMES = ['timeout'] as const
 
 /** Every option name of a client. */
 export const DRIVER_OPTION_NAMES: readonly string[] = [

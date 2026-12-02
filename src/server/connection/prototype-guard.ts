@@ -111,7 +111,7 @@ interface DescriptorFields {
   readonly configurable: unknown
 }
 
-const FIELD_NAMES = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable'] as const
+export const FIELD_NAMES = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable'] as const
 
 /**
  * Copy the fields a descriptor holds of its own into an object with no prototype. A descriptor is an
@@ -242,7 +242,7 @@ function isStandard(name: string): boolean {
  * The built-ins the options and the job paths call, and the globals that name them. Promise and Date
  * are left out: a library that patches them for its own scheduling must not stop the queue.
  */
-const BASELINE_GLOBALS = [
+export const BASELINE_GLOBALS = [
   'Object',
   'Reflect',
   'Array',
