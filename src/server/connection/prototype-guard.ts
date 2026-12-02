@@ -305,7 +305,7 @@ const REFLECT_KEYS: readonly PropertyKey[] = [
 
 /**
  * `Buffer` as it was when this module loaded. Its `poolSize` is a tuning knob a host may set, not a
- * function that gets called, so it is the one own key of a baselined built-in that is left out.
+ * function that gets called, so it is left out of the baseline.
  */
 const languageBuffer: unknown = (globalThis as unknown as Record<string, unknown>).Buffer
 
