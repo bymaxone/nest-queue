@@ -19,6 +19,7 @@ import type { QueueService } from './queue.service'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
 import type { Worker } from 'bullmq'
+import { present } from '../../../test/tooling/present'
 
 const INFO = 'redis_version:7.4.0\r\nmaxmemory_policy:noeviction\r\n'
 /** A processor that exists on disk; with `autorun: false` it is never loaded. */
@@ -115,7 +116,7 @@ describe('the connection of a closed worker', () => {
   ])('logs a later fault when the worker came from %s', async (_name, start) => {
     const { workers } = registries()
     const worker = start(workers)
-    const connection = workers.getConnections().get('q')!
+    const connection = present(workers.getConnections().get('q'))
     await until(() => connection.status === 'ready')
 
     let attempts = 0
@@ -164,7 +165,7 @@ describe('the blocking connection of a released worker', () => {
       handler: () => Promise.resolve(),
       options: { autorun: false }
     })
-    return duplicated.mock.results.at(-1)!.value as Redis
+    return present(duplicated.mock.results.at(-1)).value as Redis
   }
 
   /** The lifecycle over the registries; consumption shutdown reads nothing else. */
@@ -194,7 +195,7 @@ describe('the blocking connection of a released worker', () => {
   ])('stays closed after %s, whatever still asks it to connect', async (_name, release) => {
     const made = registries()
     const blocking = blockingOf(made.workers)
-    await until(() => made.workers.getConnections().get('q')!.status === 'ready')
+    await until(() => present(made.workers.getConnections().get('q')).status === 'ready')
 
     await release(made)
     await until(() => blocking.status === 'end' || blocking.status === 'wait')
@@ -215,14 +216,14 @@ describe('a QueueEvents whose construction fails', () => {
 
     expect(() => events.getOrCreate('a:b')).toThrow('Queue name cannot contain :')
     const [library, ...byBullmq] = duplicated.mock.results.map((result) => result.value as Redis)
-    await until(() => library!.status === 'end')
+    await until(() => present(library).status === 'end')
     for (const made of byBullmq) {
       await until(() => made.status === 'ready' || made.status === 'end')
       // What a reconnect still pending on it would do next.
       await made.connect()
     }
 
-    expect(library!.listenerCount('error')).toBeGreaterThan(0)
+    expect(present(library).listenerCount('error')).toBeGreaterThan(0)
     for (const made of byBullmq) {
       expect(made.status).toBe('end')
       expect(made.listenerCount('error')).toBeGreaterThan(0)

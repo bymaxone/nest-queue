@@ -7,6 +7,7 @@
 
 import { assertPrototypeClean } from './prototype-guard'
 import type * as Guard from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 /** The functions the language defines on `Reflect`. */
 const LANGUAGE_FUNCTIONS = [
@@ -37,7 +38,7 @@ const original = new Map<PropertyKey, PropertyDescriptor>()
 beforeEach(() => {
   original.clear()
   for (const key of keysOf(Reflect)) {
-    original.set(key, describe_(Reflect, key)!)
+    original.set(key, present(describe_(Reflect, key)))
   }
 })
 
@@ -63,7 +64,7 @@ describe('a function a polyfill defines on Reflect is not a replaced built-in', 
     expect(typeof Reflect.defineMetadata).toBe('function')
     const before = Reflect.defineMetadata
     void define(Reflect, 'defineMetadata', {
-      ...describe_(Reflect, 'defineMetadata')!,
+      ...present(describe_(Reflect, 'defineMetadata')),
       value: (...args: Parameters<typeof before>): void => {
         before(...args)
       }
@@ -89,7 +90,7 @@ describe('a function a polyfill defines on Reflect is not a replaced built-in', 
 
 describe('a function the language defines on Reflect is still baselined', () => {
   it.each(LANGUAGE_FUNCTIONS)('refuses a replaced %s', (name) => {
-    void define(Reflect, name, { ...describe_(Reflect, name)!, value: () => undefined })
+    void define(Reflect, name, { ...present(describe_(Reflect, name)), value: () => undefined })
 
     expect(refusalCode()).toBe('queue.invalid_options')
   })
@@ -102,7 +103,7 @@ describe('a function the language defines on Reflect is still baselined', () => 
 
   it('refuses a replaced toStringTag', () => {
     void define(Reflect, Symbol.toStringTag, {
-      ...describe_(Reflect, Symbol.toStringTag)!,
+      ...present(describe_(Reflect, Symbol.toStringTag)),
       value: 'Planted'
     })
 

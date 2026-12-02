@@ -42,7 +42,9 @@ jest.mock('ioredis', () => {
     quit(): Promise<string> {
       return Promise.resolve('OK')
     }
-    disconnect(): void {}
+    disconnect(): void {
+      return undefined
+    }
   }
   return {
     AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')

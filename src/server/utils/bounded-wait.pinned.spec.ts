@@ -9,8 +9,9 @@
 
 import { NativePromise } from '../connection/prototype-guard'
 import { hear, joinAll, outcomeOf, own, startWait } from './bounded-wait'
+import { present } from '../../../test/tooling/present'
 
-const thenOf = Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')!.value as (
+const thenOf = present(Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')).value as (
   this: unknown,
   ...args: unknown[]
 ) => unknown

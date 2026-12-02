@@ -8,6 +8,7 @@
 
 import { QueueException } from '../errors/queue-exception'
 import { assertPrototypeClean } from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 /** A built-in to replace, where it lives, and what to put there. */
 type Replacement = readonly [label: string, owner: object, name: PropertyKey, instead: unknown]
@@ -61,7 +62,7 @@ function outcomeBlinded(
     outcome = error
   } finally {
     Reflect.deleteProperty(Object.prototype, 'zzBlind')
-    Object.defineProperty(owner, name, original!)
+    Object.defineProperty(owner, name, present(original))
   }
   return outcome
 }
@@ -95,8 +96,8 @@ describe('the guard keeps refusing when a built-in is replaced after the import'
     } catch (error) {
       outcome = error
     } finally {
-      Object.defineProperty(Object, 'getOwnPropertyDescriptor', lookup!)
-      Object.defineProperty(Object.prototype, 'toString', original!)
+      Object.defineProperty(Object, 'getOwnPropertyDescriptor', present(lookup))
+      Object.defineProperty(Object.prototype, 'toString', present(original))
     }
 
     expect(outcome).toBeInstanceOf(QueueException)

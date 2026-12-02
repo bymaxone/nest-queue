@@ -9,7 +9,12 @@ import { snapshotWorkerOptions } from './snapshot-worker-options'
 
 /** A host with no own field, whose `name` is a getter on its class prototype. */
 function hostWith(name: string, value: unknown): never {
-  class Host {}
+  class Host {
+    // A prototype method only: the fixture has a member and no own field.
+    fixture(): void {
+      return undefined
+    }
+  }
   Object.defineProperty(Host.prototype, name, { get: () => value, configurable: true })
   return new Host() as never
 }

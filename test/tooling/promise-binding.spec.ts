@@ -3,14 +3,14 @@
  * a construction from it or a reference to it builds or resolves through whatever a host put there
  * after load. The library builds its promises from the intrinsic constructor and joins them through
  * owned awaits; the type `Promise<T>` is not a read and is not counted.
- * @layer server/connection
+ * @layer test
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 /** The root of the shipped sources. */
-const SOURCE_ROOT = resolve(__dirname, '..', '..')
+const SOURCE_ROOT = resolve(__dirname, '..', '..', 'src')
 
 /** Every shipped source file under `src`: no spec, no type test, no declaration. */
 function sources(dir: string): string[] {

@@ -7,6 +7,7 @@
 
 import { QueueException } from '../errors/queue-exception'
 import * as guardModule from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 const { STANDARD_KEYS, assertPrototypeClean } = guardModule
 
@@ -209,7 +210,7 @@ describe('assertPrototypeClean refuses a planted key', () => {
 
   it('counts the runner’s own registered symbol once it is enumerable', () => {
     const key = Symbol.for('$$jest-protect-from-deletion')
-    const original = Object.getOwnPropertyDescriptor(Object.prototype, key)!
+    const original = present(Object.getOwnPropertyDescriptor(Object.prototype, key))
     Object.defineProperty(Object.prototype, key, { ...original, enumerable: true })
     try {
       const { body } = refusalOf(() => {

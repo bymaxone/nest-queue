@@ -10,7 +10,12 @@ import { snapshotOptions } from './snapshot-options'
 
 /** A host whose only field is `name`, answered by a getter on the prototype, as a class has it. */
 function hostWith(name: string, value: unknown): Record<string, unknown> {
-  class Host {}
+  class Host {
+    // A prototype method only: the fixture has a member and no own field.
+    fixture(): void {
+      return undefined
+    }
+  }
   Object.defineProperty(Host.prototype, name, { get: () => value, configurable: true })
   return new Host() as unknown as Record<string, unknown>
 }

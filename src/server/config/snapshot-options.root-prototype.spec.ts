@@ -152,7 +152,9 @@ describe('a root prototype whose constructor was overwritten is still the root',
   function withConstructorReplaced<T>(root: object, body: () => T): T {
     const saved = Object.getOwnPropertyDescriptor(root, 'constructor')
     Object.defineProperty(root, 'constructor', {
-      value: function Other() {},
+      value: function Other() {
+        return undefined
+      },
       configurable: true,
       writable: true
     })

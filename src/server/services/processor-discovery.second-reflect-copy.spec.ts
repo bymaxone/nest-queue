@@ -13,6 +13,7 @@ import { Processor } from '../decorators/processor.decorator'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
 import type { QueueEventsRegistry } from './queue-events-registry.service'
 import type { WorkerRegistry } from './worker-registry.service'
+import { present } from '../../../test/tooling/present'
 
 /** Captured before the second copy replaces anything on `Reflect`. */
 const define = Object.defineProperty
@@ -25,7 +26,7 @@ const original = new Map<PropertyKey, PropertyDescriptor>()
 
 beforeEach(() => {
   original.clear()
-  for (const key of keysOf(Reflect)) original.set(key, describe_(Reflect, key)!)
+  for (const key of keysOf(Reflect)) original.set(key, present(describe_(Reflect, key)))
 })
 
 afterEach(() => {

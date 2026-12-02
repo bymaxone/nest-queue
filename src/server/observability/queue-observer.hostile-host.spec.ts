@@ -15,6 +15,7 @@ import { NativePromise } from '../connection/prototype-guard'
 import { own } from '../utils/bounded-wait'
 import { observeAttempt } from './observe-attempt'
 import { QueueObserverRegistry } from './queue-observer'
+import { present } from '../../../test/tooling/present'
 
 const proto = NativePromise.prototype
 /** The descriptor `name` has on the intrinsic promise prototype. */
@@ -27,7 +28,7 @@ const realThen = descriptorOf('then')
 const realConstructor = descriptorOf('constructor')
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 
-const realSpecies = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species)!
+const realSpecies = present(Object.getOwnPropertyDescriptor(NativePromise, Symbol.species))
 
 afterEach(() => {
   void Object.defineProperty(proto, 'then', realThen)

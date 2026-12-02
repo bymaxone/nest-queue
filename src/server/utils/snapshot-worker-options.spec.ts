@@ -6,6 +6,7 @@
 
 import type { QueueException } from '../errors/queue-exception'
 import { snapshotWorkerOptions } from './snapshot-worker-options'
+import { present } from '../../../test/tooling/present'
 
 describe('snapshotWorkerOptions', () => {
   it('names the worker options when a read throws, and keeps the host error as the cause', () => {
@@ -23,12 +24,12 @@ describe('snapshotWorkerOptions', () => {
       thrown = error as QueueException
     }
 
-    const body = thrown!.getResponse() as {
+    const body = present(thrown).getResponse() as {
       error: { code: string; details: { reason: string } }
     }
     expect(body.error.code).toBe('queue.worker_registration_failed')
     expect(body.error.details.reason).toBe('the worker options could not be read')
-    expect(thrown!.cause).toBe(boom)
+    expect(present(thrown).cause).toBe(boom)
   })
 
   it('copies a limiter whose fields are getters of a class', () => {

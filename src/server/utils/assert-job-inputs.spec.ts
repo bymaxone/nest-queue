@@ -12,6 +12,7 @@ import type { FlowJob, JobsOptions } from 'bullmq'
 import type { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { assertFlowTree, assertJobInputs } from './assert-job-inputs'
+import { present } from '../../../test/tooling/present'
 
 const SENTINEL = 'SENTINEL-4c1e-do-not-echo'
 
@@ -393,7 +394,7 @@ describe('assertJobInputs — the options are read once', () => {
   it('keeps an own __proto__ key as a plain key, and never as the prototype of the copy', () => {
     const options = JSON.parse('{"__proto__":{"attempts":9},"jobId":"a"}') as JobsOptions
 
-    const copy = assertJobInputs(options, 'options')!
+    const copy = present(assertJobInputs(options, 'options'))
 
     expect(Object.getPrototypeOf(copy)).toBeNull()
     expect(copy.attempts).toBeUndefined()
@@ -404,7 +405,12 @@ describe('assertJobInputs — the options are read once', () => {
 describe('assertJobInputs — objects that hold their values as inherited getters', () => {
   /** An object that answers `values` through getters on its prototype, as a class instance does. */
   function instanceOf(values: Record<string, unknown>): object {
-    class Holder {}
+    class Holder {
+      // A prototype method only: the fixture has a member and no own field.
+      fixture(): void {
+        return undefined
+      }
+    }
     for (const [key, value] of Object.entries(values)) {
       Object.defineProperty(Holder.prototype, key, { get: () => value, enumerable: false })
     }

@@ -10,9 +10,10 @@
 import { runInNewContext } from 'node:vm'
 import type * as Guard from './prototype-guard'
 import './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 const proto = Promise.prototype
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const realConstructor = present(Object.getOwnPropertyDescriptor(proto, 'constructor'))
 
 afterEach(() => {
   void Object.defineProperty(proto, 'constructor', realConstructor)

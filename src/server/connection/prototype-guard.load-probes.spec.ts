@@ -7,6 +7,7 @@
  */
 
 import * as Guard from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 /** The error the guard refuses with, as far as these rows read it. */
 interface Refusal {
@@ -25,7 +26,7 @@ function distinctIterator(): { iterator: object; proto: { next: () => { done: bo
 
 /** Runs `body` while `owner[key]` is `value`, restoring the original in `finally`. */
 function whileReplaced<T>(owner: object, key: PropertyKey, value: unknown, body: () => T): T {
-  const original = Object.getOwnPropertyDescriptor(owner, key)!
+  const original = present(Object.getOwnPropertyDescriptor(owner, key))
   Object.defineProperty(owner, key, { ...original, value })
   try {
     return body()
@@ -40,7 +41,7 @@ function loadGuard(): typeof Guard {
   jest.isolateModules(() => {
     loaded = jest.requireActual<typeof Guard>('./prototype-guard')
   })
-  return loaded!
+  return present(loaded)
 }
 
 /** How many defects the guard reports now, `0` when it stays quiet. */

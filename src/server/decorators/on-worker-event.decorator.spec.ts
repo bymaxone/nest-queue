@@ -10,13 +10,16 @@ import {
   QUEUE_EVENT_LISTENERS_METADATA_KEY
 } from './metadata-keys.constants'
 import type { QueueEventListenerMetadata } from '../interfaces/processor-metadata.interface'
+import { present } from '../../../test/tooling/present'
 
 describe('@OnWorkerEvent decorator', () => {
   it('writes a listener entry under the WORKER key for the completed event', () => {
     // Worker-local listeners must live under the worker-specific metadata key.
     class Proc {
       @OnWorkerEvent('completed')
-      onCompleted(): void {}
+      onCompleted(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -24,21 +27,27 @@ describe('@OnWorkerEvent decorator', () => {
       Proc
     ) as QueueEventListenerMetadata[]
     expect(entries).toHaveLength(1)
-    expect(entries[0]!.eventName).toBe('completed')
-    expect(entries[0]!.methodKey).toBe('onCompleted')
+    expect(present(entries[0]).eventName).toBe('completed')
+    expect(present(entries[0]).methodKey).toBe('onCompleted')
   })
 
   it('accumulates multiple @OnWorkerEvent decorators without overwriting', () => {
     // Multiple worker-event listeners on the same class must all be preserved.
     class Proc {
       @OnWorkerEvent('completed')
-      onCompleted(): void {}
+      onCompleted(): void {
+        return undefined
+      }
 
       @OnWorkerEvent('failed')
-      onFailed(): void {}
+      onFailed(): void {
+        return undefined
+      }
 
       @OnWorkerEvent('progress')
-      onProgress(): void {}
+      onProgress(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -56,7 +65,9 @@ describe('@OnWorkerEvent decorator', () => {
     // Worker listeners and queue-event listeners must use separate metadata keys.
     class Proc {
       @OnWorkerEvent('active')
-      onActive(): void {}
+      onActive(): void {
+        return undefined
+      }
     }
 
     const queueEntries: unknown = Reflect.getMetadata(QUEUE_EVENT_LISTENERS_METADATA_KEY, Proc)
@@ -67,13 +78,15 @@ describe('@OnWorkerEvent decorator', () => {
     // Infrastructure events like error, closing, closed must also be storable.
     class Proc {
       @OnWorkerEvent('error')
-      onError(): void {}
+      onError(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
       WORKER_EVENT_LISTENERS_METADATA_KEY,
       Proc
     ) as QueueEventListenerMetadata[]
-    expect(entries[0]!.eventName).toBe('error')
+    expect(present(entries[0]).eventName).toBe('error')
   })
 })

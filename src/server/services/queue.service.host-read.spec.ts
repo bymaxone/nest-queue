@@ -261,6 +261,11 @@ describe('the schedule options that are getters on a class prototype', () => {
       constructor() {
         Object.assign(this, own)
       }
+
+      // A prototype method only: the fixture has a member and no own field.
+      fixture(): void {
+        return undefined
+      }
     }
     Object.defineProperty(Schedule.prototype, name, { get: () => value, configurable: true })
     return new Schedule() as unknown as JobSchedulerRepeatOptions

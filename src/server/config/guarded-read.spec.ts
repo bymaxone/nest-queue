@@ -9,6 +9,7 @@ import { HttpStatus } from '@nestjs/common'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import type { QueueException } from '../errors/queue-exception'
 import { bulkUnreadable, guarded, invalidOptions, invalidRepeat } from './guarded-read'
+import { present } from '../../../test/tooling/present'
 
 /** The code, the status and the reason of a refusal. */
 function describeRefusal(error: QueueException): { code: string; status: number; reason: unknown } {
@@ -64,12 +65,12 @@ describe('guarded', () => {
       thrown = error as QueueException
     }
 
-    expect(describeRefusal(thrown!)).toEqual({
+    expect(describeRefusal(present(thrown))).toEqual({
       code: QUEUE_ERROR_CODES.INVALID_OPTIONS,
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       reason: 'the thing could not be read'
     })
-    expect(thrown!.cause).toBe(boom)
+    expect(present(thrown).cause).toBe(boom)
   })
 
   it('keeps the cause as an ordinary field: writable and configurable, and not shown by enumeration', () => {
@@ -101,6 +102,6 @@ describe('guarded', () => {
       thrown = error as QueueException
     }
 
-    expect(describeRefusal(thrown!).code).toBe(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED)
+    expect(describeRefusal(present(thrown)).code).toBe(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED)
   })
 })

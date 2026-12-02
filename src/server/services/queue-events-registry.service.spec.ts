@@ -10,6 +10,7 @@ import type { ResolvedQueueOptions } from '../config/resolved-options'
 import { Logger } from '@nestjs/common'
 import { EventEmitter } from 'node:events'
 import type { Redis } from 'ioredis'
+import { present } from '../../../test/tooling/present'
 
 /** Track instances created by the mocked constructor. */
 const createdQueueEvents: MockQueueEventsInstance[] = []
@@ -94,7 +95,7 @@ describe('QueueEventsRegistry.getOrCreate', () => {
     const redis = fakeRedis()
     const registry = new QueueEventsRegistry(fakeConnection(redis), fakeOptions())
     registry.getOrCreate('email')
-    const dup = (redis.duplicate as jest.Mock).mock.results[0]!.value as unknown
+    const dup = present((redis.duplicate as jest.Mock).mock.results[0]).value as unknown
     expect(MockQueueEvents).toHaveBeenCalledWith('email', { connection: dup, prefix: 'bull' })
   })
 
@@ -121,7 +122,7 @@ describe('QueueEventsRegistry.getOrCreate', () => {
     const redis = fakeRedis()
     const registry = new QueueEventsRegistry(fakeConnection(redis), fakeOptions())
     expect(() => registry.getOrCreate('email')).toThrow('subscribe failed')
-    const dupResult = (redis.duplicate as jest.Mock).mock.results[0]!.value as {
+    const dupResult = present((redis.duplicate as jest.Mock).mock.results[0]).value as {
       disconnect: jest.Mock
     }
     expect(dupResult.disconnect).toHaveBeenCalledTimes(1)
