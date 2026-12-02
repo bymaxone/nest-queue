@@ -34,6 +34,8 @@ export const QUEUE_LOG_EVENTS = {
   EVENT_HANDLER_FAILED: 'QUEUE_EVENT_HANDLER_FAILED',
   /** A processor registered without a concurrency got the default. */
   CONCURRENCY_DEFAULTED: 'QUEUE_CONCURRENCY_DEFAULTED',
+  /** A provider names a `@Processor` class as its constructor without having it in its chain. */
+  PROCESSOR_NOT_REGISTERED: 'QUEUE_PROCESSOR_NOT_REGISTERED',
   /** An observer threw from the hook that reports how an attempt ended. */
   OBSERVER_FAILED: 'QUEUE_OBSERVER_FAILED',
   /** The shared client keeps commands queued for as long as an outage lasts. */

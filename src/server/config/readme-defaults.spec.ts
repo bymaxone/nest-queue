@@ -202,6 +202,7 @@ describe('README log events', () => {
       QUEUE_EMITTER_ERROR: 'error',
       QUEUE_EVENT_HANDLER_FAILED: 'error',
       QUEUE_CONCURRENCY_DEFAULTED: 'warn',
+      QUEUE_PROCESSOR_NOT_REGISTERED: 'warn',
       QUEUE_UNBOUNDED_RETRIES: 'warn',
       QUEUE_GUARD_REFUSED: 'error',
       QUEUE_JOB_DEFERRED_GUARD_REFUSED: 'warn',

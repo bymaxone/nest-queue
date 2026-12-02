@@ -343,7 +343,7 @@ Marks a class as a worker bound to `queueName`. The class must be an `@Injectabl
 
 Discovery finds a processor by the `constructor` of each provider instance and registers it only when the class's prototype is in the provider's prototype chain: a `useValue` value without it is ignored, even when its `constructor` property names a `@Processor` class.
 
-Known limit: the same instance reached through several tokens, such as a `useExisting` alias, is one processor. A provider whose factory returns a wrapper object without the `@Processor` class's prototype in its chain is not registered, and nothing is logged, because its `constructor` property alone does not say which class it stands for; provide the class itself, or register the worker with `WorkerRegistry.register()`.
+Known limit: the same instance reached through several tokens, such as a `useExisting` alias, is one processor. A provider whose factory returns a wrapper object without the `@Processor` class's prototype in its chain is not registered, because its `constructor` property alone does not say which class it stands for; the library logs `QUEUE_PROCESSOR_NOT_REGISTERED` once for each such provider, naming the queue. Provide the class itself, or register the worker with `WorkerRegistry.register()`.
 
 ### `@Process(jobName?)`
 
@@ -539,6 +539,7 @@ Every operational log line is an object handed to the Nest `Logger`, `{ event, m
 | `QUEUE_EMITTER_ERROR`              | error | A `Queue`, `Worker`, `QueueEvents` or `FlowProducer` emitted an error                                                                      | `kind`, `queue`, `err`                               |
 | `QUEUE_EVENT_HANDLER_FAILED`       | error | An `@OnWorkerEvent` or `@OnQueueEvent` handler threw or rejected                                                                           | `decorator`, `eventName`, `err`                      |
 | `QUEUE_CONCURRENCY_DEFAULTED`      | warn  | A `@Processor` that gave no concurrency got the default                                                                                    | `queue`, `concurrency`                               |
+| `QUEUE_PROCESSOR_NOT_REGISTERED`   | warn  | A provider's `constructor` names a `@Processor` class that is not in its prototype chain, so no worker was registered for it               | `queue`                                              |
 | `QUEUE_UNBOUNDED_RETRIES`          | warn  | The shared client has `maxRetriesPerRequest: null`, so a command waits for as long as an outage lasts                                      | none                                                 |
 | `QUEUE_GUARD_REFUSED`              | error | The prototype guard refused on a path that cannot throw (a readiness ping, the teardown), so it failed closed: `down`, or a disconnect     | `site`, `err`                                        |
 | `QUEUE_JOB_DEFERRED_GUARD_REFUSED` | warn  | The prototype guard refused before a job ran, so it went back to the delayed set; at most one line a minute for each worker                | `queue`, `deferred`                                  |

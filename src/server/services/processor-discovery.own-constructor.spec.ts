@@ -5,6 +5,7 @@
  */
 
 import 'reflect-metadata'
+import { Logger } from '@nestjs/common'
 import { DiscoveryModule, type DiscoveryService } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
@@ -13,6 +14,7 @@ import { QueueEventsRegistry } from './queue-events-registry.service'
 import { Processor } from '../decorators/processor.decorator'
 import { Process } from '../decorators/process.decorator'
 import { present } from '../../../test/tooling/present'
+import { loggedEvents } from '../utils/log-lines'
 
 @Processor('named', { concurrency: 1 })
 class NamedProcessor {
@@ -35,6 +37,18 @@ function discover(...instances: object[]): jest.Mock {
   ).onModuleInit()
   return register
 }
+
+// The library warns about a provider it leaves unregistered; every test here reads that line or
+// keeps it out of the run's output.
+let warn: jest.SpyInstance
+
+beforeEach(() => {
+  warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+})
+
+afterEach(() => {
+  warn.mockRestore()
+})
 
 describe('ProcessorDiscoveryService — a value naming a @Processor class as its constructor', () => {
   const impostor = { constructor: NamedProcessor, handle: jest.fn() }
@@ -109,5 +123,61 @@ describe('ProcessorDiscoveryService — a value naming a @Processor class as its
   it('ignores a constructor property that is a function with no prototype', () => {
     // Such a function has no prototype to ask, so only a class carrying @Processor may be tested.
     expect(discover({ constructor: (): void => undefined })).not.toHaveBeenCalled()
+  })
+})
+
+describe('ProcessorDiscoveryService — a provider left unregistered is reported', () => {
+  it('warns once, naming the queue, for a value whose constructor names a @Processor class', () => {
+    discover({ constructor: NamedProcessor })
+
+    const [line, ...rest] = loggedEvents(warn)
+    expect(rest).toEqual([])
+    expect(line).toMatchObject({ event: 'QUEUE_PROCESSOR_NOT_REGISTERED', queue: 'named' })
+    expect(line?.message).toContain('WorkerRegistry.register()')
+  })
+
+  it('warns for each such provider', () => {
+    discover({ constructor: NamedProcessor }, { constructor: NamedProcessor })
+
+    expect(loggedEvents(warn)).toHaveLength(2)
+  })
+
+  it('warns for a class whose Symbol.hasInstance answers true, which is not asked', () => {
+    @Processor('claims', { concurrency: 1 })
+    class Claims {
+      static [Symbol.hasInstance](): boolean {
+        return true
+      }
+    }
+
+    discover({ constructor: Claims })
+
+    expect(loggedEvents(warn).map((line) => line.queue)).toEqual(['claims'])
+  })
+
+  it('stays silent for a registered instance', () => {
+    discover(new NamedProcessor())
+
+    expect(loggedEvents(warn)).toEqual([])
+  })
+
+  it('stays silent for an object built on the prototype', () => {
+    discover(Object.create(NamedProcessor.prototype) as object)
+
+    expect(loggedEvents(warn)).toEqual([])
+  })
+
+  it('stays silent for values that name no @Processor class', () => {
+    discover({ constructor: (): void => undefined }, Object.create(null) as object, {})
+
+    expect(loggedEvents(warn)).toEqual([])
+  })
+
+  it('stays silent for the alias of an instance that is already registered', () => {
+    const instance = new NamedProcessor()
+
+    discover(instance, instance)
+
+    expect(loggedEvents(warn)).toEqual([])
   })
 })
