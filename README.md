@@ -184,7 +184,7 @@ export class EmailService {
   constructor(private readonly queue: QueueService) {}
 
   async sendWelcome(userId: string): Promise<void> {
-    await this.queue.enqueue<{ userId: string }, void>('email', 'welcome', { userId })
+    await this.queue.enqueue<{ userId: string }>('email', 'welcome', { userId })
   }
 }
 ```
@@ -202,8 +202,9 @@ import type { Job } from '@bymax-one/nest-queue'
 @Processor('email')
 export class EmailProcessor {
   @Process('welcome')
-  async handleWelcome(job: Job<{ userId: string }, void>): Promise<void> {
+  handleWelcome(job: Job<{ userId: string }>): Promise<void> {
     // handle job.data.userId
+    return Promise.resolve()
   }
 }
 ```
