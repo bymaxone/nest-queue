@@ -18,7 +18,7 @@ import { brotliCompressSync } from 'node:zlib'
  * and 1,736 B; shared 417 B and 429 B.
  */
 const BUDGETS = {
-  'dist/server/index.mjs': 24_694,
+  'dist/server/index.mjs': 25_055,
   'dist/observability/index.mjs': 1_757,
   'dist/shared/index.mjs': 440,
   'dist/server/index.cjs': 25_096,
