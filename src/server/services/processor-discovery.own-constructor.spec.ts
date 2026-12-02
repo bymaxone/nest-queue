@@ -144,6 +144,16 @@ describe('ProcessorDiscoveryService — a provider left unregistered is reported
     expect(loggedEvents(warn)).toHaveLength(2)
   })
 
+  // Nest lists one wrapper per token, so a `useExisting` alias lists the same object again.
+  it('warns once for one such value listed under two tokens', () => {
+    const wrapper = { constructor: NamedProcessor }
+
+    const register = discover(wrapper, wrapper)
+
+    expect(loggedEvents(warn)).toHaveLength(1)
+    expect(register).not.toHaveBeenCalled()
+  })
+
   it('warns for a class whose Symbol.hasInstance answers true, which is not asked', () => {
     @Processor('claims', { concurrency: 1 })
     class Claims {
