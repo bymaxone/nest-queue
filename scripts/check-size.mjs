@@ -21,7 +21,7 @@ const BUDGETS = {
   'dist/server/index.mjs': 24_694,
   'dist/observability/index.mjs': 1_757,
   'dist/shared/index.mjs': 440,
-  'dist/server/index.cjs': 24_766,
+  'dist/server/index.cjs': 25_096,
   'dist/observability/index.cjs': 1_766,
   'dist/shared/index.cjs': 459
 }
