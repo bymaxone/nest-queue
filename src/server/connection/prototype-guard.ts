@@ -303,25 +303,9 @@ const REFLECT_KEYS: readonly PropertyKey[] = [
   Symbol.toStringTag
 ]
 
-/**
- * `Buffer` as it was when this module loaded. Its `poolSize` is a tuning knob a host may set, not a
- * function that gets called, so it is left out of the baseline.
- */
-const languageBuffer: unknown = (globalThis as unknown as Record<string, unknown>).Buffer
-
-/** The keys of `owner` the baseline covers: every own key, except on `Reflect`, where only the language's, and `Buffer.poolSize`. */
+/** The keys of `owner` the baseline covers: every own key, except on `Reflect`, where only the language's. */
 function baselinedKeys(owner: object): readonly PropertyKey[] {
-  if (owner === languageReflect) return REFLECT_KEYS
-  const keys = ownKeys(owner)
-  if (owner !== languageBuffer) return keys
-  const kept: PropertyKey[] = []
-  let position = 0
-  while (position < keys.length) {
-    const key = at(keys, position)
-    if (key !== 'poolSize') kept[kept.length] = key
-    position += 1
-  }
-  return kept
+  return owner === languageReflect ? REFLECT_KEYS : ownKeys(owner)
 }
 
 /** Every baselined property of each owner, with the descriptor it has now. */
@@ -336,8 +320,9 @@ function describeOwners(owners: readonly object[]): BaselineEntry[] {
       const key = at(keys, keyPosition)
       const descriptor = getOwnPropertyDescriptor(owner, key)
       // A function the language defines on `Reflect` that a host removed before this module loaded has
-      // nothing to compare against, as an own key that was never there never did.
-      if (descriptor !== undefined) {
+      // nothing to compare against, as an own key that was never there never did. `Buffer.poolSize`
+      // is a tuning knob a host may set, not a function that gets called, so it is left out.
+      if (descriptor !== undefined && key !== 'poolSize') {
         entries[entries.length] = { owner, key, was: copyFields(descriptor) }
       }
       keyPosition += 1

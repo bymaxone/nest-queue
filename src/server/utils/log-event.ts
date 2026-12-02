@@ -186,7 +186,6 @@ export function deferredJobReport(
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
   const cancel = (): void => {
-    if (timer === undefined) return
     clearTimeout(timer)
     timer = undefined
   }

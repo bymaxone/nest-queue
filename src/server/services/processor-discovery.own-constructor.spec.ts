@@ -133,6 +133,8 @@ describe('ProcessorDiscoveryService — a provider left unregistered is reported
     const [line, ...rest] = loggedEvents(warn)
     expect(rest).toEqual([])
     expect(line).toMatchObject({ event: 'QUEUE_PROCESSOR_NOT_REGISTERED', queue: 'named' })
+    expect(line?.message).toContain('the @Processor class of queue "named" as its constructor')
+    expect(line?.message).toContain('so no worker was registered for it')
     expect(line?.message).toContain('WorkerRegistry.register()')
   })
 
