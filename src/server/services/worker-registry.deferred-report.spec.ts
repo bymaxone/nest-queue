@@ -33,7 +33,8 @@ jest.mock('../utils/log-event', () => {
   }
 })
 
-// A real emitter that, like BullMQ's `Worker`, emits `closed` when it has closed.
+// A real emitter whose `close()` emits `closed` and then resolves. The cases below measure that the
+// report stops once that event fires; a close that never settles is not simulated here.
 jest.mock('bullmq', () => ({
   ...jest.requireActual<object>('bullmq'),
   Worker: jest.fn().mockImplementation(() => {
