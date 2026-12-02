@@ -21,6 +21,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 - The prototype guard also holds `Buffer`, its prototype and the globals that name them to what they were when the library loaded, so a replaced or removed member is a refusal. `Buffer.poolSize` is left out, since a host may set it on purpose. A test suite that spies on or patches `Buffer.from`, `Buffer.alloc` or a method of `Buffer.prototype` is refused until the spy is restored, as one on `JSON.stringify` is.
 - The count of deferred jobs that `QUEUE_JOB_DEFERRED_GUARD_REFUSED` suppresses inside its one-minute window is written when the window ends, by one unref'd timer that is cleared when the worker closes. Before, it waited for the next deferral. A count still pending at close is not written.
+- The README Quick Start no longer needs two lint rules turned off to compile as written: `enqueue` is called without an explicit `void` result type, and the example handler returns `Promise.resolve()` instead of being an `async` method with no `await`. No runtime code changes.
 
 ## [1.3.0] — 2026-11-30
 
