@@ -257,7 +257,8 @@ const BASELINE_GLOBALS = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt'
+  'BigInt',
+  'Buffer'
 ] as const
 
 /** One entry of the baseline: an object, one of its keys, and what the key held when this module loaded. */
@@ -319,8 +320,9 @@ function describeOwners(owners: readonly object[]): BaselineEntry[] {
       const key = at(keys, keyPosition)
       const descriptor = getOwnPropertyDescriptor(owner, key)
       // A function the language defines on `Reflect` that a host removed before this module loaded has
-      // nothing to compare against, as an own key that was never there never did.
-      if (descriptor !== undefined) {
+      // nothing to compare against, as an own key that was never there never did. `Buffer.poolSize`
+      // is a tuning knob a host may set, not a function that gets called, so it is left out.
+      if (descriptor !== undefined && key !== 'poolSize') {
         entries[entries.length] = { owner, key, was: copyFields(descriptor) }
       }
       keyPosition += 1
@@ -513,8 +515,7 @@ export function refuseForeignPromise(): never {
  * the options and job paths call (or the global that names it) is not what it was when this module
  * loaded, or while a symbol key sits on `Object.prototype` (a planted `Symbol.iterator` changes how
  * objects are iterated; only the test runner's own non-enumerable key is exempt). A name added to a
- * built-in prototype after load is not counted, only a replaced or removed one, and the prototype of
- * `Buffer` is not covered; a key planted after the last check is still read by the objects built later.
+ * built-in prototype after load is not counted, only a replaced or removed one; a key planted after the last check is still read by the objects built later.
  *
  * @throws {QueueException} `INVALID_OPTIONS` with the count of the keys, never a key or a value.
  */

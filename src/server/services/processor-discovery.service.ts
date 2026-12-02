@@ -123,7 +123,11 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       // A value can carry a `constructor` of its own naming a class whose prototype it lacks.
       // The chain is asked, not `instanceof`, which the class can answer through `Symbol.hasInstance`.
       // Asked only once the metadata is found: an arrow function has no prototype to ask.
-      if (!processorMeta || !apply(isPrototypeOf, ctor.prototype, [instance])) continue
+      if (!processorMeta) continue
+      if (!apply(isPrototypeOf, ctor.prototype, [instance])) {
+        this.warnNotRegistered(processorMeta.queueName)
+        continue
+      }
 
       // Nest keeps one wrapper per token, so a `useExisting` alias lists the same instance again: one
       // object is one processor however many tokens name it. Two instances of one queue still refuse.
@@ -132,6 +136,27 @@ export class ProcessorDiscoveryService implements OnModuleInit {
 
       this.wireProcessor(instance as Record<string | symbol, unknown>, ctor, processorMeta)
     }
+  }
+
+  /**
+   * Say that a provider was left unregistered: its `constructor` names a `@Processor` class, yet the
+   * class's prototype is not in its chain, as with a factory that returns a wrapper object. The
+   * library cannot tell which class the wrapper stands for, so it registers nothing and reports it.
+   *
+   * @param queueName - The queue of the `@Processor` class the provider's `constructor` names.
+   */
+  private warnNotRegistered(queueName: string): void {
+    writeLog(
+      this.logger,
+      'warn',
+      logEvent(
+        QUEUE_LOG_EVENTS.PROCESSOR_NOT_REGISTERED,
+        `A provider names the @Processor class of queue "${queueName}" as its constructor but does ` +
+          'not have that class in its prototype chain, so no worker was registered for it. Provide ' +
+          'the class itself, or register the worker with WorkerRegistry.register().',
+        { queue: queueName }
+      )
+    )
   }
 
   /**

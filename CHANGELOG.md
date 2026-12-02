@@ -13,6 +13,15 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Added
+
+- `QUEUE_PROCESSOR_NOT_REGISTERED` (`warn`, field `queue`) is written once for a provider whose `constructor` names a `@Processor` class that is not in its prototype chain, such as a wrapper built with `Object.create`. Discovery skipped it without a word before; it still registers no worker.
+
+### Changed
+
+- The prototype guard also holds `Buffer`, its prototype and the globals that name them to what they were when the library loaded, so a replaced or removed member is a refusal. `Buffer.poolSize` is left out, since a host may set it on purpose.
+- The count of deferred jobs that `QUEUE_JOB_DEFERRED_GUARD_REFUSED` suppresses inside its one-minute window is written when the window ends, by one unref'd timer that is cleared when the worker closes. Before, it waited for the next deferral. A count still pending at close is not written.
+
 ## [1.3.0] — 2026-11-30
 
 Against 1.2.37 the public surface gains an optional `QueueObserver` hook and the `QueueObserverRegistry` method that calls it, and the runtime of the main entry changes.

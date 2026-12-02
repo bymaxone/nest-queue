@@ -165,6 +165,7 @@ export class WorkerRegistry {
     const conn = this.openConnection(queueName)
     const bullOpts = this.buildBullOptions(options, conn)
 
+    const report = deferredJobReport(this.logger, queueName)
     let worker: Worker<TData, TResult>
     try {
       worker = new Worker<TData, TResult>(
@@ -173,7 +174,7 @@ export class WorkerRegistry {
           handler,
           options?.jobTimeoutMs,
           () => isAbandoned(worker),
-          deferredJobReport(this.logger, queueName),
+          report.deferred,
           this.observers === undefined ? undefined : { registry: this.observers, queue: queueName }
         ),
         bullOpts
@@ -181,18 +182,12 @@ export class WorkerRegistry {
     } catch (cause) {
       // Disconnect the duplicated connection to prevent a Redis resource leak.
       discardConnection(conn)
-      // The text of the failure can name the host or the server: it is the cause, never the response.
-      throw Object.assign(
-        new QueueException(
-          QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
-          HttpStatus.INTERNAL_SERVER_ERROR,
-          { queueName }
-        ),
-        { cause }
-      )
+      throw registrationFailed(queueName, cause)
     }
 
     attachWorkerListeners(worker, this.logger, queueName, this.observers)
+    // Every close path ends in this event, so the pending line of the report dies with the worker.
+    worker.once('closed', report.stop)
     this.#entries.set(queueName, { worker, connection: conn })
     return worker
   }
@@ -243,15 +238,7 @@ export class WorkerRegistry {
     } catch (cause) {
       // Disconnect the duplicated connection to prevent a Redis resource leak.
       discardConnection(conn)
-      // The text of the failure can name the host or the server: it is the cause, never the response.
-      throw Object.assign(
-        new QueueException(
-          QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
-          HttpStatus.INTERNAL_SERVER_ERROR,
-          { queueName }
-        ),
-        { cause }
-      )
+      throw registrationFailed(queueName, cause)
     }
 
     attachWorkerListeners(worker, this.logger, queueName)
@@ -612,6 +599,21 @@ interface DelayBackend {
     token: string | undefined,
     options: object
   ): Promise<unknown>
+}
+
+/**
+ * The error for a worker that could not be built. The text of the failure can name the host or the
+ * server, so it is the cause and never the response.
+ */
+function registrationFailed(queueName: string, cause: unknown): QueueException {
+  return Object.assign(
+    new QueueException(
+      QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { queueName }
+    ),
+    { cause }
+  )
 }
 
 /**

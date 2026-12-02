@@ -34,6 +34,8 @@ export const QUEUE_LOG_EVENTS = {
   EVENT_HANDLER_FAILED: 'QUEUE_EVENT_HANDLER_FAILED',
   /** A processor registered without a concurrency got the default. */
   CONCURRENCY_DEFAULTED: 'QUEUE_CONCURRENCY_DEFAULTED',
+  /** A provider names a `@Processor` class as its constructor without having it in its chain. */
+  PROCESSOR_NOT_REGISTERED: 'QUEUE_PROCESSOR_NOT_REGISTERED',
   /** An observer threw from the hook that reports how an attempt ended. */
   OBSERVER_FAILED: 'QUEUE_OBSERVER_FAILED',
   /** The shared client keeps commands queued for as long as an outage lasts. */
@@ -151,41 +153,74 @@ const REPORT_INTERVAL_MS = 60_000
 // monotonic, so a change of the wall clock does not silence the line.
 const monotonic = performance.now.bind(performance)
 
+/** The report of one worker's deferred jobs. */
+export interface DeferredReport {
+  /** Call it once for each job moved to the delayed set. */
+  readonly deferred: () => void
+  /** Cancel the pending line and arm no more: call it when the worker closes. */
+  readonly stop: () => void
+}
+
 /**
  * Build the report of one worker's deferred jobs. The first deferred job is logged at once; the ones
- * deferred in the minute after a line are counted and carried by the line of the first job deferred
- * after that minute. No timer is armed, so the count of a last burst is not
- * written.
+ * deferred in the minute after a line are counted and written by one timer at the end of that minute,
+ * or by the next deferral if it comes first. The timer does not keep the process alive, and `stop`
+ * clears it, so a burst that ends the worker's life is not written.
  *
  * @param logger - Where the line is written.
  * @param queue - The queue of the worker.
  * @param now - The clock, in milliseconds.
- * @returns Call it once for each job moved to the delayed set.
+ * @returns The call for each deferred job, and the call that ends the report.
  * @example
- * const deferred = deferredJobReport(logger, 'email')
- * deferred()
+ * const report = deferredJobReport(logger, 'email')
+ * report.deferred()
+ * report.stop()
  */
 export function deferredJobReport(
   logger: Pick<Logger, 'log' | 'warn' | 'error'>,
   queue: string,
   now: () => number = monotonic
-): () => void {
-  let deferred = 0
+): DeferredReport {
+  let count = 0
   let reportedAt = -Infinity
-  return () => {
-    deferred += 1
-    const at = now()
-    if (at - reportedAt < REPORT_INTERVAL_MS) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopped = false
+  const cancel = (): void => {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  const write = (at: number): void => {
     writeLog(
       logger,
       'warn',
       logEvent(
         QUEUE_LOG_EVENTS.JOB_DEFERRED_GUARD_REFUSED,
         'The prototype guard refused before a job ran; it went back to the delayed set',
-        { queue, deferred }
+        { queue, deferred: count }
       )
     )
     reportedAt = at
-    deferred = 0
+    count = 0
+  }
+  return {
+    deferred: (): void => {
+      count += 1
+      const at = now()
+      const waited = at - reportedAt
+      if (waited >= REPORT_INTERVAL_MS) {
+        cancel()
+        write(at)
+      } else if (timer === undefined && !stopped) {
+        timer = setTimeout(() => {
+          timer = undefined
+          write(now())
+        }, REPORT_INTERVAL_MS - waited)
+        timer.unref()
+      }
+    },
+    stop: (): void => {
+      stopped = true
+      cancel()
+    }
   }
 }
