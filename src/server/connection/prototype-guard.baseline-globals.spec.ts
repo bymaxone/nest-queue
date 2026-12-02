@@ -28,7 +28,8 @@ const GLOBAL_NAMES = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt'
+  'BigInt',
+  'Buffer'
 ]
 
 /** A method of the prototype of each global the baseline names, to replace there. */
@@ -43,7 +44,8 @@ const PROTOTYPE_METHODS: readonly (readonly [string, string])[] = [
   ['WeakMap', 'get'],
   ['WeakSet', 'has'],
   ['Boolean', 'valueOf'],
-  ['BigInt', 'toString']
+  ['BigInt', 'toString'],
+  ['Buffer', 'toString']
 ]
 
 /** What the guard did while `run` held its change. */
@@ -93,6 +95,31 @@ describe('the guard holds every built-in of its baseline', () => {
       })
       return (): void => {
         define(prototype, method, original)
+      }
+    })
+
+    expect(outcome).toBeInstanceOf(QueueException)
+  })
+
+  // A tuning knob, not a function the library calls: setting it is a legitimate host change.
+  it('stays clean when a host sets Buffer.poolSize', () => {
+    const original = present(describeOwn(Buffer, 'poolSize'))
+    const outcome = outcomeOf(() => {
+      define(Buffer, 'poolSize', { ...original, value: 1024 })
+      return (): void => {
+        define(Buffer, 'poolSize', original)
+      }
+    })
+
+    expect(outcome).toBe('clean')
+  })
+
+  it('refuses once a static function of Buffer is replaced', () => {
+    const original = present(describeOwn(Buffer, 'isBuffer'))
+    const outcome = outcomeOf(() => {
+      define(Buffer, 'isBuffer', { ...original, value: () => true })
+      return (): void => {
+        define(Buffer, 'isBuffer', original)
       }
     })
 

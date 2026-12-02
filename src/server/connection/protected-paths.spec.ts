@@ -47,7 +47,8 @@ const BASELINED_GLOBALS: readonly string[] = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt'
+  'BigInt',
+  'Buffer'
 ]
 
 /** The globals the paths use that the baseline leaves out, each with the reason it is safe to. */
@@ -77,7 +78,6 @@ const OTHER_BUILTINS: readonly string[] = [
   'WeakRef',
   'URL',
   'URLSearchParams',
-  'Buffer',
   'Uint8Array',
   'ArrayBuffer',
   'BigInt',

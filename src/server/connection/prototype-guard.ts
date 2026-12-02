@@ -257,7 +257,8 @@ const BASELINE_GLOBALS = [
   'WeakMap',
   'WeakSet',
   'Boolean',
-  'BigInt'
+  'BigInt',
+  'Buffer'
 ] as const
 
 /** One entry of the baseline: an object, one of its keys, and what the key held when this module loaded. */
@@ -302,9 +303,25 @@ const REFLECT_KEYS: readonly PropertyKey[] = [
   Symbol.toStringTag
 ]
 
-/** The keys of `owner` the baseline covers: every own key, except on `Reflect`, where only the language's. */
+/**
+ * `Buffer` as it was when this module loaded. Its `poolSize` is a tuning knob a host may set, not a
+ * function that gets called, so it is the one own key of a baselined built-in that is left out.
+ */
+const languageBuffer: unknown = (globalThis as unknown as Record<string, unknown>).Buffer
+
+/** The keys of `owner` the baseline covers: every own key, except on `Reflect`, where only the language's, and `Buffer.poolSize`. */
 function baselinedKeys(owner: object): readonly PropertyKey[] {
-  return owner === languageReflect ? REFLECT_KEYS : ownKeys(owner)
+  if (owner === languageReflect) return REFLECT_KEYS
+  const keys = ownKeys(owner)
+  if (owner !== languageBuffer) return keys
+  const kept: PropertyKey[] = []
+  let position = 0
+  while (position < keys.length) {
+    const key = at(keys, position)
+    if (key !== 'poolSize') kept[kept.length] = key
+    position += 1
+  }
+  return kept
 }
 
 /** Every baselined property of each owner, with the descriptor it has now. */
@@ -513,8 +530,7 @@ export function refuseForeignPromise(): never {
  * the options and job paths call (or the global that names it) is not what it was when this module
  * loaded, or while a symbol key sits on `Object.prototype` (a planted `Symbol.iterator` changes how
  * objects are iterated; only the test runner's own non-enumerable key is exempt). A name added to a
- * built-in prototype after load is not counted, only a replaced or removed one, and the prototype of
- * `Buffer` is not covered; a key planted after the last check is still read by the objects built later.
+ * built-in prototype after load is not counted, only a replaced or removed one; a key planted after the last check is still read by the objects built later.
  *
  * @throws {QueueException} `INVALID_OPTIONS` with the count of the keys, never a key or a value.
  */
