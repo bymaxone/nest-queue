@@ -15,6 +15,7 @@ import { QueueException } from '../errors/queue-exception'
 import { WorkerRegistry } from './worker-registry.service'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import { present } from '../../../test/tooling/present'
 
 type Processor = (job: Job, token?: string, signal?: AbortSignal) => Promise<unknown>
 
@@ -44,8 +45,8 @@ const options = {
 } as unknown as ResolvedQueueOptions
 
 const proto = NativePromise.prototype
-const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const realThen = present(Object.getOwnPropertyDescriptor(proto, 'then'))
+const realConstructor = present(Object.getOwnPropertyDescriptor(proto, 'constructor'))
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 
 /**
@@ -128,7 +129,7 @@ describe('the outcome of a job is relayed through owned awaits', () => {
         return work
       }
     })
-    const processor = processors.at(-1)!
+    const processor = present(processors.at(-1))
     const job = { id: '1', name: 'send', data: {}, opts: {} } as unknown as Job
 
     // BullMQ awaits what the processor returns with a native `await`, so this does the same.

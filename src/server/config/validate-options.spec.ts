@@ -7,6 +7,7 @@ import { Redis } from 'ioredis'
 import { validateOptions } from './validate-options'
 import { QueueException } from '../errors/queue-exception'
 import type { BymaxQueueModuleOptions } from '../interfaces/queue-module-options.interface'
+import { present } from '../../../test/tooling/present'
 
 /** Read the failing reason out of a thrown QueueException. */
 function reasonOf(run: () => void): string {
@@ -266,8 +267,8 @@ describe('validateOptions — a switch must be a boolean', () => {
   function withFlag(path: string, value: unknown): BymaxQueueModuleOptions {
     const base: Record<string, unknown> = { connection: { url: 'redis://localhost:6379' } }
     const [head, tail] = path.split('.')
-    if (tail === undefined) base[head!] = value
-    else base[head!] = { [tail]: value }
+    if (tail === undefined) base[present(head)] = value
+    else base[present(head)] = { [tail]: value }
     return base as unknown as BymaxQueueModuleOptions
   }
 

@@ -26,6 +26,7 @@ import {
   WorkerRegistry
 } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
+import { present } from '../tooling/present'
 
 @Module({})
 class RootModule {}
@@ -149,7 +150,7 @@ describe('E2E — a polluted Object.prototype is refused', () => {
       handler: () => Promise.resolve(),
       options: { autorun: false }
     })
-    const connection = registry.getConnections().get(QUEUE)!
+    const connection = present(registry.getConnections().get(QUEUE))
     const unix = await listenOnUnixSocket()
     plant('path', unix.path)
 
@@ -163,7 +164,7 @@ describe('E2E — a polluted Object.prototype is refused', () => {
     const context = await boot()
     const registry = context.get(QueueEventsRegistry)
     registry.getOrCreate(QUEUE)
-    const connection = registry.getConnections().get(QUEUE)!
+    const connection = present(registry.getConnections().get(QUEUE))
     const unix = await listenOnUnixSocket()
     plant('path', unix.path)
 

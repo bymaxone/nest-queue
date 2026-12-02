@@ -11,6 +11,7 @@ import { Logger, Module, type INestApplicationContext } from '@nestjs/common'
 import { DelayedError, WaitingChildrenError, WaitingError, Worker, type Job } from 'bullmq'
 import { BymaxQueueModule, QueueService, WorkerRegistry } from '@bymax-one/nest-queue'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
+import { present } from '../tooling/present'
 
 /** A value that must never be logged: it stands for a payload and for an error message. */
 const SECRET = 'SECRET-do-not-log'
@@ -63,9 +64,9 @@ async function handBack(job: Job, queues: QueueService): Promise<never> {
     throw new WaitingError()
   }
   if (job.name === 'parent') {
-    const parent = { id: job.id!, queue: job.queueQualifiedName }
+    const parent = { id: present(job.id), queue: job.queueQualifiedName }
     await queues.enqueue('payments', 'child', {}, { parent })
-    await job.moveToWaitingChildren(job.token!)
+    await job.moveToWaitingChildren(present(job.token))
     throw new WaitingChildrenError()
   }
   await queues.getOrCreateQueue('payments').rateLimit(100)

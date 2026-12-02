@@ -7,7 +7,12 @@
 
 import { BymaxQueueModule } from './bymax-queue.module'
 
-class Token {}
+class Token {
+  // A prototype method only: the fixture has a member and no own field.
+  fixture(): void {
+    return undefined
+  }
+}
 class OptionsFactory {
   createOptions(): { connection: { url: string } } {
     return { connection: { url: 'redis://localhost:6379' } }
@@ -19,6 +24,11 @@ function hostWith(name: string, value: unknown, own: object = {}): never {
   class Host {
     constructor() {
       Object.assign(this, own)
+    }
+
+    // A prototype method only: the fixture has a member and no own field.
+    fixture(): void {
+      return undefined
     }
   }
   Object.defineProperty(Host.prototype, name, { get: () => value, configurable: true })

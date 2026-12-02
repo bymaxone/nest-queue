@@ -14,6 +14,7 @@ import type { ResolvedQueueOptions } from '../config/resolved-options'
 import { Logger } from '@nestjs/common'
 import { EventEmitter } from 'node:events'
 import type { Redis } from 'ioredis'
+import { present } from '../../../test/tooling/present'
 
 /** Minimal mock of the BullMQ Worker instance returned by the mocked constructor. */
 type MockWorkerInstance = EventEmitter & {
@@ -214,7 +215,7 @@ describe('WorkerRegistry.register', () => {
     const redis = fakeRedis()
     const registry = new WorkerRegistry(fakeConnection(redis), makeOptions())
     expect(() => registry.register({ queueName: 'email', handler: noopHandler })).toThrow()
-    const dupResult = (redis.duplicate as jest.Mock).mock.results[0]!.value as {
+    const dupResult = present((redis.duplicate as jest.Mock).mock.results[0]).value as {
       disconnect: jest.Mock
     }
     expect(dupResult.disconnect).toHaveBeenCalledTimes(1)
@@ -363,7 +364,7 @@ describe('WorkerRegistry.registerSandboxed', () => {
     expect(() =>
       registry.registerSandboxed({ queueName: 'sb', processorFile: '/tmp/p.js' })
     ).toThrow()
-    const dupResult = (redis.duplicate as jest.Mock).mock.results[0]!.value as {
+    const dupResult = present((redis.duplicate as jest.Mock).mock.results[0]).value as {
       disconnect: jest.Mock
     }
     expect(dupResult.disconnect).toHaveBeenCalledTimes(1)

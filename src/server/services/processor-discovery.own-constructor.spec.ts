@@ -12,6 +12,7 @@ import { WorkerRegistry } from './worker-registry.service'
 import { QueueEventsRegistry } from './queue-events-registry.service'
 import { Processor } from '../decorators/processor.decorator'
 import { Process } from '../decorators/process.decorator'
+import { present } from '../../../test/tooling/present'
 
 @Processor('named', { concurrency: 1 })
 class NamedProcessor {
@@ -94,7 +95,7 @@ describe('ProcessorDiscoveryService — a value naming a @Processor class as its
     ['Object.prototype.isPrototypeOf', Object.prototype, 'isPrototypeOf'],
     ['Reflect.apply', Reflect, 'apply']
   ])('keeps its answer when %s is replaced after load', (_name, holder, key) => {
-    const original = Object.getOwnPropertyDescriptor(holder, key)!
+    const original = present(Object.getOwnPropertyDescriptor(holder, key))
     Object.defineProperty(holder, key, { ...original, value: () => true })
     let register: jest.Mock
     try {

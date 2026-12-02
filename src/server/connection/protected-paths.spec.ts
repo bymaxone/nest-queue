@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assertPrototypeClean } from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 const ROOT = join(__dirname, '..')
 
@@ -287,7 +288,7 @@ describe('implicit iteration in the protected paths', () => {
   })
 
   it.each(ITERATORS)('is refused while %s has a replaced next', (_label, prototype) => {
-    const original = Object.getOwnPropertyDescriptor(prototype, 'next')!
+    const original = present(Object.getOwnPropertyDescriptor(prototype, 'next'))
     let thrown: unknown
     try {
       Object.defineProperty(prototype, 'next', { ...original, value: () => ({ done: true }) })

@@ -25,6 +25,7 @@ import {
 import type { ProcessorMetadata } from '../interfaces/processor-metadata.interface'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
+import { present } from '../../../test/tooling/present'
 
 /** Minimal mock Worker — tracks `on` calls so we can replay events in tests. */
 interface MockWorker {
@@ -77,7 +78,12 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
 
   it('skips providers without PROCESSOR_METADATA_KEY', () => {
     // Plain providers without @Processor are not queue processors and must be ignored.
-    class NotAProcessor {}
+    class NotAProcessor {
+      // A prototype method only: the fixture has a member and no own field.
+      fixture(): void {
+        return undefined
+      }
+    }
     const discovery = mockDiscovery([makeWrapper(new NotAProcessor())])
     const workers = mockRegistry({ on: jest.fn() })
     const eventsReg = mockEventsRegistry({ on: jest.fn() })
@@ -344,7 +350,9 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
       }
 
       @OnQueueEvent('completed')
-      onQueueCompleted(): void {}
+      onQueueCompleted(): void {
+        return undefined
+      }
     }
 
     const mockQe: MockQueueEvents = { on: jest.fn() }
@@ -396,7 +404,7 @@ describe('ProcessorDiscoveryService.onModuleInit', () => {
       mockEventsRegistry({ on: jest.fn() })
     )
     svc.onModuleInit()
-    const { handler } = jest.mocked(workers.register).mock.calls[0]![0]
+    const { handler } = present(jest.mocked(workers.register).mock.calls[0])[0]
 
     await expect(handler({ name: 'any' } as Job)).rejects.toThrow('No handler registered')
   })

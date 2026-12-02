@@ -131,16 +131,6 @@ function counting(): { server: Server; seen: () => number } {
   return { server, seen: () => count }
 }
 
-/** Whether `openssl` is on the PATH. */
-function hasOpenssl(): boolean {
-  try {
-    execFileSync('openssl', ['version'], { stdio: 'ignore' })
-    return true
-  } catch {
-    return false
-  }
-}
-
 describe('the connector, run by hand', () => {
   it('connects to a port', async () => {
     const port = await listenOnPort(net.createServer(answer))
@@ -504,11 +494,9 @@ async function tlsEndsOnPlantedCa(pair: IPair): Promise<void> {
 }
 
 describe('the connector over TLS', () => {
-  /** `describe` only when `openssl` can make the certificate; otherwise the skip is explicit. */
-  const describeTls = hasOpenssl() ? describe : describe.skip
   let pair: IPair = { certificate: '', key: '' }
 
-  describeTls('with a certificate made by openssl', () => {
+  describe('with a certificate made by openssl', () => {
     beforeAll(() => {
       pair = makePair()
     })

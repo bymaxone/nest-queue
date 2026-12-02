@@ -10,7 +10,12 @@ import { assertFlowTree } from './assert-job-inputs'
 
 /** A node with no own field, whose `name` is a getter on its class prototype. */
 function nodeWith(name: string, value: unknown): FlowJob {
-  class Node {}
+  class Node {
+    // A prototype method only: the fixture has a member and no own field.
+    fixture(): void {
+      return undefined
+    }
+  }
   Object.defineProperty(Node.prototype, name, { get: () => value, configurable: true })
   return new Node() as unknown as FlowJob
 }

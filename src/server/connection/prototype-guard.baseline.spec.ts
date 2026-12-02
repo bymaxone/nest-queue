@@ -9,6 +9,7 @@
 
 import { QueueException } from '../errors/queue-exception'
 import { assertPrototypeClean } from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 /** The keys `Object.prototype` holds before any test plants one. */
 const STANDARD = new Set(Object.getOwnPropertyNames(Object.prototype))
@@ -117,7 +118,7 @@ describe('a replaced built-in is refused on a clean Object.prototype', () => {
   })
 
   it('refuses a built-in that is deleted', () => {
-    const original = Object.getOwnPropertyDescriptor(Number, 'isSafeInteger')!
+    const original = present(Object.getOwnPropertyDescriptor(Number, 'isSafeInteger'))
     let error: unknown
     try {
       Reflect.deleteProperty(Number, 'isSafeInteger')
@@ -130,7 +131,7 @@ describe('a replaced built-in is refused on a clean Object.prototype', () => {
   })
 
   it('refuses a built-in that is made read-only', () => {
-    const original = Object.getOwnPropertyDescriptor(Number, 'isSafeInteger')!
+    const original = present(Object.getOwnPropertyDescriptor(Number, 'isSafeInteger'))
     let error: unknown
     try {
       Object.defineProperty(Number, 'isSafeInteger', { writable: false })

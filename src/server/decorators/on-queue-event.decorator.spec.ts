@@ -10,13 +10,16 @@ import {
   WORKER_EVENT_LISTENERS_METADATA_KEY
 } from './metadata-keys.constants'
 import type { QueueEventListenerMetadata } from '../interfaces/processor-metadata.interface'
+import { present } from '../../../test/tooling/present'
 
 describe('@OnQueueEvent decorator', () => {
   it('writes a listener entry under the QUEUE_EVENT key for the completed event', () => {
     // Global queue-event listeners must live under the queue-event-specific metadata key.
     class Proc {
       @OnQueueEvent('completed')
-      onCompleted(): void {}
+      onCompleted(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -24,21 +27,27 @@ describe('@OnQueueEvent decorator', () => {
       Proc
     ) as QueueEventListenerMetadata[]
     expect(entries).toHaveLength(1)
-    expect(entries[0]!.eventName).toBe('completed')
-    expect(entries[0]!.methodKey).toBe('onCompleted')
+    expect(present(entries[0]).eventName).toBe('completed')
+    expect(present(entries[0]).methodKey).toBe('onCompleted')
   })
 
   it('accumulates multiple @OnQueueEvent decorators without overwriting', () => {
     // Multiple queue-event listeners on the same class must all be preserved.
     class Proc {
       @OnQueueEvent('completed')
-      onCompleted(): void {}
+      onCompleted(): void {
+        return undefined
+      }
 
       @OnQueueEvent('failed')
-      onFailed(): void {}
+      onFailed(): void {
+        return undefined
+      }
 
       @OnQueueEvent('waiting')
-      onWaiting(): void {}
+      onWaiting(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -56,7 +65,9 @@ describe('@OnQueueEvent decorator', () => {
     // Worker listeners and queue-event listeners must use separate metadata keys.
     class Proc {
       @OnQueueEvent('active')
-      onActive(): void {}
+      onActive(): void {
+        return undefined
+      }
     }
 
     const workerEntries: unknown = Reflect.getMetadata(WORKER_EVENT_LISTENERS_METADATA_KEY, Proc)
@@ -67,13 +78,15 @@ describe('@OnQueueEvent decorator', () => {
     // All QueueEventName values including cleaned must be storable.
     class Proc {
       @OnQueueEvent('cleaned')
-      onCleaned(): void {}
+      onCleaned(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
       QUEUE_EVENT_LISTENERS_METADATA_KEY,
       Proc
     ) as QueueEventListenerMetadata[]
-    expect(entries[0]!.eventName).toBe('cleaned')
+    expect(present(entries[0]).eventName).toBe('cleaned')
   })
 })

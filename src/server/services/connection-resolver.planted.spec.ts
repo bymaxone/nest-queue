@@ -87,7 +87,12 @@ describe('ConnectionResolver refuses a polluted Object.prototype at boot', () =>
   })
 
   it('gives the owned client the guarded connector even when the host named a Connector', async () => {
-    class HostConnector {}
+    class HostConnector {
+      // A prototype method only: the fixture has a member and no own field.
+      fixture(): void {
+        return undefined
+      }
+    }
     const resolver = new ConnectionResolver({
       connection: { url: 'redis://localhost:6379', options: { Connector: HostConnector as never } }
     })

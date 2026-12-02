@@ -7,6 +7,7 @@
 
 import { QueueException } from '../errors/queue-exception'
 import { assertPrototypeClean } from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 // Taken before any global is replaced: the restore must not call a built-in the row has replaced.
 const define = Object.defineProperty
@@ -62,8 +63,13 @@ describe('the guard holds every built-in of its baseline', () => {
   it.each(GLOBAL_NAMES)('refuses once the global %s is replaced', (name) => {
     const target = globalThis as unknown as Record<string, unknown>
     const outcome = outcomeOf(() => {
-      const original = describeOwn(globalThis, name)!
-      define(globalThis, name, { ...original, value: function Replaced() {} })
+      const original = present(describeOwn(globalThis, name))
+      define(globalThis, name, {
+        ...original,
+        value: function Replaced() {
+          return undefined
+        }
+      })
       return (): void => {
         define(globalThis, name, original)
       }
@@ -74,11 +80,17 @@ describe('the guard holds every built-in of its baseline', () => {
   })
 
   it.each(PROTOTYPE_METHODS)('refuses once %s.prototype.%s is replaced', (name, method) => {
-    const prototype = (globalThis as unknown as Record<string, { prototype: object }>)[name]!
-      .prototype
+    const prototype = present(
+      (globalThis as unknown as Record<string, { prototype: object }>)[name]
+    ).prototype
     const outcome = outcomeOf(() => {
-      const original = describeOwn(prototype, method)!
-      define(prototype, method, { ...original, value: function replaced() {} })
+      const original = present(describeOwn(prototype, method))
+      define(prototype, method, {
+        ...original,
+        value: function replaced() {
+          return undefined
+        }
+      })
       return (): void => {
         define(prototype, method, original)
       }

@@ -10,10 +10,11 @@ import * as Discovery from '../services/processor-discovery.service'
 import * as Registry from '../services/worker-registry.service'
 import * as Wait from '../utils/bounded-wait'
 import * as Guard from './prototype-guard'
+import { present } from '../../../test/tooling/present'
 
 /** Runs `body` while `owner[key]` is an accessor that answers the original value. */
 function whileAccessor<T>(owner: object, key: PropertyKey, body: () => T): T {
-  const original = Object.getOwnPropertyDescriptor(owner, key)!
+  const original = present(Object.getOwnPropertyDescriptor(owner, key))
   const value: unknown = original.value
   Object.defineProperty(owner, key, { configurable: true, enumerable: false, get: () => value })
   try {
@@ -29,7 +30,7 @@ function load(path: string): object {
   jest.isolateModules(() => {
     loaded = jest.requireActual<object>(path)
   })
-  return loaded!
+  return present(loaded)
 }
 
 /** What loading `path` throws, or `undefined` when it loads. */

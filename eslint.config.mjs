@@ -89,12 +89,11 @@ export default tseslint.config(
   {
     files: ['**/*.spec.ts', 'test/**/*.ts'],
     rules: {
-      '@typescript-eslint/no-non-null-assertion': 'off',
+      // The rule's own documentation points test files at the Jest variant of the rule, and a spec
+      // asserts on a method it never calls: https://typescript-eslint.io/rules/unbound-method/
       '@typescript-eslint/unbound-method': 'off',
-      // Decorator-only test classes are intentional — not extraneous in NestJS DI context.
-      '@typescript-eslint/no-extraneous-class': 'off',
-      // Empty method bodies in test processor stubs are intentional placeholders.
-      '@typescript-eslint/no-empty-function': 'off',
+      // A Nest module in a test is a decorated empty class, as in the source.
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       // Test doubles are plain objects typed as the BullMQ, Nest and ioredis classes they stand in for; the rule stays on for src.
       '@typescript-eslint/no-unsafe-class-instance-assignment': 'off'
     }

@@ -20,6 +20,7 @@ import { WorkerRegistry } from './worker-registry.service'
 import { QueueService } from './queue.service'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
+import { present } from '../../../test/tooling/present'
 
 type Processor = (job: Job, token?: string, signal?: AbortSignal) => Promise<unknown>
 const processors: Processor[] = []
@@ -60,8 +61,8 @@ const options = {
 } as unknown as ResolvedQueueOptions
 
 const proto = NativePromise.prototype
-const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const realThen = present(Object.getOwnPropertyDescriptor(proto, 'then'))
+const realConstructor = present(Object.getOwnPropertyDescriptor(proto, 'constructor'))
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 const realRemove = EventTarget.prototype.removeEventListener
 
@@ -143,7 +144,7 @@ describe('what a decision returns is not decided by a host call made just before
       realRemove.apply(this, args)
     }
 
-    read(processors.at(-1)!(job(), 't', new AbortController().signal), done, (r) => {
+    read(present(processors.at(-1))(job(), 't', new AbortController().signal), done, (r) => {
       expect(r).not.toEqual({ value: { forged: true } })
       expect(r).not.toHaveProperty('value.forged')
     })
@@ -190,7 +191,7 @@ describe('what a decision returns is not decided by a host call made just before
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
-    queues.at(-1)!.getJob!.mockImplementation(() => {
+    present(present(queues.at(-1)).getJob).mockImplementation(() => {
       const found = new NativePromise<null>((resolve) =>
         setTimeout(() => {
           resolve(null)
@@ -226,7 +227,7 @@ describe('what a decision returns is not decided by a host call made just before
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
-    const getJob = queues.at(-1)!.getJob!
+    const getJob = present(present(queues.at(-1)).getJob)
     getJob.mockResolvedValue({ id: 'found' })
 
     read(service.getJob('email', '1'), done, (r) => {
@@ -243,7 +244,7 @@ describe('what a decision returns is not decided by a host call made just before
     } as unknown as ConnectionResolver
     const service = new QueueService(connection, options)
     service.getOrCreateQueue('email')
-    queues.at(-1)!.getJob!.mockImplementation(() => {
+    present(present(queues.at(-1)).getJob).mockImplementation(() => {
       const answered = Promise.resolve({ id: 'found' })
       plantObjectThen()
       return answered
@@ -284,7 +285,7 @@ describe('what a decision returns is not decided by a host call made just before
     }
     ;(Object.prototype as Record<string, unknown>).polluted = 1
 
-    const told = processors.at(-1)!(job({ backend }), 't')
+    const told = present(processors.at(-1))(job({ backend }), 't')
     read(told, done, (r) => {
       expect((r as { error?: Error }).error?.message).toBe('move refused by redis')
     })

@@ -14,6 +14,7 @@ import { ConnectionResolver } from '../services/connection-resolver.service'
 import { QueueObserverRegistry } from '../observability/queue-observer'
 import { runFlowBulk } from './add-flow-trees'
 import { withCommandTimeoutCode } from './command-timeout'
+import { present } from '../../../test/tooling/present'
 
 jest.mock('ioredis', () => ({
   AbstractConnector: jest.requireActual<{ AbstractConnector: unknown }>('ioredis')
@@ -22,7 +23,7 @@ jest.mock('ioredis', () => ({
 }))
 
 /** The intrinsic `then`, captured before any case replaces the one on the prototype. */
-const thenOf = Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')!.value as (
+const thenOf = present(Object.getOwnPropertyDescriptor(NativePromise.prototype, 'then')).value as (
   this: unknown,
   ...args: unknown[]
 ) => unknown

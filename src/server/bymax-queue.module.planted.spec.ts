@@ -97,7 +97,12 @@ describe('forRootAsync hands Nest an object that inherits nothing, isGlobal give
   })
 
   it.each([true, undefined])('does not take a planted imports (isGlobal %s)', (isGlobal) => {
-    class Planted {}
+    class Planted {
+      // A prototype method only: the fixture has a member and no own field.
+      fixture(): void {
+        return undefined
+      }
+    }
     const registered = withPlanted('imports', [Planted], () =>
       BymaxQueueModule.forRootAsync(
         isGlobal === undefined ? { useFactory: factory } : { isGlobal, useFactory: factory }

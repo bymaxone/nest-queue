@@ -7,13 +7,16 @@ import 'reflect-metadata'
 import { Process } from './process.decorator'
 import { PROCESS_HANDLERS_METADATA_KEY } from './metadata-keys.constants'
 import type { ProcessHandlerMetadata } from '../interfaces/processor-metadata.interface'
+import { present } from '../../../test/tooling/present'
 
 describe('@Process decorator', () => {
   it('pushes a catch-all entry (no jobName) when called without arguments', () => {
     // @Process() with no name registers as the catch-all handler for all jobs.
     class Proc {
       @Process()
-      handle(): void {}
+      handle(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -21,18 +24,20 @@ describe('@Process decorator', () => {
       Proc
     ) as ProcessHandlerMetadata[]
     expect(entries).toHaveLength(1)
-    expect(entries[0]!.jobName).toBeUndefined()
-    expect(entries[0]!.methodKey).toBe('handle')
+    expect(present(entries[0]).jobName).toBeUndefined()
+    expect(present(entries[0]).methodKey).toBe('handle')
     // The key itself is absent, not present-and-undefined: a host that tests `'jobName' in entry`
     // must see a catch-all as one.
-    expect(Object.keys(entries[0]!)).toEqual(['methodKey'])
+    expect(Object.keys(present(entries[0]))).toEqual(['methodKey'])
   })
 
   it('pushes a named entry when a jobName is supplied', () => {
     // @Process('send') registers a handler targeted at jobs named 'send'.
     class Proc {
       @Process('send')
-      handleSend(): void {}
+      handleSend(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -40,21 +45,27 @@ describe('@Process decorator', () => {
       Proc
     ) as ProcessHandlerMetadata[]
     expect(entries).toHaveLength(1)
-    expect(entries[0]!.jobName).toBe('send')
-    expect(entries[0]!.methodKey).toBe('handleSend')
+    expect(present(entries[0]).jobName).toBe('send')
+    expect(present(entries[0]).methodKey).toBe('handleSend')
   })
 
   it('accumulates multiple @Process entries without overwriting', () => {
     // Multiple decorators on the same class must all be preserved.
     class Proc {
       @Process('send')
-      handleSend(): void {}
+      handleSend(): void {
+        return undefined
+      }
 
       @Process('retry')
-      handleRetry(): void {}
+      handleRetry(): void {
+        return undefined
+      }
 
       @Process()
-      handleDefault(): void {}
+      handleDefault(): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
@@ -73,13 +84,15 @@ describe('@Process decorator', () => {
     const sym = Symbol('myHandler')
     class Proc {
       @Process('task')
-      [sym](): void {}
+      [sym](): void {
+        return undefined
+      }
     }
 
     const entries = Reflect.getMetadata(
       PROCESS_HANDLERS_METADATA_KEY,
       Proc
     ) as ProcessHandlerMetadata[]
-    expect(entries[0]!.methodKey).toBe(sym)
+    expect(present(entries[0]).methodKey).toBe(sym)
   })
 })

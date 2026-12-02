@@ -9,10 +9,11 @@
 
 import { NativePromise } from '../connection/prototype-guard'
 import { withCommandTimeoutCode } from './command-timeout'
+import { present } from '../../../test/tooling/present'
 
 const proto = NativePromise.prototype
-const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const realThen = present(Object.getOwnPropertyDescriptor(proto, 'then'))
+const realConstructor = present(Object.getOwnPropertyDescriptor(proto, 'constructor'))
 const thenOf = realThen.value as (this: unknown, ...args: unknown[]) => unknown
 
 /**
