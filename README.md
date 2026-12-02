@@ -619,7 +619,8 @@ loaded:
   budget ran out, and the host exited.
 
 Known limit: until the child process, or from BullMQ 6.6.1 the worker thread, ends, its job's code
-keeps running, side effects included, although its outcome is dropped.
+keeps running, side effects included, although its outcome is dropped; the end-to-end spec
+`test/e2e/sandboxed-shutdown.e2e-spec.ts` runs it against a real Redis.
 
 Known limit: a host process that is itself killed with `SIGKILL` leaves its forked child running;
 in a measured run the child finished its job after the host was gone.
@@ -631,7 +632,7 @@ BullMQ 6.6.1 the old worker thread, still runs it; measured with a 3 s lock.
 Known limit: a sandboxed processor still loading its file when the drain budget ends runs the job
 once loaded and keeps the host process alive, because BullMQ does not signal that child or thread.
 Use a drain budget longer than the processor takes to load, and keep the process manager's own stop
-timeout.
+timeout. The same spec runs this case.
 
 **Handlers must be idempotent.** Use `jobId`, `deduplication`, or application-level
 idempotency keys to guard against reprocessing a job that was partially handled before

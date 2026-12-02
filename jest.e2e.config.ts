@@ -24,9 +24,6 @@ const config: Config = {
   testMatch: ['<rootDir>/test/e2e/**/*.e2e-spec.ts'],
   collectCoverageFrom: undefined,
   testTimeout: 30_000,
-  // Testcontainers keeps a background reaper connection alive for the process;
-  // force a clean exit once the suite (which stops the container) has finished.
-  forceExit: true,
   moduleNameMapper: {
     '^@bymax-one/nest-queue/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-queue/observability$': '<rootDir>/src/observability/index.ts',

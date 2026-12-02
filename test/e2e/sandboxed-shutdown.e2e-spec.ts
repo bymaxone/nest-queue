@@ -6,8 +6,9 @@
  */
 
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { Queue, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
@@ -147,5 +148,47 @@ describe('E2E — a sandboxed job that outlasts the drain budget', () => {
 
     expect(host.killedByHarness).toBe(false)
     expect(await stateOfJob('in-time')).toBe('completed')
+  }, 90_000)
+})
+
+/** A path the job's code writes when it runs to its end, in a directory made for this run. */
+function markerPath(): string {
+  return join(mkdtempSync(join(tmpdir(), 'nest-queue-marker-')), 'ran')
+}
+
+describe('E2E — what a sandboxed job still does after the drain budget ended', () => {
+  it('runs the job to its end although its outcome is dropped', async () => {
+    const marker = markerPath()
+
+    const host = await runHost({
+      QUEUE_NAME: 'limit-keeps-running',
+      JOB_MS: '4000',
+      MARKER: marker
+    })
+
+    expect(host.closed).toBe(true)
+    expect(host.killedByHarness).toBe(false)
+    expect(existsSync(marker)).toBe(true)
+    expect(await stateOfJob('limit-keeps-running')).toBe('active')
+  }, 90_000)
+
+  it('runs the job once a processor that was still loading has loaded, and the host stays alive', async () => {
+    const marker = markerPath()
+
+    const host = await runHost(
+      {
+        QUEUE_NAME: 'limit-slow-load',
+        PROCESSOR: 'sandboxed-slow-load',
+        LOAD_MS: '4000',
+        JOB_MS: '10',
+        MARKER: marker
+      },
+      15_000
+    )
+
+    expect(host.closed).toBe(true)
+    expect(host.killedByHarness).toBe(true)
+    expect(existsSync(marker)).toBe(true)
+    expect(await stateOfJob('limit-slow-load')).toBe('active')
   }, 90_000)
 })

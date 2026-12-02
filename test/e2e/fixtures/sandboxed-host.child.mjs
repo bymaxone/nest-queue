@@ -33,7 +33,10 @@ try {
   const worker = app.get(WorkerRegistry).registerSandboxed({
     queueName,
     processorFile: fileURLToPath(
-      new URL('./processors/sandboxed-timer.processor.cjs', import.meta.url)
+      new URL(
+        `./processors/${process.env.PROCESSOR ?? 'sandboxed-timer'}.processor.cjs`,
+        import.meta.url
+      )
     ),
     options: {
       lockDuration: 2000,
@@ -42,14 +45,16 @@ try {
     }
   })
   const active = new Promise((resolve) => worker.once('active', resolve))
-  await app
-    .get(QueueService)
-    .enqueue(
-      queueName,
-      'job',
-      { ms: Number(process.env.JOB_MS), progressMs: Number(process.env.PROGRESS_MS ?? 0) },
-      { jobId: 'only' }
-    )
+  await app.get(QueueService).enqueue(
+    queueName,
+    'job',
+    {
+      ms: Number(process.env.JOB_MS),
+      progressMs: Number(process.env.PROGRESS_MS ?? 0),
+      marker: process.env.MARKER
+    },
+    { jobId: 'only' }
+  )
   await active
   // The job is active before the child has it: give the processor time to start.
   await new Promise((resolve) => setTimeout(resolve, 500))
