@@ -15,9 +15,7 @@ import { brotliCompressSync } from 'node:zlib'
  * the CommonJS file and a regression in it would reach only them.
  *
  * Measured on 2026-12-02: server 24,946 B (ESM) and 25,024 B (CommonJS); observability 1,727 B
- * and 1,736 B; shared 417 B and 429 B. The two server lines were lowered to those sizes plus 30 B
- * once the survivors of the mutation run were removed from the source, which made the bundle
- * smaller than the sizes the previous lines were set from.
+ * and 1,736 B; shared 417 B and 429 B.
  */
 const BUDGETS = {
   'dist/server/index.mjs': 24_976,
