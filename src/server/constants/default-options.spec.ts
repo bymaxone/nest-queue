@@ -57,7 +57,7 @@ describe('the defaults and ceilings, as literal copies', () => {
     })
   })
 
-  it('holds each default and ceiling at the value the README documents', () => {
+  it('holds each default and ceiling at the literal value pinned here', () => {
     expect({
       DEFAULT_WORKER_CONCURRENCY,
       MAX_WORKER_CONCURRENCY,
