@@ -7,6 +7,13 @@ import { FLOW_NODE_KEYS } from './assert-job-inputs'
 
 describe('the keys of a flow node', () => {
   it('names the six keys read from each node', () => {
-    expect(FLOW_NODE_KEYS).toStrictEqual(['name', 'queueName', 'data', 'prefix', 'opts', 'children'])
+    expect(FLOW_NODE_KEYS).toStrictEqual([
+      'name',
+      'queueName',
+      'data',
+      'prefix',
+      'opts',
+      'children'
+    ])
   })
 })
