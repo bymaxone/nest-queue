@@ -36,12 +36,13 @@ const thenOf = requireOwnValue(NativePromise.prototype, 'then')
  */
 function ownConstructor(promise: Promise<unknown>): void {
   try {
-    void define(promise, 'constructor', {
+    const descriptor = {
       __proto__: null,
       value: NativePromise,
       configurable: false,
       writable: false
-    } as PropertyDescriptor)
+    }
+    void define(promise, 'constructor', descriptor)
   } catch {
     // A promise that cannot take the property keeps reading the one on its prototype.
   }
@@ -255,9 +256,11 @@ export function outcomeOf<T>(call: () => Promise<T>): Promise<Ended<T>> {
       hear(started)
       assertPrototypeClean()
       if (isNativePromise(started)) refuseUnpinned(started)
-      return verdict<T>('done', await started) as Ended<T>
+      const done = verdict<T>('done', await started)
+      return done as Ended<T>
     } catch (error) {
-      return verdict<T>('failed', error) as Ended<T>
+      const failed = verdict<T>('failed', error)
+      return failed as Ended<T>
     }
   }
   return own(run())

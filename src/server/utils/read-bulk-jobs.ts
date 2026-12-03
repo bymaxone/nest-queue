@@ -48,9 +48,12 @@ export function readBulkJobs<T>(jobs: readonly BulkJob<T>[], limit: number): Bul
         where,
         () => {
           const entry = job as BulkJob<T>
-          const name = readByName(entry, 'name') as BulkJob<T>['name']
-          const data = readByName(entry, 'data') as T
-          const options = readByName(entry, 'options') as BulkJob<T>['options']
+          const nameRead: unknown = readByName(entry, 'name')
+          const dataRead: unknown = readByName(entry, 'data')
+          const optionsRead: unknown = readByName(entry, 'options')
+          const name = nameRead as BulkJob<T>['name']
+          const data = dataRead as T
+          const options = optionsRead as BulkJob<T>['options']
           return options === undefined ? { name, data } : { name, data, options }
         },
         bulkUnreadable
