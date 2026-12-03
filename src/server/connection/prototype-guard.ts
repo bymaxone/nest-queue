@@ -111,7 +111,7 @@ interface DescriptorFields {
   readonly configurable: unknown
 }
 
-/** The property-descriptor fields, each read by name so an inherited one is seen. */
+/** The property-descriptor fields `copyFields` copies, and only when the descriptor holds them of its own. */
 export const FIELD_NAMES = [
   'value',
   'get',
