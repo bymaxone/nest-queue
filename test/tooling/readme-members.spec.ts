@@ -1,9 +1,9 @@
 /**
  * @fileoverview Holds the README to the public members of the library's own classes: every public
- * method and property of a class that an entry exports is named in the README as code, so a member
- * added to the published declarations without a line of documentation fails here. The check goes by
- * the member's name, not by its class. The classes of BullMQ that the main entry re-exports are
- * BullMQ's to document and are left out.
+ * method and property of a class that an entry exports is named in the README as code, in a
+ * top-level section that names its class, so a member added to the published declarations without a
+ * line of documentation fails here. The classes of BullMQ that the main entry re-exports are BullMQ's
+ * to document and are left out.
  * @layer test
  */
 
@@ -36,6 +36,29 @@ function names(text: string, name: string): boolean {
   const blocks = [...text.matchAll(fence)].map(([, body = '']) => body)
   const spans = [...text.replace(fence, '').matchAll(/`([^`\n]+)`/g)].map(([, span = '']) => span)
   return spans.includes(name) || [...blocks, ...spans].some((code) => member.test(code))
+}
+
+/** The top-level sections of the Markdown `text`, each from its `## ` heading to the next one. */
+function sections(text: string): string[] {
+  const found: string[][] = [[]]
+  let fenced = false
+  for (const line of text.split('\n')) {
+    if (line.startsWith('```')) fenced = !fenced
+    if (!fenced && line.startsWith('## ')) found.push([])
+    found[found.length - 1]?.push(line)
+  }
+  return found.map((lines) => lines.join('\n'))
+}
+
+/**
+ * Whether the Markdown `text` documents `Class.member`: the member is named as code in a top-level
+ * section that also names its class. A common name such as `list` or `close` is named by other
+ * objects all over a README, so naming it anywhere would document every class that has one.
+ */
+function documents(text: string, member: string): boolean {
+  const [owner = '', name = ''] = member.split('.')
+  const ownerNamed = new RegExp(`(?<![\\w$])${owner}(?![\\w$])`)
+  return sections(text).some((section) => ownerNamed.test(section) && names(section, name))
 }
 
 /** `Class.member` for every public member of every class an entry file exports, from the sources. */
@@ -77,10 +100,7 @@ describe('README member coverage', () => {
   })
 
   it('names every one of them', () => {
-    const missing = members.filter((member) => {
-      const name = member.split('.')[1] ?? ''
-      return !names(readme, name)
-    })
+    const missing = members.filter((member) => !documents(readme, member))
 
     expect(missing).toEqual([])
   })
@@ -122,5 +142,40 @@ describe('naming a member in Markdown', () => {
   it('reads a name with a dollar sign as the literal it is', () => {
     expect(names('read `this.$state` here', '$state')).toBe(true)
     expect(names('read `this.state` here', '$state')).toBe(false)
+  })
+})
+
+describe('documenting a member of a class', () => {
+  const registry =
+    '## Workers\n\n`WorkerRegistry` keeps the workers; `list()` names their queues.\n'
+
+  it('accepts the member named in a top-level section that names its class', () => {
+    expect(documents(registry, 'WorkerRegistry.list')).toBe(true)
+    expect(documents(`${registry}\n### Listing\n\nCall \`list()\`.\n`, 'WorkerRegistry.list')).toBe(
+      true
+    )
+  })
+
+  // A common name is used by other objects too, so naming it elsewhere documents nothing here.
+  it('does not accept the member named only in a section that never names its class', () => {
+    const text = '## Workers\n\n`WorkerRegistry` keeps the workers.\n\n## Redis\n\n`redis.list()`\n'
+
+    expect(documents(text, 'WorkerRegistry.list')).toBe(false)
+    expect(
+      documents('## Shutdown\n\n```ts\nawait server.close()\n```\n', 'FlowService.close')
+    ).toBe(false)
+  })
+
+  it('does not accept a class named only inside a longer identifier', () => {
+    expect(
+      documents('## Flows\n\n`FlowServiceFactory` has `close()`.\n', 'FlowService.close')
+    ).toBe(false)
+  })
+
+  // A `## ` line inside a fenced block is code, not a heading, and must not split the section.
+  it('does not start a section at a heading-like line inside a fenced block', () => {
+    const text = '## Flows\n\n`FlowService`\n\n```sh\n## a shell comment\n```\n\nCall `close()`.\n'
+
+    expect(documents(text, 'FlowService.close')).toBe(true)
   })
 })
