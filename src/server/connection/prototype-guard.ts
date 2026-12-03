@@ -111,7 +111,15 @@ interface DescriptorFields {
   readonly configurable: unknown
 }
 
-export const FIELD_NAMES = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable'] as const
+/** The property-descriptor fields, each read by name so an inherited one is seen. */
+export const FIELD_NAMES = [
+  'value',
+  'get',
+  'set',
+  'writable',
+  'enumerable',
+  'configurable'
+] as const
 
 /**
  * Copy the fields a descriptor holds of its own into an object with no prototype. A descriptor is an
