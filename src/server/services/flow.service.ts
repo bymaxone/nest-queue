@@ -123,7 +123,6 @@ export class FlowService {
   async addBulk(flows: readonly FlowJob[]): Promise<JobNode[]> {
     assertPrototypeClean()
     const producer = this.requireProducer()
-    const checked = flows.map((flow, index) => assertFlowTree(flow, `flows[${String(index)}]`))
     if (flows.length > MAX_BULK_SIZE) {
       throw new QueueException(QUEUE_ERROR_CODES.BULK_ENQUEUE_FAILED, HttpStatus.BAD_REQUEST, {
         reason: 'batch size exceeds limit',
@@ -131,6 +130,7 @@ export class FlowService {
         received: flows.length
       })
     }
+    const checked = flows.map((flow, index) => assertFlowTree(flow, `flows[${String(index)}]`))
     // One `add` per tree, not `FlowProducer.addBulk`: that reads each tree's result as `[err, id]` and
     // skips a failed one, so a bulk Redis refused resolves with ids of jobs that were never stored.
     const run = runFlowBulk(

@@ -13,6 +13,8 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-03
+
 ### Added
 
 - `QUEUE_PROCESSOR_NOT_REGISTERED` (`warn`, field `queue`) is written once for a provider whose `constructor` names a `@Processor` class that is not in its prototype chain, such as a wrapper built with `Object.create`. Discovery skipped it without a word before; it still registers no worker.
@@ -23,6 +25,14 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 - The count of deferred jobs that `QUEUE_JOB_DEFERRED_GUARD_REFUSED` suppresses inside its one-minute window is written when the window ends, by one unref'd timer that is cleared when the worker closes. Before, it waited for the next deferral. A count still pending at close is not written.
 - The README Quick Start is lint-clean as written: `enqueue` is called without an explicit `void` result type, and the example handler returns `Promise.resolve()` instead of being an `async` method with no `await`. No runtime code changes.
 - Two sandboxed-worker known limits in the README are now pinned by an end-to-end spec against a real Redis: a job's code keeps running after the drain budget ends, and a processor still loading when it ends runs its job once loaded while the host stays alive. The end-to-end run no longer forces Jest to exit. No runtime code changes.
+
+### Fixed
+
+- `FlowService.addBulk` refuses a batch over 1000 trees by its count before it reads any of them. It copied and checked every tree first, so an oversized batch cost the work of validating all of it before the refusal. The refusal is the same `BULK_ENQUEUE_FAILED` with `batch size exceeds limit`.
+
+### Known limits
+
+- `assertFlowTree` finds a loop by walking each node's ancestors, so the check is O(nodes × depth) in the size of a flow. The flow is the caller's own, built in its own process, and a tree is not capped in depth.
 
 ## [1.3.0] — 2026-11-30
 
@@ -1523,7 +1533,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...v1.3.0
 [1.2.37]: https://github.com/bymaxone/nest-queue/compare/v1.2.36...v1.2.37
 [1.2.36]: https://github.com/bymaxone/nest-queue/compare/v1.2.35...v1.2.36

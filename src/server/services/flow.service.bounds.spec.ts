@@ -144,4 +144,35 @@ describe('FlowService — the addBulk count cap', () => {
       details: { reason: 'batch size exceeds limit', limit: 1000, received: 1001 }
     })
   })
+
+  it('refuses 1001 trees by their count alone, before it reads any of them', async () => {
+    const { service, producer } = makeFlow()
+    let reads = 0
+    const watched = new Proxy({} as FlowJob, {
+      get: (): undefined => {
+        reads += 1
+        return undefined
+      },
+      ownKeys: (): [] => {
+        reads += 1
+        return []
+      },
+      getOwnPropertyDescriptor: (): undefined => {
+        reads += 1
+        return undefined
+      }
+    })
+
+    const err = await service
+      .addBulk(Array.from({ length: 1001 }, () => watched))
+      .catch((e: unknown) => e)
+
+    // A count over the cap is refused first: no tree is read, so no tree is copied or checked.
+    expect(reads).toBe(0)
+    expect(producer.add).not.toHaveBeenCalled()
+    expect(describeException(err)).toStrictEqual({
+      code: 'queue.bulk_enqueue_failed',
+      details: { reason: 'batch size exceeds limit', limit: 1000, received: 1001 }
+    })
+  })
 })
