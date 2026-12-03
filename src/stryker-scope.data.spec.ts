@@ -9,7 +9,7 @@ import { EXPECTED } from './stryker-scope.data'
 describe('mutation scope data', () => {
   /** A literal copy: a value derived from the data would move with it. */
   it('names every package entry and the size of the shipped closure', () => {
-    expect(EXPECTED).toEqual({
+    expect(EXPECTED).toStrictEqual({
       entries: 3,
       includes: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts'],
       shipped: 75

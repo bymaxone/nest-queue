@@ -78,7 +78,7 @@ function assertValidCron(
  * BullMQ reads and not every supported version lists there. Each is read by name, once, so a schedule
  * the host built as a class with getters is sent as it was checked.
  */
-const REPEAT_OPTION_TABLE = {
+export const REPEAT_OPTION_TABLE = {
   endDate: true,
   startDate: true,
   pattern: true,

@@ -19,7 +19,7 @@ import { copyFields, defineOwn, readByName } from './read-by-name'
  * defined as a getter on a class, or as a hidden field, reaches BullMQ instead of being dropped by a
  * copy of the enumerable keys, which would lose a `deduplication` or a `lifo` without a word.
  */
-const JOB_OPTION_TABLE = {
+export const JOB_OPTION_TABLE = {
   timestamp: true,
   priority: true,
   delay: true,
@@ -46,24 +46,31 @@ const JOB_OPTION_TABLE = {
 /** The job options, each read by name even when it is inherited or hidden. */
 export const JOB_OPTION_KEYS: readonly string[] = Object.keys(JOB_OPTION_TABLE)
 
-const FLOWS_KEYS = ['enabled'] as const satisfies readonly (keyof NonNullable<
+/** The keys the `flows` option may carry, each read by name. */
+export const FLOWS_KEYS = ['enabled'] as const satisfies readonly (keyof NonNullable<
   BymaxQueueModuleOptions['flows']
 >)[]
-const METRICS_KEYS = [
+/** The keys the `metrics` option may carry, each read by name. */
+export const METRICS_KEYS = [
   'enabled',
   'cacheTtlMs',
   'collectTimeoutMs'
 ] as const satisfies readonly (keyof NonNullable<BymaxQueueModuleOptions['metrics']>)[]
-const SHUTDOWN_KEYS = [
+/** The keys the `shutdown` option may carry, each read by name. */
+export const SHUTDOWN_KEYS = [
   'drainTimeoutMs',
   'drainOnShutdown'
 ] as const satisfies readonly (keyof NonNullable<BymaxQueueModuleOptions['shutdown']>)[]
 /** The options that switch a behaviour on or off, which must be a boolean or absent, never `null`. */
-const TOP_LEVEL_FLAGS = ['isGlobal'] as const
-const FLOWS_FLAGS = ['enabled'] as const
-const METRICS_FLAGS = ['enabled'] as const
-const SHUTDOWN_FLAGS = ['drainOnShutdown'] as const
-const TOP_LEVEL_KEYS = [
+export const TOP_LEVEL_FLAGS = ['isGlobal'] as const
+/** The `flows` options that must be a boolean or absent. */
+export const FLOWS_FLAGS = ['enabled'] as const
+/** The `metrics` options that must be a boolean or absent. */
+export const METRICS_FLAGS = ['enabled'] as const
+/** The `shutdown` options that must be a boolean or absent. */
+export const SHUTDOWN_FLAGS = ['drainOnShutdown'] as const
+/** The top-level module options, each read by name even when it is inherited or hidden. */
+export const TOP_LEVEL_KEYS = [
   'connection',
   'defaultJobOptions',
   'prefix',

@@ -149,11 +149,8 @@ export class WorkerRegistry {
   register<TData = unknown, TResult = unknown>(
     config: ProgrammaticWorkerConfig<TData, TResult>
   ): Worker<TData, TResult> {
-    const [queueName, handler, rawOptions] = readWorkerConfig(config, [
-      'queueName',
-      'handler',
-      'options'
-    ]) as [
+    const fields: unknown = readWorkerConfig(config, ['queueName', 'handler', 'options'])
+    const [queueName, handler, rawOptions] = fields as [
       string,
       ProgrammaticWorkerConfig<TData, TResult>['handler'],
       ProgrammaticWorkerConfig<TData, TResult>['options']
@@ -208,11 +205,12 @@ export class WorkerRegistry {
    *   invalid or the BullMQ `Worker` constructor throws.
    */
   registerSandboxed(config: SandboxedWorkerConfig): Worker {
-    const [queueName, processorFile, rawOptions] = readWorkerConfig(config, [
-      'queueName',
-      'processorFile',
-      'options'
-    ]) as [string, SandboxedWorkerConfig['processorFile'], SandboxedWorkerConfig['options']]
+    const fields: unknown = readWorkerConfig(config, ['queueName', 'processorFile', 'options'])
+    const [queueName, processorFile, rawOptions] = fields as [
+      string,
+      SandboxedWorkerConfig['processorFile'],
+      SandboxedWorkerConfig['options']
+    ]
     const options = snapshotWorkerOptions(rawOptions, 'useWorkerThreads')
     if (options?.jobTimeoutMs !== undefined) {
       throw new QueueException(

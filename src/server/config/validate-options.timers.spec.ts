@@ -4,7 +4,7 @@
  * @layer server/config
  */
 
-import { validateOptions } from './validate-options'
+import { TIMER_DELAY_KEYS, validateOptions } from './validate-options'
 import type { BymaxQueueModuleOptions } from '../interfaces/queue-module-options.interface'
 import type { QueueException } from '../errors/queue-exception'
 
@@ -90,5 +90,15 @@ describe('validateOptions — metrics.collectTimeoutMs', () => {
 
   it.each([1, 1000, 2_147_483_647])('accepts %s', (ok) => {
     expect(reasonOf({ ...base, metrics: { collectTimeoutMs: ok } })).toBeUndefined()
+  })
+})
+
+describe('the timer options checked as delays', () => {
+  it('names the three, in the order they are checked', () => {
+    expect(TIMER_DELAY_KEYS).toStrictEqual([
+      'commandTimeoutMs',
+      'enqueueTimeoutMs',
+      'connectionReadyTimeoutMs'
+    ])
   })
 })

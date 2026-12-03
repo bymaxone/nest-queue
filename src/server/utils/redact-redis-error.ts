@@ -16,7 +16,7 @@ const CODE_SHAPE = /^[A-Z][A-Z0-9_]{0,31}(?= |$)/
  * precedes the copied text, and the message of its replacement. `coded` says whether the copied text
  * is an error's, so that its first word may be read as a reply code.
  */
-const WRAPPERS = [
+export const WRAPPERS = [
   {
     opening: 'All sentinels are unreachable',
     marker: ' Last error: ',

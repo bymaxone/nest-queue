@@ -91,6 +91,13 @@ function isParseableUrl(url: string): boolean {
   return decodable
 }
 
+/** The timer options checked as delays, in the order they are checked. */
+export const TIMER_DELAY_KEYS = [
+  'commandTimeoutMs',
+  'enqueueTimeoutMs',
+  'connectionReadyTimeoutMs'
+] as const
+
 /**
  * Validate user-provided options at module bootstrap. Fails fast with an
  * actionable reason and never silently corrects a value.
@@ -144,7 +151,7 @@ export function validateOptions(given: BymaxQueueModuleOptions): void {
   const jobDefaults = jobOptionsProblem(opts.defaultJobOptions, 'defaultJobOptions')
   if (jobDefaults !== undefined) invalid(jobDefaults)
 
-  for (const key of ['commandTimeoutMs', 'enqueueTimeoutMs', 'connectionReadyTimeoutMs'] as const) {
+  for (const key of TIMER_DELAY_KEYS) {
     checkTimerDelay(key, opts[key])
   }
 }

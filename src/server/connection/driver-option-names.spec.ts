@@ -8,7 +8,12 @@
 
 import { Redis } from 'ioredis'
 import type { RedisOptions } from 'ioredis'
-import { DRIVER_OPTION_NAMES, withOwnKeys } from './driver-option-names'
+import {
+  DRIVER_OPTION_NAMES,
+  TYPED_OPTION_NAMES,
+  UNTYPED_OPTION_NAMES,
+  withOwnKeys
+} from './driver-option-names'
 
 /** The string keys of `Object.prototype`, which no test may leave a key beyond. */
 const STANDARD = new Set(Object.getOwnPropertyNames(Object.prototype))
@@ -124,6 +129,16 @@ describe('DRIVER_OPTION_NAMES', () => {
 
     for (const name of typed) expect(DRIVER_OPTION_NAMES).toContain(name)
     expect(DRIVER_OPTION_NAMES.filter((name) => !typed.includes(name))).toEqual(['timeout'])
+  })
+})
+
+describe('the tables the names are built from', () => {
+  it('holds every key of the options of ioredis in the typed table, whole', () => {
+    expect(TYPED_OPTION_NAMES).toStrictEqual(EVERY_RECORDED_KEY)
+  })
+
+  it('holds timeout alone in the untyped table', () => {
+    expect(UNTYPED_OPTION_NAMES).toStrictEqual(['timeout'])
   })
 })
 

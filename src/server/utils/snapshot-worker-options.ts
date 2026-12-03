@@ -15,7 +15,7 @@ import { QueueException } from '../errors/queue-exception'
 import type { WorkerOptions } from '../interfaces/worker-options.interface'
 
 /** Every option of the library's `WorkerOptions`, held to that type by the compiler. */
-const WORKER_OPTION_TABLE = {
+export const WORKER_OPTION_TABLE = {
   concurrency: true,
   limiter: true,
   autorun: true,
