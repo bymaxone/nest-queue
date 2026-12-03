@@ -376,11 +376,11 @@ function embeddings(): string[] {
 
 /**
  * A message each site builds, or why it builds none that leaves as an error, or why the library never
- * reaches it.
+ * reaches it. A site that only later BullMQ releases ship names the first of them in `since`.
  */
 const SITES: Record<
   string,
-  string | { readonly printed: string } | { readonly unreached: string }
+  string | { readonly printed: string } | { readonly unreached: string; readonly since?: string }
 > = {
   'ioredis built/DataHandler.js: ${reply.message}': `Command queue state error. Last error: ERR ${SECRET}`,
   'ioredis built/Redis.js: ${err.message}': { printed: 'a warning written to the console' },
@@ -394,16 +394,32 @@ const SITES: Record<
   'bullmq dist/cjs/classes/worker.js: ${(0, job_scheduler_1.getLegacyRepeatableJobError)(job.repeatJobKey).message}': `Failed to add repeatable job for next iteration: Legacy repeatable job metadata is not supported (key: "${SECRET}")`,
   'bullmq dist/esm/classes/worker.js: ${getLegacyRepeatableJobError(job.repeatJobKey).message}': `Failed to add repeatable job for next iteration: Legacy repeatable job metadata is not supported (key: "${SECRET}")`,
   'bullmq dist/cjs/classes/relay-errors.js: ${detail}': {
-    unreached: 'the relay, which the library never constructs'
+    unreached: 'the relay, which the library never constructs',
+    since: '6.4.0'
   },
   'bullmq dist/esm/classes/relay-errors.js: ${detail}': {
-    unreached: 'the relay, which the library never constructs'
+    unreached: 'the relay, which the library never constructs',
+    since: '6.4.0'
   }
+}
+
+/** Whether the installed BullMQ is `since` or a later release. */
+function reaches(since: string): boolean {
+  const { version } = JSON.parse(installed('bullmq', 'package.json')) as { version: string }
+  return version.localeCompare(since, undefined, { numeric: true }) >= 0
+}
+
+/** The sites the installed BullMQ and ioredis ship: those of every release, and those it has reached. */
+function shipped(): string[] {
+  return Object.entries(SITES)
+    .filter(([, site]) => typeof site === 'string' || !('since' in site) || reaches(site.since))
+    .map(([name]) => name)
+    .sort()
 }
 
 describe('the errors the installed ioredis and BullMQ build out of another error’s text', () => {
   it('are each listed, and nothing listed is gone', () => {
-    expect(embeddings()).toEqual(Object.keys(SITES).sort())
+    expect(embeddings()).toEqual(shipped())
   })
 
   it.each(
