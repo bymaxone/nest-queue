@@ -24,6 +24,14 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 - The README Quick Start is lint-clean as written: `enqueue` is called without an explicit `void` result type, and the example handler returns `Promise.resolve()` instead of being an `async` method with no `await`. No runtime code changes.
 - Two sandboxed-worker known limits in the README are now pinned by an end-to-end spec against a real Redis: a job's code keeps running after the drain budget ends, and a processor still loading when it ends runs its job once loaded while the host stays alive. The end-to-end run no longer forces Jest to exit. No runtime code changes.
 
+### Fixed
+
+- `FlowService.addBulk` refuses a batch over 1000 trees by its count before it reads any of them. It copied and checked every tree first, so an oversized batch cost the work of validating all of it before the refusal. The refusal is the same `BULK_ENQUEUE_FAILED` with `batch size exceeds limit`.
+
+### Known limits
+
+- `assertFlowTree` finds a loop by walking each node's ancestors, so the check is O(nodes × depth) in the size of a flow. The flow is the caller's own, built in its own process, and a tree is not capped in depth.
+
 ## [1.3.0] — 2026-11-30
 
 Against 1.2.37 the public surface gains an optional `QueueObserver` hook and the `QueueObserverRegistry` method that calls it, and the runtime of the main entry changes.
