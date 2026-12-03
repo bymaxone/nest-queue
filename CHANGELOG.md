@@ -13,6 +13,8 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-03
+
 ### Added
 
 - `QUEUE_PROCESSOR_NOT_REGISTERED` (`warn`, field `queue`) is written once for a provider whose `constructor` names a `@Processor` class that is not in its prototype chain, such as a wrapper built with `Object.create`. Discovery skipped it without a word before; it still registers no worker.
@@ -1531,7 +1533,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...v1.3.0
 [1.2.37]: https://github.com/bymaxone/nest-queue/compare/v1.2.36...v1.2.37
 [1.2.36]: https://github.com/bymaxone/nest-queue/compare/v1.2.35...v1.2.36
