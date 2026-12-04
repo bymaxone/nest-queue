@@ -13,6 +13,16 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-04
+
+Documentation only. Against 1.3.1 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`; `dist/` and the declared types do not change.
+
+### Changed
+
+- The production checklist item on idempotent handlers in the README now names a Redis at its `maxmemory` limit under `noeviction` as a case that replays a job, beside retries and stalled-job recovery.
+
+---
+
 ## [1.3.1] — 2026-12-03
 
 ### Added
@@ -1533,7 +1543,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...v1.3.0
 [1.2.37]: https://github.com/bymaxone/nest-queue/compare/v1.2.36...v1.2.37
