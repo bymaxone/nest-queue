@@ -19,7 +19,7 @@ Documentation only. Against 1.3.1 the published package differs in `README.md`, 
 
 ### Changed
 
-- The README says that a Redis at its `maxmemory` limit under `noeviction` can make a job run twice: it refuses the lock renewal, the lock expires, and once Redis accepts writes again BullMQ re-queues the job while its first run may still be going, and that first run's completion is refused. The production checklist item on idempotent handlers now names this case beside retries and stalled-job recovery.
+- The production checklist item on idempotent handlers in the README now names a Redis at its `maxmemory` limit under `noeviction` as a case that replays a job, beside retries and stalled-job recovery.
 
 ---
 
