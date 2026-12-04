@@ -849,7 +849,9 @@ check re-queues it and it runs again. **Every handler must be idempotent** — s
 - [ ] A distinct `prefix` per tenant or environment, and a distinct Redis ACL user or
       instance where the isolation must hold against a compromised client.
 - [ ] Every `@Process` handler is idempotent — retries and stalled-job recovery both
-      replay work.
+      replay work. So does a Redis at its `maxmemory` limit under `noeviction`: it refuses the lock
+      renewal, the lock expires, and once Redis accepts writes again BullMQ re-queues the job while
+      its first run may still be going, and that first run's completion is refused.
 - [ ] Job payloads carry identifiers, not secrets. If a payload must reference a secret,
       store a reference and resolve it inside the handler.
 - [ ] `removeOnComplete` / `removeOnFail` are bounded, so payloads do not accumulate in
