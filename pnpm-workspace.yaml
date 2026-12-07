@@ -110,8 +110,12 @@ overrides:
   # onto an API it cannot use; drop each pair once its parents' own ranges are above the floor.
   'glob@10': '^14.0.2'
   'glob@13': '^14.0.2'
-  'minimatch@9': '^11.0.1'
-  'minimatch@10': '^11.0.1'
+  # GHSA-3924-r96c-gp9w (low, minimatch 11.0.6 to 11.0.9) raises the minimatch floor to 11.0.10.
+  # The 11 line needs its own entry: parents that ask for ^11 are not matched by the selectors for
+  # older majors.
+  'minimatch@9': '^11.0.10'
+  'minimatch@10': '^11.0.10'
+  'minimatch@11': '^11.0.10'
   # Floor at the fix for GHSA-m9gg-hp2v-232j (CVSS 7.4, `getAuthContext` can return
   # an unauthorised context) and GHSA-f596-whhp-79r4. Reaches the tree through
   # testcontainers -> dockerode; remove once dockerode's own range requires 1.14.5.
