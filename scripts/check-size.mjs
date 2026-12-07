@@ -14,14 +14,14 @@ import { brotliCompressSync } from 'node:zlib'
  * bundle keeps about 5% headroom. Both module formats are budgeted, since a `require` consumer gets
  * the CommonJS file and a regression in it would reach only them.
  *
- * Measured on 2026-12-07: server 25,034 B (ESM) and 25,099 B (CommonJS); observability 1,727 B
+ * Measured on 2026-12-07: server 25,118 B (ESM) and 25,193 B (CommonJS); observability 1,727 B
  * and 1,736 B; shared 417 B and 429 B.
  */
 const BUDGETS = {
-  'dist/server/index.mjs': 25_064,
+  'dist/server/index.mjs': 25_148,
   'dist/observability/index.mjs': 1_757,
   'dist/shared/index.mjs': 440,
-  'dist/server/index.cjs': 25_129,
+  'dist/server/index.cjs': 25_223,
   'dist/observability/index.cjs': 1_766,
   'dist/shared/index.cjs': 459
 }

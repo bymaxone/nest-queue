@@ -7,6 +7,7 @@
 import 'reflect-metadata'
 import { Logger } from '@nestjs/common'
 import { DiscoveryModule, type DiscoveryService } from '@nestjs/core'
+import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper'
 import { Test } from '@nestjs/testing'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
 import { WorkerRegistry } from './worker-registry.service'
@@ -15,6 +16,7 @@ import { Processor } from '../decorators/processor.decorator'
 import { Process } from '../decorators/process.decorator'
 import { present } from '../../../test/tooling/present'
 import { loggedEvents } from '../utils/log-lines'
+import { singletonWrapper } from '../../../test/tooling/singleton-wrapper'
 
 @Processor('named', { concurrency: 1 })
 class NamedProcessor {
@@ -28,7 +30,7 @@ class NamedProcessor {
 function discover(...instances: object[]): jest.Mock {
   const register = jest.fn().mockReturnValue({ on: jest.fn() })
   const discovery = {
-    getProviders: (): { instance: object }[] => instances.map((instance) => ({ instance }))
+    getProviders: (): InstanceWrapper[] => instances.map(singletonWrapper)
   }
   new ProcessorDiscoveryService(
     discovery as unknown as DiscoveryService,

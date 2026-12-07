@@ -10,6 +10,7 @@
 
 import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common'
 import { DiscoveryService } from '@nestjs/core'
+import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper'
 import type { Job } from 'bullmq'
 import { WorkerRegistry } from './worker-registry.service'
 import { QueueEventsRegistry } from './queue-events-registry.service'
@@ -77,6 +78,35 @@ function listenersOf(ctor: unknown, key: string | symbol): QueueEventListenerMet
 }
 
 /**
+ * Refuse a processor Nest does not build once at start. For a request or transient provider, or one
+ * a dependency made request-scoped, discovery finds an object whose constructor never ran, so its
+ * jobs would run with every injected dependency undefined.
+ *
+ * @param wrapper - Nest's record of the provider.
+ * @param ctor - The `@Processor` class.
+ * @param queueName - The queue the class names.
+ * @throws {QueueException} `WORKER_REGISTRATION_FAILED`, naming the class and its scope.
+ */
+function assertSingleton(
+  wrapper: InstanceWrapper,
+  ctor: { name: string },
+  queueName: string
+): void {
+  const isStatic = wrapper.isDependencyTreeStatic()
+  if (isStatic && !wrapper.isTransient) return
+  throw new QueueException(
+    QUEUE_ERROR_CODES.WORKER_REGISTRATION_FAILED,
+    HttpStatus.INTERNAL_SERVER_ERROR,
+    {
+      queueName,
+      processor: ctor.name,
+      scope: wrapper.isTransient ? 'transient' : 'request',
+      reason: 'a @Processor must be a singleton provider'
+    }
+  )
+}
+
+/**
  * Scans all registered NestJS providers at bootstrap, discovers classes
  * annotated with `@Processor`, and wires each into BullMQ:
  *
@@ -124,6 +154,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       // The chain is asked, not `instanceof`, which the class can answer through `Symbol.hasInstance`.
       // Asked only once the metadata is found: an arrow function has no prototype to ask.
       if (!processorMeta) continue
+      assertSingleton(wrapper, ctor, processorMeta.queueName)
 
       // Nest keeps one wrapper per token, so a `useExisting` alias lists the same instance again: one
       // object is one processor, and one unregistered value one warning, however many tokens name

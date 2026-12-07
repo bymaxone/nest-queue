@@ -6,7 +6,6 @@
 
 import 'reflect-metadata'
 import type { DiscoveryService } from '@nestjs/core'
-import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper'
 import type { Worker } from 'bullmq'
 import { Process } from '../decorators/process.decorator'
 import { Processor } from '../decorators/processor.decorator'
@@ -14,6 +13,7 @@ import { ProcessorDiscoveryService } from './processor-discovery.service'
 import type { QueueEventsRegistry } from './queue-events-registry.service'
 import type { WorkerRegistry } from './worker-registry.service'
 import { present } from '../../../test/tooling/present'
+import { singletonWrapper } from '../../../test/tooling/singleton-wrapper'
 
 /** Captured before the second copy replaces anything on `Reflect`. */
 const define = Object.defineProperty
@@ -56,7 +56,7 @@ describe('discovery after a second reflect-metadata copy loaded', () => {
       .fn<Worker, [unknown]>()
       .mockReturnValue({ on: jest.fn() } as unknown as Worker)
     const discovery = {
-      getProviders: () => [{ instance: new EmailProcessor() } as unknown as InstanceWrapper]
+      getProviders: () => [singletonWrapper(new EmailProcessor())]
     } as unknown as DiscoveryService
     const events = {
       getOrCreate: jest.fn().mockReturnValue({ on: jest.fn() })

@@ -16,6 +16,11 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 ### Fixed
 
 - `forRootAsync` (`useFactory`, `useClass` and `useExisting`) boots in a code-first GraphQL application. Since 1.2.27 the options object it provides had no `constructor`, which `@nestjs/graphql` reads on every provider, so the application stopped at start with a `TypeError` that carried no message. `forRoot` was not affected. The object still inherits nothing, and the new `constructor` is not enumerable, so `Object.keys` and spread leave it out.
+- A `@Processor` that is not a singleton (`Scope.REQUEST`, `Scope.TRANSIENT`, or request-scoped through a dependency) now stops the application at start with `queue.worker_registration_failed`, whose details name the class and its scope. Before, a worker was registered for it and its jobs ran on an object whose constructor had never run, so every injected dependency was `undefined`, with no warning.
+
+### Apply to a derived backend
+
+- A `@Processor` provider that is not a singleton now stops the start, even one with no dependencies: remove its `scope`, and any request-scoped dependency.
 
 ## [1.3.2] — 2026-12-04
 

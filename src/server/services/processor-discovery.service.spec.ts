@@ -26,6 +26,7 @@ import type { ProcessorMetadata } from '../interfaces/processor-metadata.interfa
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { present } from '../../../test/tooling/present'
+import { singletonWrapper } from '../../../test/tooling/singleton-wrapper'
 
 /** Minimal mock Worker — tracks `on` calls so we can replay events in tests. */
 interface MockWorker {
@@ -39,7 +40,7 @@ interface MockQueueEvents {
 
 /** Build a provider wrapper mimicking NestJS InstanceWrapper. */
 function makeWrapper(instance: object): InstanceWrapper {
-  return { instance } as unknown as InstanceWrapper
+  return singletonWrapper(instance)
 }
 
 /** Build a DiscoveryService stub returning the given wrappers. */
