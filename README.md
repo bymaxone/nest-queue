@@ -16,6 +16,7 @@
   <a href="https://github.com/bymaxone/nest-queue/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/coverage-100%25-brightgreen?style=flat-square&colorA=000000" alt="coverage" /></a>
   <a href="https://github.com/bymaxone/nest-queue/blob/main/docs/mutation_testing_results.md"><img src="https://img.shields.io/badge/mutation-100%25-brightgreen?style=flat-square&colorA=000000" alt="mutation score" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/bymaxone/nest-queue"><img src="https://api.scorecard.dev/projects/github.com/bymaxone/nest-queue/badge?style=flat-square" alt="OpenSSF Scorecard" /></a>
+  <a href="https://www.bestpractices.dev/projects/17670"><img src="https://www.bestpractices.dev/projects/17670/badge" alt="OpenSSF Best Practices" /></a>
   <a href="https://github.com/bymaxone/nest-queue/blob/main/LICENSE"><img src="https://img.shields.io/github/license/bymaxone/nest-queue?style=flat-square&colorA=000000&colorB=000000" alt="license" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
@@ -1129,17 +1130,20 @@ pnpm 11 blocks the build script of `msgpackr-extract`, a native optional depende
 install. Approve it once with `pnpm approve-builds`, or in `pnpm-workspace.yaml`:
 
 ```yaml
-onlyBuiltDependencies:
-  - msgpackr-extract
+allowBuilds:
+  msgpackr-extract: true
 ```
 
-Skipping the build is also fine: `msgpackr` falls back to pure JavaScript, only without the native accelerator.
+Skipping the build is also fine, but pnpm 11 still needs that answer: set `msgpackr-extract: false` there, since an
+unanswered build keeps failing the install. `msgpackr-extract` also lists prebuilt binaries as optional dependencies,
+which load without the build script; where none loads, `msgpackr` falls back to pure JavaScript.
 
 ### `TS7016` for `redis-errors` with `skipLibCheck` off
 
 **Known limit.** The type declarations of `ioredis` 6.1.0 import `redis-errors`, which ships no types, so a project that
 compiles them with [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/#skipLibCheck) off and `noImplicitAny` on
-reports `TS7016` inside `ioredis`. Add the types with `npm i -D @types/redis-errors`, or set `skipLibCheck` to `true`.
+reports `TS7016` inside `ioredis`. Upgrade to `ioredis` 6.1.1, where such a project compiles with no `TS7016`; or add the
+types with `npm i -D @types/redis-errors`, or set `skipLibCheck` to `true`.
 
 ### `CONNECTION_REQUIRES_NULL_RETRIES`
 

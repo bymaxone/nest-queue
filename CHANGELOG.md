@@ -13,14 +13,29 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-07
+
+Two start-up fixes, documentation and test pins. Against 1.3.2 the published package differs in `dist/`, `README.md`, `CHANGELOG.md` and `package.json`; the declared types do not change, and neither do the peer ranges.
+
 ### Fixed
 
 - `forRootAsync` (`useFactory`, `useClass` and `useExisting`) boots in a code-first GraphQL application. Since 1.2.27 the options object it provides had no `constructor`, which `@nestjs/graphql` reads on every provider, so the application stopped at start with a `TypeError` that carried no message. `forRoot` was not affected. The object still inherits nothing, and the new `constructor` is not enumerable, so `Object.keys` and spread leave it out.
-- A `@Processor` that is not a singleton (`Scope.REQUEST`, `Scope.TRANSIENT`, or request-scoped through a dependency) now stops the application at start with `queue.worker_registration_failed`, whose details name the class and its scope. Before, a worker was registered for it and its jobs ran on an object whose constructor had never run, so every injected dependency was `undefined`, with no warning.
+- A `@Processor` class provider that is not a singleton (`Scope.REQUEST`, `Scope.TRANSIENT`, or request-scoped through a dependency) now stops the application at start with `queue.worker_registration_failed`, whose details name the class and its scope. Before, a worker was registered for it and its jobs ran on an object whose constructor had never run, so every injected dependency was `undefined`, with no warning.
+- The README's `pnpm-workspace.yaml` entry for `ERR_PNPM_IGNORED_BUILDS` now uses `allowBuilds`. The
+  `onlyBuiltDependencies` entry it showed does not approve the build on pnpm 11. The note on skipping the
+  build now says to answer `false`, and that a prebuilt binary still loads without the build script.
+
+### Changed
+
+- The README note on `TS7016` for `redis-errors` now says that upgrading to `ioredis` 6.1.1 removes the error. A consumer of the package compiling with `skipLibCheck` off reported it on 6.1.0 and compiled on 6.1.1.
+- The test suites run against `bullmq` 6.7.13 and `ioredis` 6.1.1, up from 6.7.10 and 6.1.0.
+- The README shows the OpenSSF Best Practices badge.
 
 ### Apply to a derived backend
 
-- A `@Processor` provider that is not a singleton now stops the start, even one with no dependencies: remove its `scope`, and any request-scoped dependency.
+- A `@Processor` class provider that is not a singleton now stops the start, even one with no dependencies: remove its `scope`, and any request-scoped dependency.
+
+---
 
 ## [1.3.2] — 2026-12-04
 
@@ -1552,7 +1567,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-queue/compare/v1.2.37...v1.3.0
