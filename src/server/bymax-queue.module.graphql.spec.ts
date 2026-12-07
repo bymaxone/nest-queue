@@ -137,4 +137,28 @@ describe('a code-first GraphQL host', () => {
       await app.close()
     }
   })
+
+  it('replaces a `constructor` the host put in its async options, and hides it', async () => {
+    // A value-only define would keep the flags of the copied key, leaving it enumerable. No GraphQL
+    // here: the host's object also sits on Nest's own options token, which this module does not build.
+    const hosted = (): BymaxQueueModuleOptions => Object.assign(options(), { constructor: 'host' })
+    @Module({ imports: [BymaxQueueModule.forRootAsync({ useFactory: hosted })] })
+    class Host {}
+    const app = await NestFactory.createApplicationContext(Host, {
+      logger: false,
+      abortOnError: false
+    })
+    try {
+      const injected = app.get<object>(BYMAX_QUEUE_OPTIONS)
+      expect(Reflect.getOwnPropertyDescriptor(injected, 'constructor')).toEqual({
+        value: Object,
+        enumerable: false,
+        writable: false,
+        configurable: false
+      })
+      expect(Object.keys(injected)).toEqual(['connection'])
+    } finally {
+      await app.close()
+    }
+  })
 })
