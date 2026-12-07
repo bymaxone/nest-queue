@@ -43,9 +43,9 @@ allowBuilds:
 #    release packs with `npm pack`, which publishes the `catalog:` string as is.
 # 2. Everything below is a vulnerable transitive dev dependency.
 overrides:
-  'bullmq': '6.7.10'
+  'bullmq': '6.7.13'
   'bullmq-otel': '2.0.1'
-  'ioredis': '6.1.0'
+  'ioredis': '6.1.1'
   # Scoped per major, like the js-yaml and undici pairs: unscoped, a 1.x or 2.x
   # transitive would be forced onto 5.x, whose API minimatch cannot use. Each
   # line carries its own fix for the DoS that bypasses the earlier mitigation.
