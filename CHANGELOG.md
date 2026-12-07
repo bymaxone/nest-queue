@@ -13,6 +13,10 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Fixed
+
+- `forRootAsync` (`useFactory`, `useClass` and `useExisting`) boots in a code-first GraphQL application. Since 1.2.27 the options object it provides had no `constructor`, which `@nestjs/graphql` reads on every provider, so the application stopped at start with a `TypeError` that carried no message. `forRoot` was not affected. The object still inherits nothing, and the new `constructor` is not enumerable, so `Object.keys` and spread leave it out.
+
 ## [1.3.2] — 2026-12-04
 
 Documentation only. Against 1.3.1 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`; `dist/` and the declared types do not change.

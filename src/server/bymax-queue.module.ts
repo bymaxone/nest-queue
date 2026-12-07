@@ -8,7 +8,7 @@
  * @layer server/module
  */
 
-import { defineOwn, splitField } from './config/read-by-name'
+import { defineOwn, descriptorOf, splitField } from './config/read-by-name'
 import {
   ConfigurableModuleBuilder,
   type DynamicModule,
@@ -93,6 +93,19 @@ function readRegistrationOptions(options: typeof ASYNC_OPTIONS_TYPE): typeof ASY
 }
 
 /**
+ * Give the prototype-less snapshot the `constructor` that code walking provider instances expects:
+ * `@nestjs/graphql` hands it to `Reflect.getMetadata`, which throws on `undefined`. The property is
+ * not enumerable, and the snapshot still inherits nothing.
+ */
+function withOwnConstructor<T extends object>(snapshot: T): T {
+  return Object.defineProperty(
+    snapshot,
+    'constructor',
+    descriptorOf({ value: Object, enumerable: false, writable: false, configurable: false })
+  )
+}
+
+/**
  * The provider of `BYMAX_QUEUE_OPTIONS` for an asynchronous registration. The factory result is read
  * once, here, and validated: the resolved options and the connection resolver both read this snapshot,
  * never the host's object again.
@@ -103,7 +116,7 @@ function asyncOptionsProvider(): Provider {
     useFactory: (opts: BymaxQueueModuleOptions): BymaxQueueModuleOptions => {
       const snapshot = snapshotOptions(opts)
       validateOptions(snapshot)
-      return snapshot
+      return withOwnConstructor(snapshot)
     },
     inject: [MODULE_OPTIONS_TOKEN]
   }
