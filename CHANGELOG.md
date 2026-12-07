@@ -13,6 +13,14 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Fixed
+
+- A `@Processor` that is not a singleton (`Scope.REQUEST`, `Scope.TRANSIENT`, or request-scoped through a dependency) now stops the application at start with `queue.worker_registration_failed`, whose details name the class and its scope. Before, a worker was registered for it and its jobs ran on an object whose constructor had never run, so every injected dependency was `undefined`, with no warning.
+
+### Apply to a derived backend
+
+- A `@Processor` provider that is not a singleton now stops the start, even one with no dependencies: remove its `scope`, and any request-scoped dependency.
+
 ## [1.3.2] — 2026-12-04
 
 Documentation only. Against 1.3.1 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`; `dist/` and the declared types do not change.

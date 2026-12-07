@@ -9,7 +9,6 @@
 import 'reflect-metadata'
 import { Logger } from '@nestjs/common'
 import type { DiscoveryService } from '@nestjs/core'
-import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper'
 import type { Job, Worker } from 'bullmq'
 import { loggedEvents } from '../utils/log-lines'
 import { ProcessorDiscoveryService } from './processor-discovery.service'
@@ -18,6 +17,7 @@ import type { QueueEventsRegistry } from './queue-events-registry.service'
 import { Processor } from '../decorators/processor.decorator'
 import { Process } from '../decorators/process.decorator'
 import { OnWorkerEvent } from '../decorators/on-worker-event.decorator'
+import { singletonWrapper } from '../../../test/tooling/singleton-wrapper'
 
 /** The binding as the host found it, put back after each test. */
 const GLOBAL_PROMISE = globalThis.Promise
@@ -49,7 +49,7 @@ function bind(processor: object): Listening {
   const on: Listening = jest.fn<unknown, [string, (...args: unknown[]) => unknown]>()
   new ProcessorDiscoveryService(
     {
-      getProviders: () => [{ instance: processor } as unknown as InstanceWrapper]
+      getProviders: () => [singletonWrapper(processor)]
     } as unknown as DiscoveryService,
     { register: () => ({ on }) as unknown as Worker } as unknown as WorkerRegistry,
     { getOrCreate: () => ({ on: jest.fn() }) } as unknown as QueueEventsRegistry
