@@ -1830,7 +1830,7 @@ These dependencies must be installed in the host application that uses the serve
 | `@nestjs/common`   | `^11.0.16` | Core framework — decorators, exceptions, providers, `ConfigurableModuleBuilder` |
 | `@nestjs/core`     | `^11.1.18` | Core framework — module system, DI container, `DiscoveryService`                |
 | `bullmq`           | `^6.0.0`   | Queue engine. See §14.5                                                         |
-| `ioredis`          | `^6.0.0`   | Redis client (always present, even in mode A where the consumer passes)         |
+| `ioredis`          | `^6.1.1`   | Redis client (always present, even in mode A where the consumer passes)         |
 | `reflect-metadata` | `^0.2.0`   | Metadata reflection for the decorators                                          |
 
 ### 14.2 Direct dependencies
@@ -1847,10 +1847,10 @@ The package has **no** direct dependencies (`"dependencies": {}`). All functiona
 
 ### 14.4 Peer Dependencies per Subpath
 
-| Subpath      | Peer Dependencies                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server) | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.0`, `reflect-metadata ^0.2`; optional `bullmq-otel ^2` |
-| `./shared`   | None                                                                                                                                  |
+| Subpath      | Peer Dependencies                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server) | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional `bullmq-otel ^2` |
+| `./shared`   | None                                                                                                                                    |
 
 ### 14.5 Decision on BullMQ version (v6)
 
@@ -1919,7 +1919,7 @@ This decision is reviewed in every minor release of the lib.
     "@nestjs/common": "^11.0.16",
     "@nestjs/core": "^11.1.18",
     "bullmq": "^6.0.0",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.1.1",
     "reflect-metadata": "^0.2.0",
     "bullmq-otel": "^2.0.0"
   },
@@ -1984,7 +1984,7 @@ This decision is reviewed in every minor release of the lib.
 **Deliverables:**
 
 1. **Project scaffold**
-   - `package.json` with peer deps (NestJS 11, bullmq `^6.0`, ioredis `^6.0`; optional `bullmq-otel ^2`)
+   - `package.json` with peer deps (NestJS 11, bullmq `^6.0`, ioredis `^6.1.1`; optional `bullmq-otel ^2`)
    - `tsconfig.json`, `tsconfig.build.json`, `tsconfig.server.json`, `tsconfig.e2e.json`, `tsconfig.jest.json`
    - `tsup.config.ts` with 2 entries (`server`, `shared`)
    - Directory structure in `src/`
