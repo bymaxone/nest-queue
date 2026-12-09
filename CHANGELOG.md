@@ -13,6 +13,22 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.3.4] — 2026-12-08
+
+The `ioredis` peer floor rises to 6.1.1. Against 1.3.3 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`.
+
+### Fixed
+
+- The peer range no longer admits an `ioredis` release on which a worker can stop for good. With `ioredis` 6.0.0 and `bullmq` 6.0.7 to 6.3.2, after an outage in which Redis refused connections (measured at 9 seconds), the worker processed no job again while still reporting that it was running, and `Worker.close()` did not return. Every pair of `bullmq` 6.0.0 to 6.7.13 with `ioredis` 6.0.0, 6.1.0 and 6.1.1 was measured, and only those failed. The cause: `bullmq` 6.0.7 began to disconnect a blocking read that does not settle ([bullmq#4484](https://github.com/taskforcesh/bullmq/pull/4484)), `ioredis` 6.0.0 never ends a client disconnected while it is reconnecting (fixed in 6.1.0, [ioredis#2245](https://github.com/redis/ioredis/pull/2245)), and `bullmq` 6.3.3 stopped disconnecting one that is ([bullmq#4586](https://github.com/taskforcesh/bullmq/pull/4586)).
+
+### Changed
+
+- `peerDependencies.ioredis` is `^6.1.1`, up from `^6.0.0`. `bullmq` stays `^6.0.0`. 6.1.0 already has the fix; the floor is 6.1.1 because the type declarations of 6.1.0 report `TS7016` with `skipLibCheck` off and `noImplicitAny` on, so the README note about it is gone.
+
+### Apply to a derived backend
+
+- Install `ioredis` 6.1.1 or later, and check what your lockfile resolves: a package manager that only warns about peer ranges keeps an older `ioredis`.
+
 ## [1.3.3] — 2026-12-07
 
 Two start-up fixes, documentation and test pins. Against 1.3.2 the published package differs in `dist/`, `README.md`, `CHANGELOG.md` and `package.json`; the declared types do not change, and neither do the peer ranges.
@@ -1567,7 +1583,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-queue/compare/v1.3.0...v1.3.1

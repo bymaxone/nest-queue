@@ -105,7 +105,7 @@ Every entry point ships ESM **and** CommonJS with declarations for each format, 
 
 | Subpath           | Required peers                                                                                                                                                        |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server)      | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.0`, `reflect-metadata ^0.2`                                                            |
+| `.` (server)      | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`                                                          |
 | `./shared`        | None                                                                                                                                                                  |
 | `./observability` | The main entry's peers, plus `@bymax-one/nest-core ^1.6.10`, `prom-client ^15` and `@opentelemetry/api ^1.9` (all optional: install them only to import this subpath) |
 | Optional          | `bullmq-otel ^2` (OpenTelemetry)                                                                                                                                      |
@@ -1137,13 +1137,6 @@ allowBuilds:
 Skipping the build is also fine, but pnpm 11 still needs that answer: set `msgpackr-extract: false` there, since an
 unanswered build keeps failing the install. `msgpackr-extract` also lists prebuilt binaries as optional dependencies,
 which load without the build script; where none loads, `msgpackr` falls back to pure JavaScript.
-
-### `TS7016` for `redis-errors` with `skipLibCheck` off
-
-**Known limit.** The type declarations of `ioredis` 6.1.0 import `redis-errors`, which ships no types, so a project that
-compiles them with [`skipLibCheck`](https://www.typescriptlang.org/tsconfig/#skipLibCheck) off and `noImplicitAny` on
-reports `TS7016` inside `ioredis`. Upgrade to `ioredis` 6.1.1, where such a project compiles with no `TS7016`; or add the
-types with `npm i -D @types/redis-errors`, or set `skipLibCheck` to `true`.
 
 ### `CONNECTION_REQUIRES_NULL_RETRIES`
 
