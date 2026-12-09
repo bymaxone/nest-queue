@@ -26,7 +26,7 @@ test('moves each override of the stack to the floor of its peer range', () => {
 test('reads the workspace and the manifest of this repository', () => {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   const moved = useFloor(readFileSync('pnpm-workspace.yaml', 'utf8'), manifest.peerDependencies)
-  assert.match(moved, /^ +'ioredis': '6\.0\.0'$/m)
+  assert.match(moved, /^ +'ioredis': '6\.1\.1'$/m)
 })
 
 test('refuses a range that is not a caret range', () => {
