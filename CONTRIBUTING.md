@@ -15,7 +15,7 @@ report.
 ## Prerequisites
 
 - Node.js >= 26
-- pnpm 12, at the version `packageManager` in `package.json` pins
+- pnpm, at the version `packageManager` in `package.json` pins
 - Docker — required only for the E2E suite, which starts a real Redis via
   Testcontainers
 
