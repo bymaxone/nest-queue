@@ -913,8 +913,8 @@ check re-queues it and it runs again. **Every handler must be idempotent** — s
   DLQ, graceful shutdown).
 - **Type-level API tests** (`pnpm test:types`) pin the published signatures, so a refactor
   that widens or loosens one fails the build instead of reaching consumers.
-- **Published-shape gates**: `pnpm check:exports` resolves every entrypoint the way each
-  module-resolution mode would (`attw`, `esm-only` profile), and `pnpm smoke` resolves the packed
+- **Published-shape gates**: `pnpm check:exports` resolves every entrypoint
+  (`attw`, `esm-only` profile), and `pnpm smoke` resolves the packed
   tarball from a real consumer with `import` _and_ with `require()`.
 - **Bundle budgets** enforced by `pnpm size`.
 

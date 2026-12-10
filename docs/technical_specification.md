@@ -435,10 +435,10 @@ The package is organized in 2 subpaths with distinct responsibilities:
 
 The package uses the `exports` field of `package.json` to expose two entry points with automatic tree-shaking:
 
-| Subpath      | Entry point            | Description                                            | Dependencies               |
-| ------------ | ---------------------- | ------------------------------------------------------ | -------------------------- |
-| `.` (server) | `dist/server/index.js` | NestJS module, services, decorators, FlowProducer      | NestJS 12, bullmq, ioredis |
-| `./shared`   | `dist/shared/index.js` | Types and constants (job status, error codes, metrics) | Zero                       |
+| Subpath      | Entry point             | Description                                            | Dependencies               |
+| ------------ | ----------------------- | ------------------------------------------------------ | -------------------------- |
+| `.` (server) | `dist/server/index.mjs` | NestJS module, services, decorators, FlowProducer      | NestJS 12, bullmq, ioredis |
+| `./shared`   | `dist/shared/index.mjs` | Types and constants (job status, error codes, metrics) | Zero                       |
 
 ```json
 {

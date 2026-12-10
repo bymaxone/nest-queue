@@ -41,9 +41,8 @@ rules live alongside this file:
 
 ## Repository context
 
-A public NestJS dynamic module wrapping BullMQ. Peer deps: `@nestjs/common ^12.6.0`,
-`@nestjs/core ^12.6.0`, `bullmq ^6.0.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional
-`bullmq-otel ^2.0.0`. Zero runtime dependencies (`dependencies: {}`). Node >= 26, pnpm 12.
+A public NestJS dynamic module wrapping BullMQ. Zero runtime dependencies
+(`dependencies: {}`). Node >= 26, pnpm 12.
 Two subpaths: `.` (server) and `./shared` (dependency-free types and constants).
 
 ## Domain rules — queueing correctness
