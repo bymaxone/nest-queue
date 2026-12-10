@@ -13,6 +13,24 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-09
+
+The package moves to the current major of its stack: Node.js 26, NestJS 12 and an ESM-only build.
+
+### Changed
+
+- **Breaking:** `engines.node` is `>=26.0.0`, up from `>=24.0.0`.
+- **Breaking:** `@nestjs/common` and `@nestjs/core` peers are `^12.6.0`. NestJS 11 is no longer supported.
+- **Breaking:** the package is ESM-only. The `.cjs` bundles and `.d.cts` declarations are gone, and the `exports` map of each subpath declares `types` and `default`. `require()` still loads every subpath, through the same ESM file.
+- **Breaking:** the optional peer `@opentelemetry/api` is `^1.10.0`, up from `^1.9.0`.
+- `QueueException` removes the own `cause` property that the `HttpException` of NestJS 12 declares on every instance, so a cause the library attaches stays non-enumerable.
+
+### Apply to a derived backend
+
+- Run on Node.js 26 or later and upgrade the application to NestJS 12 together with this package.
+- A Jest suite that loads NestJS 12 runs with `node --experimental-vm-modules node_modules/jest/bin/jest.js`.
+- Replace any deep path to `dist/**/index.cjs` or `index.d.cts` with the package subpath.
+
 ## [1.3.4] — 2026-12-08
 
 The `ioredis` peer floor rises to 6.1.1. Against 1.3.3 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`.
@@ -1583,7 +1601,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...v1.3.2

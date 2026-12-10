@@ -25,11 +25,7 @@ import {
 } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
-import {
-  BasicTracerProvider,
-  InMemorySpanExporter,
-  SimpleSpanProcessor
-} from '@opentelemetry/sdk-trace-base'
+import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import { QueueException, QueueObserverRegistry, QUEUE_ERROR_CODES } from '@bymax-one/nest-queue'
 import { QueueTracingObserver } from './queue-tracing.observer'
 
@@ -40,7 +36,7 @@ beforeAll(() => {
   context.setGlobalContextManager(contextManager)
   propagation.setGlobalPropagator(new W3CTraceContextPropagator())
   trace.setGlobalTracerProvider(
-    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
+    new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
   )
 })
 

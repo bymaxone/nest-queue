@@ -7,13 +7,13 @@ import { defineConfig, type Options } from 'tsup'
  * from the host application at runtime.
  */
 const common: Options = {
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   dts: true,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',
-  outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+  outExtension: () => ({ js: '.mjs' }),
   external: [/^@nestjs\//, 'reflect-metadata', 'bullmq', 'ioredis'],
-  target: 'node24',
+  target: 'node26',
   splitting: false,
   treeshake: true,
   sourcemap: false,

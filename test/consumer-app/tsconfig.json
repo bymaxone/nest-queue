@@ -12,8 +12,7 @@
     "esModuleInterop": true,
     "skipLibCheck": false,
     "outDir": "./dist",
-    "rootDir": "./src",
-    "baseUrl": "."
+    "rootDir": "./src"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]

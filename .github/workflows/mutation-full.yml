@@ -33,6 +33,7 @@ jobs:
   full:
     uses: bymaxone/.github/.github/workflows/mutation-full.yml@v1
     with:
+      node-version: '26' # the floor `engines.node` declares
       # The ceiling is per shard job, and a cancelled run leaves no score and no baseline for the
       # week, so it stays well clear of the heaviest shard. A cold run of four shards measured, per
       # shard, the dry-run time of the shard's tests and the static mutants Stryker detected:
@@ -54,6 +55,8 @@ jobs:
       # mutant, and the score cannot notice. The specs under src/ that reach no mutated source are
       # listed in scripts/mutation-inventory.exempt.json.
       inventory: enforce
+      # NestJS 12 is ESM-only, so every Jest run needs this flag, the inventory's included.
+      inventory-node-options: --experimental-vm-modules
       # Four shards of two workers each. A worker grows to several GiB over a long run, so the workers
       # of one shard must fit one runner. The count and the concurrency are passed here, not written
       # into stryker.config.json, which the per-push incremental job and local runs share.
