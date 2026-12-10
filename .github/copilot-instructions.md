@@ -41,9 +41,9 @@ rules live alongside this file:
 
 ## Repository context
 
-A public NestJS dynamic module wrapping BullMQ. Peer deps: `@nestjs/common ^11.0.16`,
-`@nestjs/core ^11.1.18`, `bullmq ^6.0.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional
-`bullmq-otel ^2.0.0`. Zero runtime dependencies (`dependencies: {}`). Node >= 24, pnpm 11.
+A public NestJS dynamic module wrapping BullMQ. Peer deps: `@nestjs/common ^12.6.0`,
+`@nestjs/core ^12.6.0`, `bullmq ^6.0.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional
+`bullmq-otel ^2.0.0`. Zero runtime dependencies (`dependencies: {}`). Node >= 26, pnpm 12.
 Two subpaths: `.` (server) and `./shared` (dependency-free types and constants).
 
 ## Domain rules — queueing correctness
@@ -64,7 +64,7 @@ throws, and the symptom appears far from the cause.
   consumers onto separate keyspaces: jobs are enqueued and never consumed, with
   no error anywhere.
 - **Explicit `@Inject` on every injectable constructor parameter.** The library
-  ships as bundled ESM+CJS, where emitted design-time metadata cannot be relied
+  ships as a bundled ESM build, where emitted design-time metadata cannot be relied
   on; implicit token resolution breaks inside a consumer's build.
 - **Job data is opaque** — never deep-merged (prototype-pollution guard) and never
   written to a log line or an exception `details` payload.
@@ -74,9 +74,9 @@ throws, and the symptom appears far from the cause.
 - **`dependencies` stays `{}`.** Adding a runtime dependency is a breaking change
   to the supply-chain contract.
 - **`@nestjs/bullmq` is never imported** — this library fills that role.
-- **The `exports` map declares `types` per condition.** `require` must resolve to
-  `.d.cts` and `import` to `.d.ts`; a single shared `types` key hands ESM
-  declarations to a CommonJS consumer. The `pnpm check:exports` gate enforces it.
+- **The package is ESM-only.** Every subpath in the `exports` map declares `types`
+  and `default`, so `import` and `require()` load the same file. An `import`-only
+  condition makes `require()` throw. `pnpm check:exports` and `pnpm smoke` check it.
 - **Connection strings come from injected options**, never `process.env` directly,
   and are masked before reaching a log line or an error message.
 
