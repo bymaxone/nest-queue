@@ -9,8 +9,8 @@
  *   4. Tarball contents (npm pack --dry-run) contain only dist/ + meta files
  *   5. The manifest still declares an explicit empty `dependencies`
  *   6. A minimal consumer (file: link in an OS temp dir), installed on the declared peer ranges
- *      with strict peer checking, resolves every subpath through the published `exports` map, with
- *      `import` *and* with `require()`
+ *      with strict peer checking, resolves the root and `./shared` through the published `exports`
+ *      map, with `import` *and* with `require()`
  *   7. Behavioral smoke against the built artifact: forRoot wires a DynamicModule
  *      and the fail-fast validation path still throws
  *

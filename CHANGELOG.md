@@ -23,7 +23,7 @@ The package moves to the current major of its stack: Node.js 26, NestJS 12 and a
 - **Breaking:** `@nestjs/common` and `@nestjs/core` peers are `^12.6.0`. NestJS 11 is no longer supported.
 - **Breaking:** the package is ESM-only. The `.cjs` bundles and `.d.cts` declarations are gone, and the `exports` map of each subpath declares `types` and `default`. `require()` still loads every subpath, through the same ESM file.
 - **Breaking:** the optional peer `@opentelemetry/api` is `^1.10.0`, up from `^1.9.0`.
-- `QueueException` removes the own `cause` property that the `HttpException` of NestJS 12 declares on every instance, so a cause the library attaches stays non-enumerable.
+- `QueueException` removes the own `cause` property that the `HttpException` of NestJS 12 declares on every instance, so the cause of a failed read of your options, which the library defines as non-enumerable, stays non-enumerable. A cause the library assigns is enumerable.
 
 ### Apply to a derived backend
 

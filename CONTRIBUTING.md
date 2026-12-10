@@ -14,8 +14,8 @@ report.
 
 ## Prerequisites
 
-- Node.js >= 24
-- pnpm 11 (`corepack enable`)
+- Node.js >= 26
+- pnpm 12, at the version `packageManager` in `package.json` pins
 - Docker — required only for the E2E suite, which starts a real Redis via
   Testcontainers
 
@@ -59,7 +59,7 @@ surface stays minimal. Conventions live in [CLAUDE.md](./CLAUDE.md) and
   producers and consumers onto separate keyspaces, and nothing fails loudly: jobs
   are simply never consumed.
 - **Explicit `@Inject` on every injectable constructor parameter.** The library
-  ships as bundled ESM+CJS where emitted design-time metadata cannot be relied on;
+  ships as a bundled ESM build where emitted design-time metadata cannot be relied on;
   implicit token resolution breaks in a consumer's build.
 - **No runtime dependencies.** Everything is a peer dependency or a `node:`
   builtin.
@@ -77,10 +77,10 @@ All of the following must pass:
 - **Type API** — `test/types/` compiles, locking the published signatures
 - **Lint** — ESLint (zero `any`, no suppression comments)
 - **Coverage** — 100% statements / branches / functions / lines
-- **Build** — tsup produces ESM + CJS + `.d.ts` + `.d.cts` for every subpath
+- **Build** — tsup produces ESM + `.d.ts` for every subpath
 - **Size** — every subpath stays within the budget in `scripts/check-size.mjs`
-- **Exports** — `attw` resolves every entrypoint correctly in ESM and CJS
-- **Smoke** — the packed tarball resolves from a real consumer in both formats
+- **Exports** — `attw` resolves every entrypoint under the `esm-only` profile
+- **Smoke** — the packed tarball resolves from a real consumer with `import` and with `require()`
 
 The E2E suite (`pnpm test:e2e`) needs Docker and runs against a real Redis; CI
 runs it on every PR.

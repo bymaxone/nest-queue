@@ -12,9 +12,9 @@ applyTo: 'src/**/*.ts,package.json'
 - The **subpath export model** is authoritative: the root (`.`) is server-only;
   dependency-free types and constants ship under `./shared`. Nothing under
   `src/shared/` may import `bullmq`, `ioredis`, or `@nestjs/*`.
-- The `exports` map declares **`types` per condition** — `require` resolves to
-  `.d.cts`, `import` to `.d.ts`. A single shared `types` key hands ESM
-  declarations to a CommonJS consumer.
+- The package is **ESM-only**: each subpath of the `exports` map declares `types`
+  and `default`. A `require` or `import` condition, or a CommonJS build output,
+  is a regression.
 - Do not import `@nestjs/bullmq` — this library provides that role.
 
 ## NestJS shape
