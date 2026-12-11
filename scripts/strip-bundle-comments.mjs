@@ -4,7 +4,7 @@
  * @layer scripts
  *
  * tsup builds without minifying, so esbuild leaves every JSDoc block and `//` comment in
- * `dist/**\/index.mjs` and `index.cjs`. About half of those bundles' brotli size is that prose,
+ * `dist/**\/index.mjs`. About half of those bundles' brotli size is that prose,
  * which a consumer's runtime never reads: the documentation people see in an editor comes from
  * the `.d.ts` and `.d.cts` files, and this script never touches them.
  *

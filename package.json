@@ -1,6 +1,6 @@
 {
   "name": "@bymax-one/nest-queue",
-  "version": "1.3.4",
+  "version": "1.4.0",
   "description": "NestJS dynamic module wrapping BullMQ — typed jobs, flows, job schedulers, deduplication, OpenTelemetry, graceful shutdown",
   "author": "Bymax One <support@bymax.one>",
   "license": "MIT",
@@ -20,56 +20,37 @@
     "README.md",
     "CHANGELOG.md"
   ],
-  "main": "./dist/server/index.cjs",
-  "module": "./dist/server/index.mjs",
-  "types": "./dist/server/index.d.cts",
+  "main": "./dist/server/index.mjs",
+  "types": "./dist/server/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/server/index.d.ts",
-        "default": "./dist/server/index.mjs"
-      },
-      "require": {
-        "types": "./dist/server/index.d.cts",
-        "default": "./dist/server/index.cjs"
-      }
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.mjs"
     },
     "./shared": {
-      "import": {
-        "types": "./dist/shared/index.d.ts",
-        "default": "./dist/shared/index.mjs"
-      },
-      "require": {
-        "types": "./dist/shared/index.d.cts",
-        "default": "./dist/shared/index.cjs"
-      }
+      "types": "./dist/shared/index.d.ts",
+      "default": "./dist/shared/index.mjs"
     },
     "./observability": {
-      "import": {
-        "types": "./dist/observability/index.d.ts",
-        "default": "./dist/observability/index.mjs"
-      },
-      "require": {
-        "types": "./dist/observability/index.d.cts",
-        "default": "./dist/observability/index.cjs"
-      }
+      "types": "./dist/observability/index.d.ts",
+      "default": "./dist/observability/index.mjs"
     },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "shared": [
-        "./dist/shared/index.d.cts"
+        "./dist/shared/index.d.ts"
       ],
       "observability": [
-        "./dist/observability/index.d.cts"
+        "./dist/observability/index.d.ts"
       ]
     }
   },
   "scripts": {
     "build": "pnpm clean && tsup && node scripts/strip-bundle-comments.mjs",
     "check:api": "node scripts/check-api-surface.mjs",
-    "check:exports": "attw --pack .",
+    "check:exports": "attw --pack . --profile esm-only",
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
@@ -80,7 +61,7 @@
     "lint": "eslint src scripts test *.ts *.mjs && node --test scripts/check-mutation-directives.test.mjs && node --test scripts/check-trufflehog-version.test.mjs && node --test scripts/git-env-isolation.test.mjs",
     "lint:fix": "eslint src scripts test *.ts *.mjs --fix",
     "format:check": "prettier --check .",
-    "mutation:const-tables": "node scripts/mutate-const-tables.mjs -- pnpm exec jest --config jest.mutants.config.ts --findRelatedTests {file} --coverage=false --silent",
+    "mutation:const-tables": "node scripts/mutate-const-tables.mjs -- node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.mutants.config.ts --findRelatedTests {file} --coverage=false --silent",
     "mutation": "stryker run",
     "mutation:full": "node -e \"require('node:fs').rmSync('reports/stryker-incremental.json',{force:true,recursive:true})\" && stryker run",
     "mutation:dry-run": "stryker run --dryRunOnly",
@@ -89,27 +70,28 @@
     "release": "npm publish --provenance --access public",
     "size": "node scripts/check-dist-fresh.mjs --also tsup.config.ts --also package.json --also tsconfig.build.json --also tsconfig.json && node scripts/check-size.mjs",
     "smoke": "node scripts/dogfood-smoke-test.mjs",
-    "test": "jest --config jest.all.config.ts",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.all.config.ts",
     "test:all": "pnpm test && pnpm test:e2e",
-    "test:cov": "jest --coverage",
-    "test:cov:all": "jest --config jest.coverage.config.ts --coverage",
-    "test:e2e": "jest --config jest.e2e.config.ts",
+    "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test:cov:all": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.coverage.config.ts --coverage",
+    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.e2e.config.ts",
     "test:scripts": "node --test scripts/check-dist-fresh.test.mjs scripts/use-peer-floor.test.mjs",
-    "test:tooling": "jest --config jest.tooling.config.ts",
+    "test:tooling": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.tooling.config.ts",
     "test:types": "tsc --noEmit -p tsconfig.typetest.json",
-    "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json"
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "typecheck:ts6": "tsc6 --noEmit && tsc6 --noEmit -p tsconfig.server.json"
   },
   "dependencies": {},
   "peerDependencies": {
-    "@bymax-one/nest-core": "^1.6.10",
-    "@nestjs/common": "^11.0.16",
-    "@nestjs/core": "^11.1.18",
-    "@opentelemetry/api": "^1.9.0",
+    "@bymax-one/nest-core": "^1.8.0",
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/core": "^12.6.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@prometheus-io/client": "^0.16.1",
     "bullmq": "^6.0.0",
     "bullmq-otel": "^2.0.0",
     "ioredis": "^6.1.1",
-    "prom-client": "^15.0.0",
     "reflect-metadata": "^0.2.0"
   },
   "peerDependenciesMeta": {
@@ -119,10 +101,10 @@
     "@opentelemetry/api": {
       "optional": true
     },
-    "bullmq-otel": {
+    "@prometheus-io/client": {
       "optional": true
     },
-    "prom-client": {
+    "bullmq-otel": {
       "optional": true
     }
   },
@@ -130,45 +112,46 @@
     "@apollo/server": "^5.5.4",
     "@arethetypeswrong/cli": "^0.18.5",
     "@as-integrations/express5": "^1.1.2",
-    "@bymax-one/nest-cache": "1.3.2",
-    "@bymax-one/nest-core": "1.7.3",
-    "@commitlint/cli": "^21.2.1",
-    "@commitlint/config-conventional": "^21.2.0",
+    "@bymax-one/nest-cache": "1.3.3",
+    "@bymax-one/nest-core": "1.8.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@nestjs/apollo": "^13.4.5",
-    "@nestjs/common": "^11.1.28",
-    "@nestjs/core": "^11.1.28",
-    "@nestjs/graphql": "^13.4.5",
-    "@nestjs/platform-express": "^11.2.12",
-    "@nestjs/platform-fastify": "^11.2.11",
-    "@nestjs/testing": "^11.1.28",
+    "@nestjs/apollo": "^14.2.2",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/graphql": "^14.2.2",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "@nestjs/testing": "^12.6.3",
     "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/context-async-hooks": "2.12.1",
-    "@opentelemetry/core": "2.12.1",
-    "@opentelemetry/sdk-trace-base": "2.12.1",
-    "@stryker-mutator/core": "^10.0.0",
-    "@stryker-mutator/jest-runner": "^10.0.0",
+    "@opentelemetry/context-async-hooks": "3.1.2",
+    "@opentelemetry/core": "3.1.2",
+    "@opentelemetry/sdk-trace": "3.1.2",
+    "@prometheus-io/client": "0.16.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@types/jest": "^30.0.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.11",
     "@types/redis-errors": "^1.2.3",
-    "bullmq": "^6.0.0",
-    "eslint": "^10.8.1",
-    "eslint-config-prettier": "^10.1.8",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "bullmq": "^6.7.13",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
     "graphql": "^16.15.0",
     "husky": "^9.1.7",
     "ioredis": "^6.1.1",
-    "jest": "^30.0.0",
-    "jest-environment-node": "^30.4.1",
-    "lint-staged": "^17.6.1",
-    "prettier": "^3.10.1",
-    "prom-client": "15.1.3",
+    "jest": "^30.5.2",
+    "jest-environment-node": "^30.5.2",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1",
-    "testcontainers": "^12.0.4",
-    "ts-jest": "^29.4.12",
-    "tsup": "^8.3.0",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "rxjs": "^7.8.2",
+    "testcontainers": "^12.2.2",
+    "ts-jest": "^29.4.15",
+    "tsup": "^9.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.75.0"
   },
   "keywords": [
     "nestjs",
@@ -195,9 +178,9 @@
       "prettier --write"
     ]
   },
-  "packageManager": "pnpm@11.20.0",
+  "packageManager": "pnpm@12.28.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "publishConfig": {
     "access": "public",

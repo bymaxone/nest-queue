@@ -83,6 +83,9 @@ describe('E2E — a scrape of /metrics while Redis is frozen', () => {
     const healthy = await scrape()
     expect(healthy.status).toBe(200)
     expect(depthOf(healthy.body)).toHaveLength(4)
+    // Served by the registry nest-core owns, so every metric of the queue was registered on it.
+    expect(healthy.body).toContain('# TYPE bymax_queue_jobs_total counter')
+    expect(healthy.body).toContain('# TYPE bymax_queue_job_duration_seconds histogram')
 
     setFrozen(true)
     const frozen = [await scrape(), await scrape()]

@@ -19,7 +19,7 @@
   <a href="https://www.bestpractices.dev/projects/17670"><img src="https://www.bestpractices.dev/projects/17670/badge" alt="OpenSSF Best Practices" /></a>
   <a href="https://github.com/bymaxone/nest-queue/blob/main/LICENSE"><img src="https://img.shields.io/github/license/bymaxone/nest-queue?style=flat-square&colorA=000000&colorB=000000" alt="license" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
 </p>
 
 <p align="center">
@@ -73,7 +73,7 @@ peer dependencies, so you control exact versions and the supply-chain surface st
 ### 🧩 Developer Experience
 
 - ✅ **Stable error catalog** — namespaced codes exported from both subpaths, so a frontend maps a `code` without importing the server
-- ✅ **Dual-format output** — ESM + CJS with declarations for each format, verified against the packed tarball on every PR
+- ✅ **ESM output** — one ESM build with declarations, loadable with `import` or `require()`, verified against the packed tarball on every PR
 - ✅ **Opt-in observability** — OpenTelemetry passthrough via `bullmq-otel`, plus a `MetricsService` with a configurable TTL cache
 - ✅ **Typed end to end** — TypeScript `strict` with `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`; zero `any`, no `@ts-ignore` and no `eslint-disable`
 
@@ -85,11 +85,11 @@ peer dependencies, so you control exact versions and the supply-chain surface st
 error-code catalog without pulling in `bullmq`, `ioredis`, or `@nestjs/*`. Nothing under
 that subpath imports a runtime dependency.
 
-| Subpath               | Import                                | Purpose                                                                      |                                  Dependencies                                  |
-| --------------------- | ------------------------------------- | ---------------------------------------------------------------------------- | :----------------------------------------------------------------------------: |
-| **`.`**               | `@bymax-one/nest-queue`               | Full server surface: module, services, decorators, types                     |                           NestJS · BullMQ · ioredis                            |
-| **`./shared`**        | `@bymax-one/nest-queue/shared`        | Job-status union, error codes, metric and scheduler types                    |                                      none                                      |
-| **`./observability`** | `@bymax-one/nest-queue/observability` | Prometheus metrics, a readiness indicator and OpenTelemetry spans (optional) | the main entry · `@bymax-one/nest-core` · `prom-client` · `@opentelemetry/api` |
+| Subpath               | Import                                | Purpose                                                                      |                                       Dependencies                                       |
+| --------------------- | ------------------------------------- | ---------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------: |
+| **`.`**               | `@bymax-one/nest-queue`               | Full server surface: module, services, decorators, types                     |                                NestJS · BullMQ · ioredis                                 |
+| **`./shared`**        | `@bymax-one/nest-queue/shared`        | Job-status union, error codes, metric and scheduler types                    |                                           none                                           |
+| **`./observability`** | `@bymax-one/nest-queue/observability` | Prometheus metrics, a readiness indicator and OpenTelemetry spans (optional) | the main entry · `@bymax-one/nest-core` · `@prometheus-io/client` · `@opentelemetry/api` |
 
 ```
 @bymax-one/nest-queue          (server — NestJS + BullMQ + ioredis)
@@ -97,18 +97,18 @@ that subpath imports a runtime dependency.
         └── re-exports ──▶ @bymax-one/nest-queue/shared   (zero dependencies)
 ```
 
-Every entry point ships ESM **and** CommonJS with declarations for each format, so a
-`require()` consumer receives CommonJS declarations rather than ESM ones. The
-`pnpm check:exports` gate verifies this against the packed tarball.
+The package is ESM-only: every entry point ships one ESM bundle with its declarations. A
+CommonJS application loads the same file with `require()`, which Node 26 supports. The
+`pnpm check:exports` gate verifies the type resolution against the packed tarball.
 
 ### Peer dependency matrix
 
-| Subpath           | Required peers                                                                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server)      | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`                                                          |
-| `./shared`        | None                                                                                                                                                                  |
-| `./observability` | The main entry's peers, plus `@bymax-one/nest-core ^1.6.10`, `prom-client ^15` and `@opentelemetry/api ^1.9` (all optional: install them only to import this subpath) |
-| Optional          | `bullmq-otel ^2` (OpenTelemetry)                                                                                                                                      |
+| Subpath           | Required peers                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server)      | `@nestjs/common ^12.6`, `@nestjs/core ^12.6`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`                                                                              |
+| `./shared`        | None                                                                                                                                                                                |
+| `./observability` | The main entry's peers, plus `@bymax-one/nest-core ^1.8.0`, `@prometheus-io/client ^0.16.1` and `@opentelemetry/api ^1.10` (all optional: install them only to import this subpath) |
+| Optional          | `bullmq-otel ^2` (OpenTelemetry)                                                                                                                                                    |
 
 > [!IMPORTANT]
 > `reflect-metadata` is a **global polyfill the application owns** — import it once at
@@ -500,7 +500,7 @@ export class AppModule {}
 | Metric                             | Type      | Labels             | Meaning                                                                                                                                                                                                                                                                                        |
 | ---------------------------------- | --------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bymax_queue_jobs_total`           | counter   | `queue`, `outcome` | Attempts that ended in this process: `completed`, `retried` (BullMQ moved the job to be run again) or `failed` (it did not). `failed` also counts a job that failed without its processor having run.                                                                                          |
-| `bymax_queue_job_duration_seconds` | histogram | `queue`            | Time the processor ran for one attempt, with the default `prom-client` buckets.                                                                                                                                                                                                                |
+| `bymax_queue_job_duration_seconds` | histogram | `queue`            | Time the processor ran for one attempt, with the default `@prometheus-io/client` buckets.                                                                                                                                                                                                      |
 | `bymax_queue_depth`                | gauge     | `queue`, `state`   | Jobs in a queue by `waiting`, `active`, `delayed` or `failed`, read from `MetricsService`, so a scrape reads Redis at most once per `metrics.cacheTtlMs`. It has no samples while `metrics.enabled` is off, or when Redis fails the read or does not answer within `metrics.collectTimeoutMs`. |
 
 Known limit: `bymax_queue_jobs_total` has no `dead_lettered` outcome. A dead-letter queue is a recipe in this README, not something the library knows, so count its jobs from that queue.
@@ -892,8 +892,8 @@ check re-queues it and it runs again. **Every handler must be idempotent** — s
 
 ## 🧱 Tech Stack
 
-[![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![Node.js](https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
 [![BullMQ](https://img.shields.io/badge/BullMQ-6-DC382D?style=flat-square)](https://bullmq.io)
 [![ioredis](https://img.shields.io/badge/ioredis-6-DC382D?style=flat-square&logo=redis&logoColor=white)](https://github.com/redis/ioredis)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -913,9 +913,9 @@ check re-queues it and it runs again. **Every handler must be idempotent** — s
   DLQ, graceful shutdown).
 - **Type-level API tests** (`pnpm test:types`) pin the published signatures, so a refactor
   that widens or loosens one fails the build instead of reaching consumers.
-- **Published-shape gates**: `pnpm check:exports` resolves every entrypoint the way each
-  module-resolution mode would (all four `attw` quadrants green, `node10` included), and
-  `pnpm smoke` resolves the packed tarball from a real consumer in ESM _and_ CommonJS.
+- **Published-shape gates**: `pnpm check:exports` resolves every entrypoint
+  (`attw`, `esm-only` profile), and `pnpm smoke` resolves the packed
+  tarball from a real consumer with `import` _and_ with `require()`.
 - **Bundle budgets** enforced by `pnpm size`.
 
 ```bash

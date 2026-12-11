@@ -1,7 +1,7 @@
 /**
  * @fileoverview The optional `@bymax-one/nest-queue/observability` entry: Prometheus metrics,
  * a readiness indicator and OpenTelemetry spans for the queue. It needs the optional peers
- * `@bymax-one/nest-core`, `prom-client` and `@opentelemetry/api`.
+ * `@bymax-one/nest-core`, `@prometheus-io/client` and `@opentelemetry/api`.
  * @layer observability
  */
 
