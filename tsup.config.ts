@@ -32,7 +32,7 @@ export default defineConfig([
       ...(common.external ?? []),
       '@bymax-one/nest-queue',
       /^@bymax-one\/nest-core(\/|$)/,
-      'prom-client',
+      '@prometheus-io/client',
       /^@opentelemetry\//
     ]
   }

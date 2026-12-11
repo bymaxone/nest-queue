@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import { QueueObserverRegistry, type MetricsService } from '@bymax-one/nest-queue'
 import { QueueMetricsContributor } from './queue-metrics.contributor'
 

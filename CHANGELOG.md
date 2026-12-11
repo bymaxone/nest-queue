@@ -13,7 +13,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
-## [1.4.0] — 2026-12-09
+## [1.4.0] — 2026-12-11
 
 The package moves to the current major of its stack: Node.js 26, NestJS 12 and an ESM-only build.
 
@@ -23,6 +23,8 @@ The package moves to the current major of its stack: Node.js 26, NestJS 12 and a
 - **Breaking:** `@nestjs/common` and `@nestjs/core` peers are `^12.6.0`. NestJS 11 is no longer supported.
 - **Breaking:** the package is ESM-only. The `.cjs` bundles and `.d.cts` declarations are gone, and the `exports` map of each subpath declares `types` and `default`. `require()` still loads every subpath, through the same ESM file.
 - **Breaking:** the optional peer `@opentelemetry/api` is `^1.10.0`, up from `^1.9.0`.
+- **Breaking:** the optional peer `prom-client` is replaced by `@prometheus-io/client ^0.16.1`, the name the Prometheus project publishes its Node.js client under.
+- **Breaking:** the optional peer `@bymax-one/nest-core` is `^1.8.0`, up from `^1.6.10`. 1.8.0 serves a `@prometheus-io/client` registry.
 - `QueueException` removes the own `cause` property that the `HttpException` of NestJS 12 declares on every instance, so the cause of a failed read of your options, which the library defines as non-enumerable, stays non-enumerable. A cause the library assigns is enumerable.
 
 ### Apply to a derived backend
@@ -30,6 +32,7 @@ The package moves to the current major of its stack: Node.js 26, NestJS 12 and a
 - Run on Node.js 26 or later and upgrade the application to NestJS 12 together with this package.
 - A Jest suite that loads NestJS 12 runs with `node --experimental-vm-modules node_modules/jest/bin/jest.js`.
 - Replace any deep path to `dist/**/index.cjs` or `index.d.cts` with the package subpath.
+- If you import `@bymax-one/nest-queue/observability`: remove `prom-client`, install `@prometheus-io/client` and `@bymax-one/nest-core` 1.8.0 or later, and change your own `prom-client` imports to `@prometheus-io/client`. Metrics registered on a `prom-client` registry are not served by the one `@bymax-one/nest-core` owns.
 
 ## [1.3.4] — 2026-12-08
 

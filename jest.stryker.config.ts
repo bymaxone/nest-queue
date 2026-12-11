@@ -8,7 +8,9 @@ import base from './jest.config.ts'
 const config: Config = {
   ...base,
   collectCoverage: false,
-  coverageThreshold: undefined
+  coverageThreshold: undefined,
+  // A stall on watchman's cookie file turns a mutant a test would kill into a Timeout.
+  watchman: false
 }
 
 export default config

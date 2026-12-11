@@ -85,11 +85,11 @@ peer dependencies, so you control exact versions and the supply-chain surface st
 error-code catalog without pulling in `bullmq`, `ioredis`, or `@nestjs/*`. Nothing under
 that subpath imports a runtime dependency.
 
-| Subpath               | Import                                | Purpose                                                                      |                                  Dependencies                                  |
-| --------------------- | ------------------------------------- | ---------------------------------------------------------------------------- | :----------------------------------------------------------------------------: |
-| **`.`**               | `@bymax-one/nest-queue`               | Full server surface: module, services, decorators, types                     |                           NestJS · BullMQ · ioredis                            |
-| **`./shared`**        | `@bymax-one/nest-queue/shared`        | Job-status union, error codes, metric and scheduler types                    |                                      none                                      |
-| **`./observability`** | `@bymax-one/nest-queue/observability` | Prometheus metrics, a readiness indicator and OpenTelemetry spans (optional) | the main entry · `@bymax-one/nest-core` · `prom-client` · `@opentelemetry/api` |
+| Subpath               | Import                                | Purpose                                                                      |                                       Dependencies                                       |
+| --------------------- | ------------------------------------- | ---------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------: |
+| **`.`**               | `@bymax-one/nest-queue`               | Full server surface: module, services, decorators, types                     |                                NestJS · BullMQ · ioredis                                 |
+| **`./shared`**        | `@bymax-one/nest-queue/shared`        | Job-status union, error codes, metric and scheduler types                    |                                           none                                           |
+| **`./observability`** | `@bymax-one/nest-queue/observability` | Prometheus metrics, a readiness indicator and OpenTelemetry spans (optional) | the main entry · `@bymax-one/nest-core` · `@prometheus-io/client` · `@opentelemetry/api` |
 
 ```
 @bymax-one/nest-queue          (server — NestJS + BullMQ + ioredis)
@@ -103,12 +103,12 @@ CommonJS application loads the same file with `require()`, which Node 26 support
 
 ### Peer dependency matrix
 
-| Subpath           | Required peers                                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server)      | `@nestjs/common ^12.6`, `@nestjs/core ^12.6`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`                                                                 |
-| `./shared`        | None                                                                                                                                                                   |
-| `./observability` | The main entry's peers, plus `@bymax-one/nest-core ^1.6.10`, `prom-client ^15` and `@opentelemetry/api ^1.10` (all optional: install them only to import this subpath) |
-| Optional          | `bullmq-otel ^2` (OpenTelemetry)                                                                                                                                       |
+| Subpath           | Required peers                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server)      | `@nestjs/common ^12.6`, `@nestjs/core ^12.6`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`                                                                              |
+| `./shared`        | None                                                                                                                                                                                |
+| `./observability` | The main entry's peers, plus `@bymax-one/nest-core ^1.8.0`, `@prometheus-io/client ^0.16.1` and `@opentelemetry/api ^1.10` (all optional: install them only to import this subpath) |
+| Optional          | `bullmq-otel ^2` (OpenTelemetry)                                                                                                                                                    |
 
 > [!IMPORTANT]
 > `reflect-metadata` is a **global polyfill the application owns** — import it once at
@@ -500,7 +500,7 @@ export class AppModule {}
 | Metric                             | Type      | Labels             | Meaning                                                                                                                                                                                                                                                                                        |
 | ---------------------------------- | --------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bymax_queue_jobs_total`           | counter   | `queue`, `outcome` | Attempts that ended in this process: `completed`, `retried` (BullMQ moved the job to be run again) or `failed` (it did not). `failed` also counts a job that failed without its processor having run.                                                                                          |
-| `bymax_queue_job_duration_seconds` | histogram | `queue`            | Time the processor ran for one attempt, with the default `prom-client` buckets.                                                                                                                                                                                                                |
+| `bymax_queue_job_duration_seconds` | histogram | `queue`            | Time the processor ran for one attempt, with the default `@prometheus-io/client` buckets.                                                                                                                                                                                                      |
 | `bymax_queue_depth`                | gauge     | `queue`, `state`   | Jobs in a queue by `waiting`, `active`, `delayed` or `failed`, read from `MetricsService`, so a scrape reads Redis at most once per `metrics.cacheTtlMs`. It has no samples while `metrics.enabled` is off, or when Redis fails the read or does not answer within `metrics.collectTimeoutMs`. |
 
 Known limit: `bymax_queue_jobs_total` has no `dead_lettered` outcome. A dead-letter queue is a recipe in this README, not something the library knows, so count its jobs from that queue.

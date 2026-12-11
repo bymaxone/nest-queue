@@ -46,7 +46,7 @@ jobs:
       # infrastructure blip instead of a budget.
       mutation-timeout-minutes: 90
       # pnpm overrides pin bullmq, bullmq-otel and ioredis, which this input refuses: see `peer-floor` below.
-      peer-floor: '@bymax-one/nest-core @nestjs/common @nestjs/core @opentelemetry/api prom-client'
+      peer-floor: '@bymax-one/nest-core @nestjs/common @nestjs/core @opentelemetry/api @prometheus-io/client'
 
   # On the default branch a run that would be cold is left to mutation-full, which this job starts.
   full-mutation:

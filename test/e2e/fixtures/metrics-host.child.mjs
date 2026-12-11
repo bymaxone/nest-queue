@@ -1,7 +1,7 @@
 /**
  * @fileoverview A host that serves `/metrics` through `@bymax-one/nest-core` with the queue's
  * observability module, on the built package and in plain Node, where nest-core can import
- * `prom-client`. It prints `READY <url>` once a job waits in the `orders` queue, and closes the
+ * `@prometheus-io/client`. It prints `READY <url>` once a job waits in the `orders` queue, and closes the
  * application and exits when its standard input ends.
  * @layer test/e2e/fixtures
  */

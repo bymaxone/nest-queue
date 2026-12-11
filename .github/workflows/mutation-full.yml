@@ -35,22 +35,11 @@ jobs:
     with:
       node-version: '26' # the floor `engines.node` declares
       # The ceiling is per shard job, and a cancelled run leaves no score and no baseline for the
-      # week, so it stays well clear of the heaviest shard. A cold run of four shards measured, per
-      # shard, the dry-run time of the shard's tests and the static mutants Stryker detected:
-      #   shard  mutants  static  dry run (net)  mutation time
-      #   1        151   not flagged   4.9 s     824 s (10.9 s per mutant per worker)
-      #   2        691      133        7.8 s     over 23 minutes, not finished
-      #   3        848      161        9.7 s     over 23 minutes, not finished
-      #   4        927      348       10.6 s     over 23 minutes, not finished
-      # A static mutant runs the whole shard suite. Shard 1's 10.9 s per mutant per worker is 2.2
-      # times its net dry-run time, and that ratio is taken as the cost of one static mutant in every
-      # shard. A shard is therefore estimated as
-      # (static x net x 2.2 + other mutants x 3.9 s) / 2 workers, where 3.9 s is the per-mutant
-      # average of an earlier cold run (917 s, 2 workers, about 465 mutants a shard): about 37, 51
-      # and 86 minutes for shards 2, 3 and 4. The ceiling is 1.5 times the slowest, rounded up. The
-      # unfinished shards give only a lower bound, so the estimate is to be checked against the job
-      # durations of a scored run, and re-measured whenever the source grows.
-      timeout-minutes: 130
+      # week. This stack (ESM Jest, a test runner restarted every two mutants) has not been timed
+      # here yet, and the first full run after a Stryker config change keeps every file whole in one
+      # shard, so the ceiling is loose, under the 360 minutes a hosted job may take. It is set from
+      # the shard durations of the second completed full run on `main`.
+      timeout-minutes: 350
       # A unit test the cold run did not run fails the job: it would never be held to killing a
       # mutant, and the score cannot notice. The specs under src/ that reach no mutated source are
       # listed in scripts/mutation-inventory.exempt.json.

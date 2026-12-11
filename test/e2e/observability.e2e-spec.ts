@@ -15,7 +15,7 @@ import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentele
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import { Redis } from 'ioredis'
 import { BymaxQueueModule, QueueService, WorkerRegistry } from '@bymax-one/nest-queue'
 import {
