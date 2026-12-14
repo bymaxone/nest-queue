@@ -35,9 +35,10 @@ jobs:
     with:
       node-version: '26' # the floor `engines.node` declares
       # The ceiling applies to each shard job, and a cancelled run leaves no score and no baseline
-      # for the week. A run is slowest when a Stryker config change makes it cold: every file then
-      # stays whole in one shard. The ceiling is therefore kept loose, under the 360 minutes a hosted
-      # job may take. To recalibrate it, set it to twice the slowest shard of a completed full run.
+      # for the week. Every run is cold. It is slowest right after a Stryker config change, when the
+      # planner cannot split heavy files and every file stays whole in one shard. The ceiling is
+      # therefore kept loose, under the 360 minutes a hosted job may take. To recalibrate it, set it
+      # to twice the slowest shard of a completed full run.
       timeout-minutes: 350
       # A unit test the cold run did not run fails the job: it would never be held to killing a
       # mutant, and the score cannot notice. The specs under src/ that reach no mutated source are

@@ -13,7 +13,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
-## [1.4.0] — 2026-12-11
+## [1.4.0] — 2026-12-14
 
 The package moves to the current major of its stack: Node.js 26, NestJS 12 and an ESM-only build.
 
