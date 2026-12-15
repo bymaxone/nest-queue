@@ -19,7 +19,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ### Changed
 
-- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. It applies to the queue name of every `QueueService` call, to a worker's and a queue-events subscription's queue name, to `jobId`, `parent.id` and `deduplication.id` in the options of a job (single, bulk and every node of a flow tree), to `queueName` and `prefix` on every flow node, to the `schedulerId` of `upsertJobScheduler` and `removeJobScheduler`, to the `jobId` of `getJob`, and to the module `prefix`. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
+- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. It applies to the queue name of every `QueueService` call, to a worker's and a queue-events subscription's queue name, to `jobId`, `parent.id` and `deduplication.id` in the options of a job (single, bulk and every node of a flow tree), to `queueName` and `prefix` on every flow node, to the `schedulerId` of `upsertJobScheduler` and `removeJobScheduler`, to the `jobId` of `getJob`, and to the module `prefix`, and to `jobId`, `parent.id` and `deduplication.id` in the module `defaultJobOptions`. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
 
 ### Apply to a derived backend
 

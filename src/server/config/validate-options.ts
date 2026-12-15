@@ -74,6 +74,15 @@ function checkDrainTimeout(drainTimeoutMs: number | undefined): void {
   checkTimerDelay('shutdown.drainTimeoutMs', drainTimeoutMs)
 }
 
+/** Refuse default job options BullMQ would drop or fail on, and ids that are not well-formed UTF-16. */
+function checkJobDefaults(defaults: BymaxQueueModuleOptions['defaultJobOptions']): void {
+  const problem = jobOptionsProblem(defaults, 'defaultJobOptions')
+  if (problem !== undefined) invalid(problem)
+  assertWellFormed(defaults?.jobId, 'defaultJobOptions.jobId')
+  assertWellFormed(defaults?.parent?.id, 'defaultJobOptions.parent.id')
+  assertWellFormed(defaults?.deduplication?.id, 'defaultJobOptions.deduplication.id')
+}
+
 /**
  * Whether ioredis can parse `url`. It reads a `redis://` or `rediss://` URL as it is and prefixes
  * every other string with a scheme (`redis:` for `//host`, `redis://` otherwise) before handing it
@@ -155,8 +164,7 @@ export function validateOptions(given: BymaxQueueModuleOptions): void {
 
   checkMetrics(opts.metrics)
 
-  const jobDefaults = jobOptionsProblem(opts.defaultJobOptions, 'defaultJobOptions')
-  if (jobDefaults !== undefined) invalid(jobDefaults)
+  checkJobDefaults(opts.defaultJobOptions)
 
   for (const key of TIMER_DELAY_KEYS) {
     checkTimerDelay(key, opts[key])

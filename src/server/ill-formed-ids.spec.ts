@@ -194,6 +194,20 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     expect(built).toEqual([])
   })
 
+  it.each([
+    ['defaultJobOptions.jobId', { jobId: bad }],
+    ['defaultJobOptions.parent.id', { parent: { id: bad, queue: 'q' } }],
+    ['defaultJobOptions.deduplication.id', { deduplication: { id: bad } }]
+  ])('is refused in the module %s', async (field, defaults) => {
+    const error = await refusal(() => {
+      validateOptions({
+        connection: { url: 'redis://localhost:6379' },
+        defaultJobOptions: defaults
+      })
+    })
+    expectRefused(error, field)
+  })
+
   it('is refused as the module prefix', async () => {
     const error = await refusal(() => {
       validateOptions({ connection: { url: 'redis://localhost:6379' }, prefix: bad })
@@ -215,7 +229,11 @@ describe.each(WELL_FORMED)('a well-formed string (%j)', (good) => {
     expect(() => assertFlowTree({ name: 'p', queueName: good, prefix: good }, 'flow')).not.toThrow()
     expect(() => new QueueEventsRegistry(connection(), options()).getOrCreate(good)).not.toThrow()
     expect(() => {
-      validateOptions({ connection: { url: 'redis://localhost:6379' }, prefix: good })
+      validateOptions({
+        connection: { url: 'redis://localhost:6379' },
+        prefix: good,
+        defaultJobOptions: { deduplication: { id: good } }
+      })
     }).not.toThrow()
   })
 })
