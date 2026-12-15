@@ -12,7 +12,7 @@ describe('mutation scope data', () => {
     expect(EXPECTED).toStrictEqual({
       entries: 3,
       includes: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts'],
-      shipped: 75
+      shipped: 76
     })
   })
 })

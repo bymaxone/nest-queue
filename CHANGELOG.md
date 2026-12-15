@@ -13,7 +13,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
-## [1.4.0] — 2026-12-14
+## [1.5.0] — 2026-12-15
 
 The package moves to the current major of its stack: Node.js 26, NestJS 12 and an ESM-only build.
 
@@ -33,6 +33,24 @@ The package moves to the current major of its stack: Node.js 26, NestJS 12 and a
 - A Jest suite that loads NestJS 12 runs with `node --experimental-vm-modules node_modules/jest/bin/jest.js`.
 - Replace any deep path to `dist/**/index.cjs` or `index.d.cts` with the package subpath.
 - If you import `@bymax-one/nest-queue/observability`: remove `prom-client`, install `@prometheus-io/client` and `@bymax-one/nest-core` 1.8.0 or later, and change your own `prom-client` imports to `@prometheus-io/client`. Metrics registered on a `prom-client` registry are not served by the one `@bymax-one/nest-core` owns.
+
+## [1.4.0] — 2026-12-15
+
+Against 1.3.4 the public surface is unchanged. Ids and job names that feed a Redis key or pick a handler are validated more strictly.
+
+### Security
+
+- A queue name, job id, parent id, scheduler id, deduplication id or key prefix holding an unpaired UTF-16 surrogate is refused before BullMQ is asked anything. BullMQ encodes a Redis key as UTF-8, which writes every lone surrogate as U+FFFD, so two strings that differ only in a lone surrogate, or in a lone surrogate and a real U+FFFD, named the same key: the same job, the same scheduler record, the same deduplication window or the same queue. This is hardening, not a reported vulnerability.
+
+### Changed
+
+- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
+- A job name holding a lone surrogate is refused wherever a job name is accepted, since a name round-trips through Redis as U+FFFD and picks the handler.
+- A scheduler `template.opts` runs the same checks as a job's options, before the queue is built. A template carrying a reserved `jobId` or an invalid option value is now refused, as it is for a job; it was passed through before.
+
+### Apply to a derived backend
+
+- Ids that come from your own data and could carry unpaired surrogates (text cut at a code unit, or decoded from a lossy source) now fail with `INVALID_OPTIONS` where they were accepted before. Run `String.prototype.toWellFormed()` on such an id first if you want it replaced by U+FFFD rather than refused.
 
 ## [1.3.4] — 2026-12-08
 
@@ -1604,7 +1622,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...v1.3.3

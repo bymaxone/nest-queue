@@ -37,6 +37,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_WORKER_CONCURRENCY } from '../constants/default-options'
 import { disconnectUnlessEnded } from '../utils/disconnect-unless-ended'
 import { redactRedisError } from '../utils/redact-redis-error'
+import { assertWellFormed } from '../utils/assert-well-formed'
 
 /**
  * Configuration for registering an in-process (NestJS-DI-backed) worker.
@@ -155,6 +156,7 @@ export class WorkerRegistry {
       ProgrammaticWorkerConfig<TData, TResult>['handler'],
       ProgrammaticWorkerConfig<TData, TResult>['options']
     ]
+    assertWellFormed(queueName, 'queueName')
     const options = snapshotWorkerOptions(rawOptions)
     this.guardDuplicate(queueName)
     this.validateOptions(options)
@@ -211,6 +213,7 @@ export class WorkerRegistry {
       SandboxedWorkerConfig['processorFile'],
       SandboxedWorkerConfig['options']
     ]
+    assertWellFormed(queueName, 'queueName')
     const options = snapshotWorkerOptions(rawOptions, 'useWorkerThreads')
     if (options?.jobTimeoutMs !== undefined) {
       throw new QueueException(

@@ -156,7 +156,8 @@ const NESTED_JOB_OPTION_KEYS: readonly (readonly [string, readonly string[]])[] 
   ['backoff', ['type', 'delay', 'jitter']],
   ['removeOnComplete', ['age', 'count']],
   ['removeOnFail', ['age', 'count']],
-  ['parent', ['id', 'queue']]
+  ['parent', ['id', 'queue']],
+  ['deduplication', ['id', 'ttl', 'extend', 'replace', 'reschedule', 'keepLastIfActive']]
 ]
 
 /** The objects a group of job options holds, each read once, in a copy that keeps the rest as it is. */

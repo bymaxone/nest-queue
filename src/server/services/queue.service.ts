@@ -28,9 +28,10 @@ import { MAX_BULK_SIZE } from '../constants/default-options'
 import { assertPageWindow } from '../utils/assert-page-window'
 import { assertPrototypeClean } from '../connection/prototype-guard'
 import { assertJobInputs } from '../utils/assert-job-inputs'
+import { assertWellFormed } from '../utils/assert-well-formed'
 import { readBulkJobs } from '../utils/read-bulk-jobs'
 import { guarded, invalidRepeat } from '../config/guarded-read'
-import { readKeysOf, snapshotJobOptions } from '../config/snapshot-options'
+import { readKeysOf } from '../config/snapshot-options'
 import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
 import { QueueObserverRegistry, type TraceCarrier } from '../observability/queue-observer'
@@ -124,6 +125,7 @@ export class QueueService {
     run: (carrier: TraceCarrier) => Promise<T>
   ): Promise<T> {
     if (this.observers === undefined) return run({})
+    assertWellFormed(queueName, 'queueName')
     const info = jobName === undefined ? { queue: queueName } : { queue: queueName, job: jobName }
     return this.observers.traceEnqueue(info, run)
   }
@@ -145,6 +147,7 @@ export class QueueService {
     queueName: string,
     overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
   ): Queue<TData, TResult> {
+    assertWellFormed(queueName, 'queueName')
     const existing = this.#queues.get(queueName)
     // The cache is keyed by name and holds default-generic Queues; the caller
     // declares the payload generics, which BullMQ's invariant generics cannot
@@ -177,6 +180,7 @@ export class QueueService {
    * run later, which would turn its retry into a duplicate.
    */
   private call<T>(operation: string, queueName: string, run: () => Promise<T>): Promise<T> {
+    assertWellFormed(queueName, 'queueName')
     let expired = false
     const attempt = async (): Promise<T> => {
       await own(this.afterReady(queueName))
@@ -272,6 +276,7 @@ export class QueueService {
     options?: JobsOptions
   ): Promise<TypedJob<TData, TResult>> {
     assertPrototypeClean()
+    assertWellFormed(jobName, 'jobName')
     const checked = assertJobInputs(options, 'options')
     const job = await this.observed(queueName, jobName, (carrier) =>
       this.call('enqueue', queueName, () =>
@@ -299,9 +304,10 @@ export class QueueService {
   ): Promise<TypedJob<TData, TResult>[]> {
     assertPrototypeClean()
     const copied = readBulkJobs(jobs, MAX_BULK_SIZE)
-    const checked = copied.map((job, index) =>
-      assertJobInputs(job.options, `jobs[${String(index)}].options`)
-    )
+    const checked = copied.map((job, index) => {
+      assertWellFormed(job.name, `jobs[${String(index)}].name`)
+      return assertJobInputs(job.options, `jobs[${String(index)}].options`)
+    })
     try {
       const created = await this.observed(queueName, undefined, (carrier) =>
         this.call('enqueueBulk', queueName, () =>
@@ -344,6 +350,7 @@ export class QueueService {
     jobId: string
   ): Promise<TypedJob<TData, TResult> | null> {
     // A reserved id can never be a job, so there is nothing to read; the key under it is not a job hash.
+    assertWellFormed(jobId, 'jobId')
     if (isReservedJobId(jobId)) return null
     const job = await this.call('getJob', queueName, () => this.queueFor(queueName).getJob(jobId))
     return (job as TypedJob<TData, TResult> | undefined) ?? null
@@ -425,12 +432,14 @@ export class QueueService {
     )
     repeat = given.repeat
     template = given.template
+    assertWellFormed(schedulerId, 'schedulerId')
+    assertWellFormed(template?.name, 'template.name')
     validateJobSchedulerOptions(repeat)
+    const templateOptions = assertJobInputs(template?.opts, 'template.opts')
     // The cache holds default-generic queues; the caller declares the payload
     // generics, which BullMQ's invariant `ExtractDataType` cannot narrow. The
     // returned job is re-projected onto the requested generics (unchanged at runtime).
     const queue = this.queueFor(queueName)
-    const templateOptions = snapshotJobOptions(template?.opts)
     const jobTemplate = {
       name: template?.name ?? schedulerId,
       data: template?.data ?? {},
@@ -451,6 +460,7 @@ export class QueueService {
    * @returns `true` when a scheduler was removed, `false` otherwise.
    */
   async removeJobScheduler(queueName: string, schedulerId: string): Promise<boolean> {
+    assertWellFormed(schedulerId, 'schedulerId')
     return this.call('removeJobScheduler', queueName, () =>
       this.queueFor(queueName).removeJobScheduler(schedulerId)
     )

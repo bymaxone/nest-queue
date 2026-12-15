@@ -28,6 +28,7 @@ import type {
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { DEFAULT_WORKER_CONCURRENCY } from '../constants/default-options'
+import { assertWellFormed } from '../utils/assert-well-formed'
 import { logEvent, logFailure, QUEUE_LOG_EVENTS, writeLog } from '../utils/log-event'
 import { own, reportFailure } from '../utils/bounded-wait'
 import { NativePromise, requireOwnValue } from '../connection/prototype-guard'
@@ -213,6 +214,7 @@ export class ProcessorDiscoveryService implements OnModuleInit {
       if (typeof method !== 'function') continue
       const fn = (method as Handler).bind(instance)
       if (jobName !== undefined) {
+        assertWellFormed(jobName, '@Process jobName')
         namedHandlers.set(jobName, fn)
       } else {
         catchAll = fn
