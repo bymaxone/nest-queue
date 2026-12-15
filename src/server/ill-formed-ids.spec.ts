@@ -15,6 +15,8 @@ import type { Redis } from 'ioredis'
 import { QueueService } from './services/queue.service'
 import { WorkerRegistry } from './services/worker-registry.service'
 import { ProcessorDiscoveryService } from './services/processor-discovery.service'
+import { QueueObserverRegistry } from './observability/queue-observer'
+import { hasLoneSurrogate } from './utils/assert-well-formed'
 import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { validateOptions } from './config/validate-options'
 import { snapshotJobOptions, snapshotOptions } from './config/snapshot-options'
@@ -245,6 +247,13 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     }
   )
 
+  it('is refused as a queue name before an observer of the enqueue sees it', async () => {
+    const service = new QueueService(connection(), options(), new QueueObserverRegistry())
+    expectRefused(await refusal(() => service.enqueue(bad, 'job', {})), 'queueName')
+    expectRefused(await refusal(() => service.enqueueBulk(bad, [])), 'queueName')
+    expect(built).toEqual([])
+  })
+
   it('refuses a scheduler template option BullMQ would drop, as it does for a job', async () => {
     const service = new QueueService(connection(), options())
     const error = await refusal(() =>
@@ -254,6 +263,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     expect(error?.getResponse()).toMatchObject({
       error: { code: QUEUE_ERROR_CODES.INVALID_OPTIONS }
     })
+    expect(JSON.stringify(error?.getResponse())).toContain('template.opts.delay')
     expect(built).toEqual([])
   })
 
@@ -419,5 +429,14 @@ describe.each(WELL_FORMED)('a well-formed string (%j)', (good) => {
         defaultJobOptions: { deduplication: { id: good } }
       })
     }).not.toThrow()
+  })
+})
+
+describe('what counts as a lone surrogate', () => {
+  it('is a string with an unpaired surrogate, and nothing a string conversion would turn into one', () => {
+    expect(hasLoneSurrogate(HIGH)).toBe(true)
+    expect(hasLoneSurrogate([HIGH])).toBe(false)
+    expect(hasLoneSurrogate({ toString: () => HIGH })).toBe(false)
+    expect(hasLoneSurrogate(undefined)).toBe(false)
   })
 })

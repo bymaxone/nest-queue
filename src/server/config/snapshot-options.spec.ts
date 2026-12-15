@@ -248,3 +248,26 @@ describe('a job option the host defined as a getter or a hidden field is not dro
     expect({ ...copy.defaultJobOptions }).toEqual({ [key]: value })
   })
 })
+
+describe('a deduplication option the host defined on a class prototype is not dropped', () => {
+  const given: [string, unknown][] = [
+    ['id', 'once'],
+    ['ttl', 5000],
+    ['extend', true],
+    ['replace', true],
+    ['reschedule', true],
+    ['keepLastIfActive', true]
+  ]
+
+  it.each(given)('keeps deduplication.%s defined as a getter', (key, value) => {
+    class Deduplication {
+      get [key](): unknown {
+        return value
+      }
+    }
+
+    const copy = snapshotJobOptions({ deduplication: new Deduplication() } as JobsOptions)
+
+    expect({ ...copy.deduplication }).toEqual({ [key]: value })
+  })
+})
