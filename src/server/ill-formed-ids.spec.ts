@@ -16,7 +16,7 @@ import { QueueService } from './services/queue.service'
 import { WorkerRegistry } from './services/worker-registry.service'
 import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { validateOptions } from './config/validate-options'
-import { snapshotOptions } from './config/snapshot-options'
+import { snapshotJobOptions, snapshotOptions } from './config/snapshot-options'
 import { assertJobInputs, assertFlowTree } from './utils/assert-job-inputs'
 import { QueueException } from './errors/queue-exception'
 import { QUEUE_ERROR_CODES } from './constants/error-codes'
@@ -249,6 +249,83 @@ describe('a deduplication id that changes between reads', () => {
     expect(kept?.deduplication?.id).toBe('ok')
   })
 })
+
+/** The nested job-option objects the checks read, each with one field that answers differently on a later read. */
+const NESTED_OPTIONS = [
+  ['parent', 'id', { queue: 'q' }, 'p', `a${HIGH}`],
+  ['parent', 'queue', { id: 'p' }, 'q', `a${HIGH}`],
+  ['deduplication', 'id', {}, 'ok', `a${HIGH}`],
+  ['backoff', 'delay', { type: 'fixed' }, 500, -1],
+  ['removeOnComplete', 'count', {}, 10, -1],
+  ['removeOnFail', 'age', {}, 60, -1]
+] as const
+
+/** An object holding `rest` and a `field` that answers `good` once and `bad` on every later read. */
+function flippingObject(
+  field: string,
+  rest: object,
+  good: unknown,
+  bad: unknown
+): Record<string, unknown> {
+  let reads = 0
+  return Object.defineProperty({ ...rest }, field, {
+    enumerable: true,
+    get: () => {
+      reads += 1
+      return reads === 1 ? good : bad
+    }
+  })
+}
+
+type NestedRead = (nested: object, name: string) => unknown
+
+/** Each place the library reads job options once: a single job, a flow root, a flow child, the module defaults and a scheduler template. */
+const NESTED_READS: readonly (readonly [string, NestedRead])[] = [
+  ['a job', (nested, name): unknown => assertJobInputs({ [name]: nested }, 'options')],
+  [
+    'a flow root',
+    (nested, name): unknown =>
+      assertFlowTree({ name: 'f', queueName: 'q', opts: { [name]: nested } }, 'flow').opts
+  ],
+  [
+    'a flow child',
+    (nested, name): unknown =>
+      assertFlowTree(
+        {
+          name: 'f',
+          queueName: 'q',
+          children: [{ name: 'c', queueName: 'q', opts: { [name]: nested } }]
+        },
+        'flow'
+      ).children?.[0]?.opts
+  ],
+  [
+    'the module defaults',
+    (nested, name): unknown =>
+      snapshotOptions({
+        connection: { url: 'redis://localhost:6379' },
+        defaultJobOptions: { [name]: nested }
+      }).defaultJobOptions
+  ],
+  ['a scheduler template', (nested, name): unknown => snapshotJobOptions({ [name]: nested })]
+]
+
+describe.each(NESTED_OPTIONS)(
+  '%s.%s that answers differently on a later read',
+  (name, field, rest, good, bad) => {
+    it.each(NESTED_READS)(
+      'is read once in %s, so what was checked is what is kept',
+      (_place, read) => {
+        const kept = read(flippingObject(field, rest, good, bad), name) as Record<
+          string,
+          Record<string, unknown>
+        >
+        expect(kept[name]?.[field]).toBe(good)
+        expect(kept[name]?.[field]).toBe(good)
+      }
+    )
+  }
+)
 
 describe.each(WELL_FORMED)('a well-formed string (%j)', (good) => {
   it('is accepted wherever a lone surrogate is refused', async () => {
