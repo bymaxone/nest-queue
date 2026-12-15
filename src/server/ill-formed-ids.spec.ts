@@ -135,6 +135,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
   it.each([
     ['options.jobId', { jobId: bad }],
     ['options.parent.id', { parent: { id: bad, queue: 'q' } }],
+    ['options.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['options.deduplication.id', { deduplication: { id: bad } }]
   ])(
     'is refused in %s, on enqueue, bulk enqueue and flow-free option checks',
@@ -197,6 +198,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
   it.each([
     ['defaultJobOptions.jobId', { jobId: bad }],
     ['defaultJobOptions.parent.id', { parent: { id: bad, queue: 'q' } }],
+    ['defaultJobOptions.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['defaultJobOptions.deduplication.id', { deduplication: { id: bad } }]
   ])('is refused in the module %s', async (field, defaults) => {
     const error = await refusal(() => {

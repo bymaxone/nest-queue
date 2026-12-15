@@ -80,6 +80,7 @@ function checkJobDefaults(defaults: BymaxQueueModuleOptions['defaultJobOptions']
   if (problem !== undefined) invalid(problem)
   assertWellFormed(defaults?.jobId, 'defaultJobOptions.jobId')
   assertWellFormed(defaults?.parent?.id, 'defaultJobOptions.parent.id')
+  assertWellFormed(defaults?.parent?.queue, 'defaultJobOptions.parent.queue')
   assertWellFormed(defaults?.deduplication?.id, 'defaultJobOptions.deduplication.id')
 }
 

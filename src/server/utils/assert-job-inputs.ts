@@ -26,6 +26,7 @@ function checkJobInputs(options: JobsOptions | undefined, path: string): void {
   if (problem !== undefined) invalid(problem)
   assertWellFormed(options?.jobId, 'options.jobId')
   assertWellFormed(options?.parent?.id, 'options.parent.id')
+  assertWellFormed(options?.parent?.queue, 'options.parent.queue')
   assertWellFormed(options?.deduplication?.id, 'options.deduplication.id')
   assertJobIdAllowed(options?.jobId)
   assertJobIdAllowed(options?.parent?.id, 'parent.id')
