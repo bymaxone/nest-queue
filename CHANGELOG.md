@@ -15,11 +15,11 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ### Security
 
-- A queue name, job id, parent id, scheduler id, deduplication id or key prefix holding an unpaired UTF-16 surrogate is refused before BullMQ is asked anything. BullMQ encodes a Redis key as UTF-8, which writes every lone surrogate as U+FFFD, so two strings that differ only in a lone surrogate, or in a lone surrogate and a real U+FFFD, named the same key: the same job, the same scheduler record, the same deduplication window or the same queue. Reaching another caller's key needed that caller's own id to be ill-formed. This is hardening, not a reported vulnerability.
+- A queue name, job id, parent id, scheduler id, deduplication id or key prefix holding an unpaired UTF-16 surrogate is refused before BullMQ is asked anything. BullMQ encodes a Redis key as UTF-8, which writes every lone surrogate as U+FFFD, so two strings that differ only in a lone surrogate, or in a lone surrogate and a real U+FFFD, named the same key: the same job, the same scheduler record, the same deduplication window or the same queue. This is hardening, not a reported vulnerability.
 
 ### Changed
 
-- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. It applies to the queue name of every `QueueService` call, to a worker's and a queue-events subscription's queue name, to `jobId`, `parent.id` and `deduplication.id` in the options of a job (single, bulk and every node of a flow tree), to `queueName` and `prefix` on every flow node, to the `schedulerId` of `upsertJobScheduler` and `removeJobScheduler`, to the `jobId` of `getJob`, and to the module `prefix`, and to `jobId`, `parent.id` and `deduplication.id` in the module `defaultJobOptions`. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
+- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
 
 ### Apply to a derived backend
 
