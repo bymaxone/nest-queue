@@ -12,6 +12,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { QueueException } from '../errors/queue-exception'
 import { readKeys, snapshotJobOptions } from '../config/snapshot-options'
 import { jobOptionsProblem, received } from './job-defaults-problem'
+import { assertWellFormed } from './assert-well-formed'
 import { assertJobIdAllowed } from './reserved-job-ids'
 
 /** Refuse with `INVALID_OPTIONS` (400), carrying the reason and nothing the caller sent. */
@@ -23,6 +24,9 @@ function invalid(reason: string): never {
 function checkJobInputs(options: JobsOptions | undefined, path: string): void {
   const problem = jobOptionsProblem(options, path)
   if (problem !== undefined) invalid(problem)
+  assertWellFormed(options?.jobId, 'options.jobId')
+  assertWellFormed(options?.parent?.id, 'options.parent.id')
+  assertWellFormed(options?.deduplication?.id, 'options.deduplication.id')
   assertJobIdAllowed(options?.jobId)
   assertJobIdAllowed(options?.parent?.id, 'parent.id')
 }
@@ -114,6 +118,8 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
     }
     const copy = readKeys(node as FlowJob, FLOW_NODE_KEYS)
     copies.set(node, copy)
+    assertWellFormed(copy.queueName, `${next.path}.queueName`)
+    assertWellFormed(copy.prefix, `${next.path}.prefix`)
     const options = snapshotJobOptions(copy.opts)
     checkJobInputs(options, `${next.path}.opts`)
     if (options !== undefined) copy.opts = options

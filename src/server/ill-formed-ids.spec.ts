@@ -1,0 +1,221 @@
+/**
+ * @fileoverview Every entry point that turns a caller string into part of a Redis key refuses a
+ * lone surrogate before BullMQ is asked anything, and still accepts a well-formed U+FFFD. BullMQ
+ * encodes a key as UTF-8, which writes a lone surrogate as U+FFFD, so without the refusal two ids
+ * that differ only in a lone surrogate name one key. The BullMQ classes are mocked: what is pinned
+ * is that nothing reaches them.
+ * @layer server
+ */
+
+import { EventEmitter } from 'node:events'
+import type * as BullMq from 'bullmq'
+import type { FlowJob } from 'bullmq'
+import { QueueKeys } from 'bullmq'
+import type { Redis } from 'ioredis'
+import { QueueService } from './services/queue.service'
+import { WorkerRegistry } from './services/worker-registry.service'
+import { QueueEventsRegistry } from './services/queue-events-registry.service'
+import { validateOptions } from './config/validate-options'
+import { assertJobInputs, assertFlowTree } from './utils/assert-job-inputs'
+import { QueueException } from './errors/queue-exception'
+import { QUEUE_ERROR_CODES } from './constants/error-codes'
+import type { ConnectionResolver } from './services/connection-resolver.service'
+import type { ResolvedQueueOptions } from './config/resolved-options'
+
+/** Every BullMQ object any entry point could have built. */
+const built: string[] = []
+
+jest.mock('bullmq', () => {
+  const actual = jest.requireActual<typeof BullMq>('bullmq')
+  /** A fake that records its construction and behaves as an emitter, like BullMQ's own classes. */
+  const fake = (label: string): jest.Mock =>
+    jest.fn().mockImplementation(() =>
+      Object.assign(new EventEmitter(), {
+        add: jest.fn().mockResolvedValue({ id: 'x' }),
+        addBulk: jest.fn().mockResolvedValue([]),
+        getJob: jest.fn().mockResolvedValue(undefined),
+        upsertJobScheduler: jest.fn().mockResolvedValue(undefined),
+        removeJobScheduler: jest.fn().mockResolvedValue(true),
+        close: jest.fn().mockResolvedValue(undefined),
+        constructed: built.push(label)
+      })
+    )
+  return {
+    QueueKeys: actual.QueueKeys,
+    defaultRepeatStrategy: actual.defaultRepeatStrategy,
+    Queue: fake('Queue'),
+    Worker: fake('Worker'),
+    QueueEvents: fake('QueueEvents')
+  }
+})
+
+const HIGH = '\uD800'
+const LOW = '\uDC00'
+/** The sentinel inputs: a lone high, a lone low, and a high surrogate that is not paired with a low. */
+const ILL_FORMED = [`a${HIGH}`, `a${LOW}`, `${LOW}${HIGH}`, `${HIGH}b`] as const
+/** A pair is well-formed, and so is a real U+FFFD. */
+const WELL_FORMED = ['a😀', 'a�', 'plain'] as const
+
+function options(): ResolvedQueueOptions {
+  return {
+    connection: { url: 'redis://localhost:6379' },
+    defaultJobOptions: {},
+    prefix: 'bull',
+    queueOptions: {},
+    flows: { enabled: false },
+    metrics: { enabled: false, cacheTtlMs: 5000, collectTimeoutMs: 1000 },
+    shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
+    connectionReadyTimeoutMs: 10000,
+    commandTimeoutMs: 5000,
+    enqueueTimeoutMs: 10000
+  }
+}
+
+function connection(): ConnectionResolver {
+  const redis = {
+    duplicate: jest.fn().mockImplementation(() =>
+      Object.assign(new EventEmitter(), {
+        status: 'ready',
+        disconnect: jest.fn(),
+        quit: jest.fn().mockResolvedValue('OK')
+      })
+    )
+  } as unknown as Redis
+  return {
+    getClient: jest.fn().mockReturnValue(redis),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
+  } as unknown as ConnectionResolver
+}
+
+/** What `work` threw or rejected with, or `undefined` when it returned. */
+async function refusal(work: () => unknown): Promise<QueueException | undefined> {
+  try {
+    await work()
+  } catch (err) {
+    return err as QueueException
+  }
+  return undefined
+}
+
+function expectRefused(error: QueueException | undefined, field: string): void {
+  expect(error).toBeInstanceOf(QueueException)
+  expect(error?.getStatus()).toBe(400)
+  expect(JSON.stringify(error?.getResponse())).toContain(`${field} must be well-formed UTF-16`)
+  // The refusal names the field and never the value the caller sent.
+  expect(JSON.stringify(error?.getResponse())).not.toMatch(/\\ud800|\\udc00/i)
+}
+
+beforeEach(() => {
+  built.length = 0
+})
+
+describe('the collision the refusal prevents', () => {
+  it('shows BullMQ keying a lone surrogate and U+FFFD identically', () => {
+    const keys = new QueueKeys('bull')
+    const encoded = (name: string): string => Buffer.from(keys.toKey(name, 'id')).toString('hex')
+    expect(encoded(`q${HIGH}`)).toBe(encoded('q�'))
+    expect(encoded(`q${HIGH}`)).toBe(encoded(`q${LOW}`))
+    expect(encoded('q�')).not.toBe(encoded('qx'))
+  })
+})
+
+describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
+  it('is refused as a queue name by every QueueService call, before a Queue exists', async () => {
+    const service = new QueueService(connection(), options())
+    expectRefused(await refusal(() => service.getOrCreateQueue(bad)), 'queueName')
+    expectRefused(await refusal(() => service.enqueue(bad, 'job', {})), 'queueName')
+    expectRefused(await refusal(() => service.enqueueBulk(bad, [])), 'queueName')
+    expectRefused(await refusal(() => service.getJob(bad, 'job-1')), 'queueName')
+    expectRefused(await refusal(() => service.getMetrics(bad)), 'queueName')
+    expectRefused(await refusal(() => service.pauseQueue(bad)), 'queueName')
+    expectRefused(await refusal(() => service.removeJobScheduler(bad, 's')), 'queueName')
+    expect(built).toEqual([])
+  })
+
+  it.each([
+    ['options.jobId', { jobId: bad }],
+    ['options.parent.id', { parent: { id: bad, queue: 'q' } }],
+    ['options.deduplication.id', { deduplication: { id: bad } }]
+  ])(
+    'is refused in %s, on enqueue, bulk enqueue and flow-free option checks',
+    async (field, opts) => {
+      const service = new QueueService(connection(), options())
+      expectRefused(await refusal(() => service.enqueue('q', 'job', {}, opts)), field)
+      expectRefused(
+        await refusal(() => service.enqueueBulk('q', [{ name: 'job', data: {}, options: opts }])),
+        field
+      )
+      expectRefused(await refusal(() => assertJobInputs(opts, 'options')), field)
+      expect(built).toEqual([])
+    }
+  )
+
+  it('is refused as a job id on a read and as a scheduler id', async () => {
+    const service = new QueueService(connection(), options())
+    expectRefused(await refusal(() => service.getJob('q', bad)), 'jobId')
+    expectRefused(await refusal(() => service.removeJobScheduler('q', bad)), 'schedulerId')
+    expectRefused(
+      await refusal(() => service.upsertJobScheduler('q', bad, { every: 1000 })),
+      'schedulerId'
+    )
+    expect(built).toEqual([])
+  })
+
+  it('is refused in the queue name and prefix of every node of a flow, children included', async () => {
+    const child = (extra: object): FlowJob => ({ name: 'c', queueName: 'q', ...extra })
+    for (const [field, node] of [
+      ['flow.queueName', { name: 'p', queueName: bad }],
+      ['flow.prefix', { name: 'p', queueName: 'q', prefix: bad }],
+      [
+        'flow.children[0].queueName',
+        { name: 'p', queueName: 'q', children: [child({ queueName: bad })] }
+      ],
+      [
+        'flow.children[0].children[0].prefix',
+        { name: 'p', queueName: 'q', children: [child({ children: [child({ prefix: bad })] })] }
+      ]
+    ] as [string, FlowJob][]) {
+      expectRefused(await refusal(() => assertFlowTree(node, 'flow')), field)
+    }
+  })
+
+  it('is refused as a worker queue name and as a queue events name', async () => {
+    const workers = new WorkerRegistry(connection(), options())
+    expectRefused(
+      await refusal(() => workers.register({ queueName: bad, handler: () => Promise.resolve() })),
+      'queueName'
+    )
+    expectRefused(
+      await refusal(() => workers.registerSandboxed({ queueName: bad, processorFile: '/p.js' })),
+      'queueName'
+    )
+    const events = new QueueEventsRegistry(connection(), options())
+    expectRefused(await refusal(() => events.getOrCreate(bad)), 'queueName')
+    expect(built).toEqual([])
+  })
+
+  it('is refused as the module prefix', async () => {
+    const error = await refusal(() => {
+      validateOptions({ connection: { url: 'redis://localhost:6379' }, prefix: bad })
+    })
+    expectRefused(error, 'prefix')
+    expect(error?.getResponse()).toMatchObject({
+      error: { code: QUEUE_ERROR_CODES.INVALID_OPTIONS }
+    })
+  })
+})
+
+describe.each(WELL_FORMED)('a well-formed string (%j)', (good) => {
+  it('is accepted wherever a lone surrogate is refused', async () => {
+    const service = new QueueService(connection(), options())
+    await service.enqueue(good, 'job', {}, { jobId: good, deduplication: { id: good } })
+    await service.getJob(good, good)
+    await service.upsertJobScheduler(good, good, { every: 1000 })
+    await service.removeJobScheduler(good, good)
+    expect(() => assertFlowTree({ name: 'p', queueName: good, prefix: good }, 'flow')).not.toThrow()
+    expect(() => new QueueEventsRegistry(connection(), options()).getOrCreate(good)).not.toThrow()
+    expect(() => {
+      validateOptions({ connection: { url: 'redis://localhost:6379' }, prefix: good })
+    }).not.toThrow()
+  })
+})

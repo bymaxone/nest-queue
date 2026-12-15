@@ -7,6 +7,7 @@
  * @layer server/services
  */
 
+import { assertWellFormed } from '../utils/assert-well-formed'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { QueueEvents } from 'bullmq'
 import type { Redis } from 'ioredis'
@@ -53,6 +54,7 @@ export class QueueEventsRegistry {
    * @returns The `QueueEvents` instance for the queue.
    */
   getOrCreate(queueName: string): QueueEvents {
+    assertWellFormed(queueName, 'queueName')
     const existing = this.#events.get(queueName)
     if (existing) return existing
     const conn = duplicateConnection(

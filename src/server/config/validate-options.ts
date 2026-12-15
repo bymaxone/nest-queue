@@ -10,6 +10,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { snapshotOptions } from './snapshot-options'
 import { jobOptionsProblem, kindOf } from '../utils/job-defaults-problem'
 import { isTimerDelayMs, MAX_TIMER_DELAY_MS } from '../utils/timer-delay'
+import { assertWellFormed } from '../utils/assert-well-formed'
 
 /** Throw a well-formed INVALID_OPTIONS exception carrying the failing reason. */
 function invalid(reason: string): never {
@@ -64,6 +65,15 @@ function checkFlags(opts: BymaxQueueModuleOptions): void {
   checkFlag('shutdown.drainOnShutdown', opts.shutdown?.drainOnShutdown)
 }
 
+/** Refuse a drain timeout that is not positive or does not fit a timer; an absent one is accepted. */
+function checkDrainTimeout(drainTimeoutMs: number | undefined): void {
+  // `Number` reads an absent value as NaN, which is not `<= 0`, so an absent timeout is accepted.
+  if (Number(drainTimeoutMs) <= 0) {
+    invalid('shutdown.drainTimeoutMs must be > 0')
+  }
+  checkTimerDelay('shutdown.drainTimeoutMs', drainTimeoutMs)
+}
+
 /**
  * Whether ioredis can parse `url`. It reads a `redis://` or `rediss://` URL as it is and prefixes
  * every other string with a scheme (`redis:` for `//host`, `redis://` otherwise) before handing it
@@ -113,6 +123,8 @@ export function validateOptions(given: BymaxQueueModuleOptions): void {
     invalid('connection is required')
   }
 
+  assertWellFormed(opts.prefix, 'prefix')
+
   const hasClient = 'client' in cfg
   const hasUrl = 'url' in cfg
   const hasOptions = 'options' in cfg
@@ -139,12 +151,7 @@ export function validateOptions(given: BymaxQueueModuleOptions): void {
 
   checkFlags(opts)
 
-  const drainTimeoutMs = opts.shutdown?.drainTimeoutMs
-  // `Number` reads an absent value as NaN, which is not `<= 0`, so an absent timeout is accepted.
-  if (Number(drainTimeoutMs) <= 0) {
-    invalid('shutdown.drainTimeoutMs must be > 0')
-  }
-  checkTimerDelay('shutdown.drainTimeoutMs', drainTimeoutMs)
+  checkDrainTimeout(opts.shutdown?.drainTimeoutMs)
 
   checkMetrics(opts.metrics)
 
