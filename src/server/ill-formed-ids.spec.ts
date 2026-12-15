@@ -248,9 +248,18 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
   )
 
   it('is refused as a queue name before an observer of the enqueue sees it', async () => {
-    const service = new QueueService(connection(), options(), new QueueObserverRegistry())
+    const observers = new QueueObserverRegistry()
+    const traced: unknown[] = []
+    observers.register({
+      traceEnqueue: (info, _carrier, run) => {
+        traced.push(info)
+        return run()
+      }
+    })
+    const service = new QueueService(connection(), options(), observers)
     expectRefused(await refusal(() => service.enqueue(bad, 'job', {})), 'queueName')
     expectRefused(await refusal(() => service.enqueueBulk(bad, [])), 'queueName')
+    expect(traced).toEqual([])
     expect(built).toEqual([])
   })
 
