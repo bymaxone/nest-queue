@@ -24,7 +24,7 @@ Against 1.3.4 the public surface is unchanged. Ids and job names that feed a Red
 ### Changed
 
 - A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
-- A job name holding a lone surrogate is refused on `enqueue`, on every `enqueueBulk` entry, on every flow node, in `template.name` and in a `@Process` name, since a name round-trips through Redis as U+FFFD and picks the handler.
+- A job name holding a lone surrogate is refused wherever a job name is accepted, since a name round-trips through Redis as U+FFFD and picks the handler.
 - A scheduler `template.opts` runs the same checks as a job's options, before the queue is built. A template carrying a reserved `jobId` or an invalid option value is now refused, as it is for a job; it was passed through before.
 
 ### Apply to a derived backend
