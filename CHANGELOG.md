@@ -13,6 +13,10 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-15
+
+Against 1.3.4 the public surface is unchanged. Ids and job names that feed a Redis key or pick a handler are validated more strictly.
+
 ### Security
 
 - A queue name, job id, parent id, scheduler id, deduplication id or key prefix holding an unpaired UTF-16 surrogate is refused before BullMQ is asked anything. BullMQ encodes a Redis key as UTF-8, which writes every lone surrogate as U+FFFD, so two strings that differ only in a lone surrogate, or in a lone surrogate and a real U+FFFD, named the same key: the same job, the same scheduler record, the same deduplication window or the same queue. This is hardening, not a reported vulnerability.
@@ -20,6 +24,8 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 ### Changed
 
 - A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
+- A job name holding a lone surrogate is refused wherever a job name is accepted, since a name round-trips through Redis as U+FFFD and picks the handler.
+- A scheduler `template.opts` runs the same checks as a job's options, before the queue is built. A template carrying a reserved `jobId` or an invalid option value is now refused, as it is for a job; it was passed through before.
 
 ### Apply to a derived backend
 
@@ -1595,7 +1601,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/bymaxone/nest-queue/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-queue/compare/v1.3.1...v1.3.2
