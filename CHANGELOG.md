@@ -13,6 +13,18 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Security
+
+- A queue name, job id, parent id, scheduler id, deduplication id or key prefix holding an unpaired UTF-16 surrogate is refused before BullMQ is asked anything. BullMQ encodes a Redis key as UTF-8, which writes every lone surrogate as U+FFFD, so two strings that differ only in a lone surrogate, or in a lone surrogate and a real U+FFFD, named the same key: the same job, the same scheduler record, the same deduplication window or the same queue. This is hardening, not a reported vulnerability.
+
+### Changed
+
+- A string holding a lone surrogate is now refused with `INVALID_OPTIONS` (400), naming the field and never echoing the value. A well-formed U+FFFD and a correctly paired surrogate (an emoji) are still accepted.
+
+### Apply to a derived backend
+
+- Ids that come from your own data and could carry unpaired surrogates (text cut at a code unit, or decoded from a lossy source) now fail with `INVALID_OPTIONS` where they were accepted before. Run `String.prototype.toWellFormed()` on such an id first if you want it replaced by U+FFFD rather than refused.
+
 ## [1.3.4] — 2026-12-08
 
 The `ioredis` peer floor rises to 6.1.1. Against 1.3.3 the published package differs in `README.md`, `CHANGELOG.md` and `package.json`.

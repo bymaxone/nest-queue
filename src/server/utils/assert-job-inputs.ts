@@ -12,6 +12,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { QueueException } from '../errors/queue-exception'
 import { readKeys, snapshotJobOptions } from '../config/snapshot-options'
 import { jobOptionsProblem, received } from './job-defaults-problem'
+import { assertWellFormed } from './assert-well-formed'
 import { assertJobIdAllowed } from './reserved-job-ids'
 
 /** Refuse with `INVALID_OPTIONS` (400), carrying the reason and nothing the caller sent. */
@@ -23,6 +24,10 @@ function invalid(reason: string): never {
 function checkJobInputs(options: JobsOptions | undefined, path: string): void {
   const problem = jobOptionsProblem(options, path)
   if (problem !== undefined) invalid(problem)
+  assertWellFormed(options?.jobId, 'options.jobId')
+  assertWellFormed(options?.parent?.id, 'options.parent.id')
+  assertWellFormed(options?.parent?.queue, 'options.parent.queue')
+  assertWellFormed(options?.deduplication?.id, 'options.deduplication.id')
   assertJobIdAllowed(options?.jobId)
   assertJobIdAllowed(options?.parent?.id, 'parent.id')
 }
@@ -77,6 +82,13 @@ function checkedNode(pending: PendingNode): object {
   return node
 }
 
+/** Refuse a lone surrogate in the strings of one node that BullMQ stores or builds a key from. */
+function assertNodeStrings(node: FlowJob, path: string): void {
+  assertWellFormed(node.name, `${path}.name`)
+  assertWellFormed(node.queueName, `${path}.queueName`)
+  assertWellFormed(node.prefix, `${path}.prefix`)
+}
+
 /**
  * Read a flow tree once and apply {@link assertJobInputs} to the root and every descendant, however
  * deep, each named by its path (`flow.children[0].children[1].opts`). A node that is not an object,
@@ -114,6 +126,7 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
     }
     const copy = readKeys(node as FlowJob, FLOW_NODE_KEYS)
     copies.set(node, copy)
+    assertNodeStrings(copy, next.path)
     const options = snapshotJobOptions(copy.opts)
     checkJobInputs(options, `${next.path}.opts`)
     if (options !== undefined) copy.opts = options
