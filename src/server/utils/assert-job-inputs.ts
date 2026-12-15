@@ -82,6 +82,13 @@ function checkedNode(pending: PendingNode): object {
   return node
 }
 
+/** Refuse a lone surrogate in the strings of one node that BullMQ stores or builds a key from. */
+function assertNodeStrings(node: FlowJob, path: string): void {
+  assertWellFormed(node.name, `${path}.name`)
+  assertWellFormed(node.queueName, `${path}.queueName`)
+  assertWellFormed(node.prefix, `${path}.prefix`)
+}
+
 /**
  * Read a flow tree once and apply {@link assertJobInputs} to the root and every descendant, however
  * deep, each named by its path (`flow.children[0].children[1].opts`). A node that is not an object,
@@ -119,8 +126,7 @@ export function assertFlowTree(flow: FlowJob, path: string): FlowJob {
     }
     const copy = readKeys(node as FlowJob, FLOW_NODE_KEYS)
     copies.set(node, copy)
-    assertWellFormed(copy.queueName, `${next.path}.queueName`)
-    assertWellFormed(copy.prefix, `${next.path}.prefix`)
+    assertNodeStrings(copy, next.path)
     const options = snapshotJobOptions(copy.opts)
     checkJobInputs(options, `${next.path}.opts`)
     if (options !== undefined) copy.opts = options

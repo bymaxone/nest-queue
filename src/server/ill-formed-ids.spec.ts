@@ -14,6 +14,7 @@ import { QueueKeys } from 'bullmq'
 import type { Redis } from 'ioredis'
 import { QueueService } from './services/queue.service'
 import { WorkerRegistry } from './services/worker-registry.service'
+import { ProcessorDiscoveryService } from './services/processor-discovery.service'
 import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { validateOptions } from './config/validate-options'
 import { snapshotJobOptions, snapshotOptions } from './config/snapshot-options'
@@ -179,6 +180,81 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     ] as [string, FlowJob][]) {
       expectRefused(await refusal(() => assertFlowTree(node, 'flow')), field)
     }
+  })
+
+  it('is refused as a job name, which BullMQ stores as U+FFFD and routes a handler by', async () => {
+    const service = new QueueService(connection(), options())
+    expectRefused(await refusal(() => service.enqueue('q', bad, {})), 'jobName')
+    expectRefused(
+      await refusal(() =>
+        service.enqueueBulk('q', [
+          { name: 'ok', data: {} },
+          { name: bad, data: {} }
+        ])
+      ),
+      'jobs[1].name'
+    )
+    expectRefused(
+      await refusal(() => service.upsertJobScheduler('q', 's', { every: 1000 }, { name: bad })),
+      'template.name'
+    )
+    for (const [field, node] of [
+      ['flow.name', { name: bad, queueName: 'q' }],
+      [
+        'flow.children[0].name',
+        { name: 'p', queueName: 'q', children: [{ name: bad, queueName: 'q' }] }
+      ],
+      [
+        'flow.children[0].children[0].name',
+        {
+          name: 'p',
+          queueName: 'q',
+          children: [{ name: 'c', queueName: 'q', children: [{ name: bad, queueName: 'q' }] }]
+        }
+      ]
+    ] as [string, FlowJob][]) {
+      expectRefused(await refusal(() => assertFlowTree(node, 'flow')), field)
+    }
+    expect(built).toEqual([])
+  })
+
+  it('is refused as the name of a @Process handler, so a handler cannot answer to two names', async () => {
+    const discovery = new ProcessorDiscoveryService({} as never, {} as never, {} as never)
+    expectRefused(
+      await refusal(() =>
+        discovery.buildDispatcher({ run: () => 1 }, [{ jobName: bad, methodKey: 'run' }])
+      ),
+      '@Process jobName'
+    )
+  })
+
+  it.each([
+    ['template.opts.jobId', { jobId: bad }],
+    ['template.opts.parent.id', { parent: { id: bad, queue: 'q' } }],
+    ['template.opts.parent.queue', { parent: { id: 'p', queue: bad } }],
+    ['template.opts.deduplication.id', { deduplication: { id: bad } }]
+  ])(
+    'is refused in the scheduler %s, which BullMQ merges into every job it makes',
+    async (field, opts) => {
+      const service = new QueueService(connection(), options())
+      expectRefused(
+        await refusal(() => service.upsertJobScheduler('q', 's', { every: 1000 }, { opts })),
+        field.replace('template.opts', 'options')
+      )
+      expect(built).toEqual([])
+    }
+  )
+
+  it('refuses a scheduler template option BullMQ would drop, as it does for a job', async () => {
+    const service = new QueueService(connection(), options())
+    const error = await refusal(() =>
+      service.upsertJobScheduler('q', 's', { every: 1000 }, { opts: { delay: Infinity } })
+    )
+    expect(error).toBeInstanceOf(QueueException)
+    expect(error?.getResponse()).toMatchObject({
+      error: { code: QUEUE_ERROR_CODES.INVALID_OPTIONS }
+    })
+    expect(built).toEqual([])
   })
 
   it('is refused as a worker queue name and as a queue events name', async () => {
