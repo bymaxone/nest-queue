@@ -16,6 +16,7 @@ import { QueueService } from './services/queue.service'
 import { WorkerRegistry } from './services/worker-registry.service'
 import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { validateOptions } from './config/validate-options'
+import { snapshotOptions } from './config/snapshot-options'
 import { assertJobInputs, assertFlowTree } from './utils/assert-job-inputs'
 import { QueueException } from './errors/queue-exception'
 import { QUEUE_ERROR_CODES } from './constants/error-codes'
@@ -218,6 +219,34 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     expect(error?.getResponse()).toMatchObject({
       error: { code: QUEUE_ERROR_CODES.INVALID_OPTIONS }
     })
+  })
+})
+
+/** An object whose `id` answers well-formed once and ill-formed on every later read. */
+function flippingDeduplication(): { id: string } {
+  let reads = 0
+  return {
+    get id(): string {
+      reads += 1
+      return reads === 1 ? 'ok' : `a${HIGH}`
+    }
+  }
+}
+
+describe('a deduplication id that changes between reads', () => {
+  it('is read once, so the id that was checked is the id that is forwarded', () => {
+    const checked = assertJobInputs({ deduplication: flippingDeduplication() }, 'options')
+    expect(checked?.deduplication?.id).toBe('ok')
+    expect(checked?.deduplication?.id).toBe('ok')
+  })
+
+  it('is read once for the module defaults, so the id that was checked is the id that is kept', () => {
+    const kept = snapshotOptions({
+      connection: { url: 'redis://localhost:6379' },
+      defaultJobOptions: { deduplication: flippingDeduplication() }
+    }).defaultJobOptions
+    expect(kept?.deduplication?.id).toBe('ok')
+    expect(kept?.deduplication?.id).toBe('ok')
   })
 })
 
