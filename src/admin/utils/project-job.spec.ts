@@ -143,14 +143,26 @@ describe('summarize', () => {
     expect(withRunAt(summary, 1_700_000_000_000).delayUntil).toBe('2023-11-14T22:13:20.000Z')
   })
 
-  it.each([undefined, Number.NaN, Number.POSITIVE_INFINITY])(
-    'leaves the summary as it was when the due time is %s',
-    (runAt) => {
-      const summary = summarize(jobWith({}), 'delayed', limits)
+  it.each([
+    undefined,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    8.64e15 + 1,
+    -8.64e15 - 1,
+    1e16
+  ])('leaves the summary as it was when the due time is %s', (runAt) => {
+    const summary = summarize(jobWith({}), 'delayed', limits)
 
-      expect(withRunAt(summary, runAt)).toBe(summary)
-    }
-  )
+    expect(withRunAt(summary, runAt)).toBe(summary)
+  })
+
+  it('reports a due time at the very edge of the range a Date can hold', () => {
+    const summary = summarize(jobWith({}), 'delayed', limits)
+
+    expect(withRunAt(summary, 8.64e15).delayUntil).toBe('+275760-09-13T00:00:00.000Z')
+    expect(withRunAt(summary, -8.64e15).delayUntil).toBe('-271821-04-20T00:00:00.000Z')
+  })
 
   it('treats a priority of zero as none', () => {
     const job = jobWith({ opts: { priority: 0 } })

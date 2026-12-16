@@ -85,14 +85,22 @@ export function summarize(
   }
 }
 
+/** The latest instant, in epoch milliseconds, a `Date` can hold. */
+const MAX_DATE_MS = 8.64e15
+
 /**
- * The summary with the time a delayed job is due. A job whose time is unknown stays as it was.
+ * The summary with the time a delayed job is due. A job whose time is unknown stays as it was,
+ * and so does one whose time no `Date` can hold: a producer may ask for any delay, and writing
+ * it down must not fail the page that lists the job.
  *
  * @param summary - The summary of the job.
  * @param runAt - Epoch milliseconds the job is due, when known.
  */
 export function withRunAt<T extends JobSummary>(summary: T, runAt: number | undefined): T {
-  return runAt === undefined || !Number.isFinite(runAt)
+  return runAt === undefined ||
+    !Number.isFinite(runAt) ||
+    runAt > MAX_DATE_MS ||
+    runAt < -MAX_DATE_MS
     ? summary
     : { ...summary, delayUntil: new Date(runAt).toISOString() }
 }
