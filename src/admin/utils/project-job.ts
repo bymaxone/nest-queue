@@ -68,7 +68,6 @@ export function summarize(
 ): JobSummary {
   const reason =
     typeof job.failedReason === 'string' ? cut(job.failedReason, limits.maxFieldLength) : null
-  const delay = job.opts.delay ?? 0
   const priority = job.opts.priority ?? 0
   return {
     id: String(job.id),
@@ -81,7 +80,6 @@ export function summarize(
     finishedAt: isoOrNull(job.finishedOn),
     failedReason: reason === null || reason.text === '' ? null : reason.text,
     isFailedReasonTruncated: reason?.isTruncated ?? false,
-    delayUntil: state === 'delayed' ? isoOrNull(job.timestamp + delay) : null,
     priority: priority > 0 ? priority : null,
     schedulerId: typeof job.repeatJobKey === 'string' ? job.repeatJobKey : null
   }

@@ -91,8 +91,6 @@ export interface JobSummary {
   readonly failedReason: string | null
   /** Whether `failedReason` was cut. */
   readonly isFailedReasonTruncated: boolean
-  /** ISO 8601 of the next run of a delayed job, or `null`. */
-  readonly delayUntil: string | null
   /** The priority, or `null` when the job has none. */
   readonly priority: number | null
   /** The id of the scheduler that produced the job, or `null`. */

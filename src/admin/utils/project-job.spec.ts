@@ -58,7 +58,6 @@ describe('summarize', () => {
       finishedAt: new Date(1_002_000).toISOString(),
       failedReason: 'boom',
       isFailedReasonTruncated: false,
-      delayUntil: null,
       priority: 2,
       schedulerId: null
     })
@@ -101,11 +100,20 @@ describe('summarize', () => {
     expect(summarize(jobWith({ failedReason: '\n\t' }), 'failed', limits).failedReason).toBe('  ')
   })
 
-  it('reports when a delayed job runs and which scheduler made a job', () => {
+  it('reports which scheduler made a job', () => {
     const summary = summarize(jobWith({ repeatJobKey: 'nightly' }), 'delayed', limits)
 
-    expect(summary.delayUntil).toBe(new Date(1_000_500).toISOString())
     expect(summary.schedulerId).toBe('nightly')
+  })
+
+  it('carries no next-run time for a delayed job, however the job came to be delayed', () => {
+    const added = jobWith({ opts: { delay: 500 } })
+    const redelayed = jobWith({ opts: { delay: 0 }, processedOn: 1_001_000 })
+    const delayChanged = jobWith({ opts: { delay: 500 }, processedOn: undefined })
+
+    for (const job of [added, redelayed, delayChanged]) {
+      expect(Object.keys(summarize(job, 'delayed', limits))).not.toContain('delayUntil')
+    }
   })
 
   it('treats a priority of zero as none', () => {
