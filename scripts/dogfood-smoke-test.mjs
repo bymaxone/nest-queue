@@ -217,6 +217,42 @@ section("4c. The admin entry throws the main entry's QueueException")
   }
 }
 
+// A refusal thrown from a helper the admin bundle shares with the server must be an instance of the
+// class the main entry exports. The probe pollutes `Object.prototype` after wiring, which the guard
+// refuses before any read is trusted, then tests the thrown error against the main entry's class.
+{
+  const probe = `
+    const main = await import(${JSON.stringify(resolve(ROOT, 'dist/server/index.mjs'))})
+    const admin = await import(${JSON.stringify(resolve(ROOT, 'dist/admin/index.mjs'))})
+    const reads = new Proxy({}, { get: () => async () => 0 })
+    const options = {
+      queues: Object.freeze([Object.freeze({ name: 'probe', label: 'Probe' })]),
+      maxFieldLength: 100, maxStackFrames: 5, maxStackTraces: 1, maxPayloadKeys: 5,
+      maxPageSize: 10, defaultPageSize: 5, maxOffset: 100, timeoutMs: 1000
+    }
+    const view = { enqueueTimeoutMs: 1000, prefix: 'probe' }
+    const service = new admin.QueueInspectionService(options, reads, reads, reads, view)
+    Object.prototype.polluted = 1
+    let threw
+    try { await service.getQueue('probe') } catch (error) { threw = error }
+    delete Object.prototype.polluted
+    if (!(threw instanceof main.QueueException)) {
+      throw new Error('not an instance of the main entry QueueException: ' + String(threw))
+    }
+    console.log(threw.getResponse().error.code)
+  `
+  const result = spawnSync('node', ['--input-type=module', '-e', probe], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 60_000
+  })
+  if (result.status === 0) {
+    pass(`a refusal thrown through the admin bundle is the main entry's QueueException`)
+  } else {
+    fail(`admin refusal is not the main entry's QueueException\n${describeFailure(result)}`)
+  }
+}
+
 // -- 5. Tarball contents -----------------------------------------------------
 section(TARBALL === undefined ? '5. Tarball contents (npm pack --dry-run)' : '5. Tarball contents')
 try {
