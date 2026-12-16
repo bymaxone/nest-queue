@@ -11,6 +11,12 @@ import { join, resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '..', '..')
 
+/**
+ * Specs copied byte for byte from the shared template set. They state their layer in the form that
+ * set uses (`Layer: ...`), so they cannot carry the tags without drifting from the template.
+ */
+const TEMPLATE_COPIES: readonly string[] = ['src/check-file-length.spec.ts']
+
 /** Git exports `GIT_DIR` to a hook; a child that inherits it works in that repository. */
 const ENV = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
@@ -43,10 +49,16 @@ describe('spec file headers', () => {
     expect(trackedSpecs()).toContain('src/stryker-scope.spec.ts')
   })
 
+  it('names only template copies that are still tracked', () => {
+    // A stale entry would exempt a path nobody checks any more.
+    expect(trackedSpecs()).toEqual(expect.arrayContaining([...TEMPLATE_COPIES]))
+  })
+
   it('opens every tracked spec with a @fileoverview and a @layer tag', () => {
     const missing = trackedSpecs().flatMap((path) => {
       const header = leadingComment(readFileSync(join(ROOT, path), 'utf8'))
-      const lacking = ['@fileoverview', '@layer'].filter((tag) => !header.includes(tag))
+      const tags = TEMPLATE_COPIES.includes(path) ? ['Layer:'] : ['@fileoverview', '@layer']
+      const lacking = tags.filter((tag) => !header.includes(tag))
       return lacking.length === 0 ? [] : [`${path}: no ${lacking.join(' or ')}`]
     })
     expect(missing).toEqual([])
