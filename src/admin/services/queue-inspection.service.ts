@@ -19,6 +19,7 @@ import {
 } from '@bymax-one/nest-queue'
 import { BYMAX_QUEUE_RESOLVED_OPTIONS } from '@bymax-one/nest-queue'
 
+import { hasLoneSurrogate } from '../../server/utils/assert-well-formed'
 import { startWait, joinAll } from '../../server/utils/bounded-wait'
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from '../bymax-queue-admin.constants'
 import {
@@ -189,11 +190,16 @@ export class QueueInspectionService {
    * @param jobId - The job id.
    * @returns The detail.
    * @throws {QueueException} `QUEUE_NOT_FOUND` (404); `JOB_NOT_FOUND` (404); `INVALID_QUERY` (400)
-   *   for an id that is not a non-empty string of at most 255 characters.
+   *   for an id that is not a non-empty, well-formed string of at most 255 characters.
    */
   async getJob(queueName: string, jobId: string): Promise<JobDetail> {
     const queue = this.#declaration(queueName)
-    if (typeof jobId !== 'string' || jobId === '' || jobId.length > MAX_JOB_ID_LENGTH) {
+    if (
+      typeof jobId !== 'string' ||
+      jobId === '' ||
+      jobId.length > MAX_JOB_ID_LENGTH ||
+      hasLoneSurrogate(jobId)
+    ) {
       throw invalidQuery('jobId')
     }
     return bounded('getJob', this.#timeoutMs, async () => {

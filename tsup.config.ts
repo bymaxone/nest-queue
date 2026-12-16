@@ -38,9 +38,22 @@ export default defineConfig([
   },
   {
     // Like the observability entry, it imports the main entry as a package: the `QueueService` it
-    // injects and the `QueueException` it throws must be the host's own classes.
+    // injects and the `QueueException` it throws must be the host's own classes. The server helpers
+    // it shares by source import the exception by a relative path, which would bundle a second class
+    // that no host's `instanceof` recognises, so that one path is sent to the package as well.
     entry: { 'admin/index': 'src/admin/index.ts' },
     ...common,
-    external: [...(common.external ?? []), '@bymax-one/nest-queue']
+    external: [...(common.external ?? []), '@bymax-one/nest-queue'],
+    esbuildPlugins: [
+      {
+        name: 'host-queue-exception',
+        setup(build): void {
+          build.onResolve({ filter: /\/errors\/queue-exception$/ }, () => ({
+            path: '@bymax-one/nest-queue',
+            external: true
+          }))
+        }
+      }
+    ]
   }
 ])

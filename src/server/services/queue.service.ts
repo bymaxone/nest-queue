@@ -446,7 +446,7 @@ export class QueueService {
     // `paused` is a list BullMQ counts but its type for a state does not name, so the names are
     // sent as the plain strings the call reads.
     const counts = await this.call('getJobCounts', queueName, () =>
-      this.queueFor(queueName).getJobCounts(...(JOB_COUNT_STATES as unknown as JobType[]))
+      this.queueFor(queueName).getJobCounts(...(JOB_COUNT_STATES as readonly JobType[]))
     )
     const result = {} as Record<JobCountState, number>
     for (const state of JOB_COUNT_STATES) result[state] = counts[state] ?? 0

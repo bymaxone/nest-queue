@@ -65,8 +65,12 @@ describe('summarize', () => {
   })
 
   it('reports when a job has not run and has no options set', () => {
-    const job = jobWith({ processedOn: undefined, finishedOn: Number.NaN, failedReason: undefined })
-    ;(job as unknown as { opts: object }).opts = {}
+    const job = jobWith({
+      processedOn: undefined,
+      finishedOn: Number.NaN,
+      failedReason: undefined,
+      opts: {}
+    })
 
     const summary = summarize(job, 'waiting', limits)
 
@@ -101,8 +105,7 @@ describe('summarize', () => {
   })
 
   it('treats a priority of zero as none', () => {
-    const job = jobWith()
-    ;(job as unknown as { opts: object }).opts = { priority: 0 }
+    const job = jobWith({ opts: { priority: 0 } })
 
     expect(summarize(job, 'waiting', limits).priority).toBeNull()
   })
@@ -214,8 +217,7 @@ describe('detail', () => {
   })
 
   it('reports no backoff, no progress number and no stacks', () => {
-    const job = jobWith({ progress: { step: 1 }, stacktrace: null })
-    ;(job as unknown as { opts: object }).opts = {}
+    const job = jobWith({ progress: { step: 1 }, stacktrace: null, opts: {} })
 
     expect(detail(job, 'waiting', limits)).toMatchObject({
       backoff: null,

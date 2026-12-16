@@ -25,7 +25,7 @@
  */
 
 import { execSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { resolve, dirname, join } from 'node:path'
@@ -201,6 +201,19 @@ for (const subpath of ['', '/shared', '/observability', '/admin']) {
     })
     if (result.status === 0) pass(`${inputType}: ${specifier}`)
     else fail(`${inputType}: ${specifier}\n${describeFailure(result)}`)
+  }
+}
+
+// -- 4c. The admin entry carries no exception class of its own ----------------
+// A host recognises an error by `instanceof QueueException`. The admin bundle shares server helpers
+// by source, and a second class bundled with them would throw errors that test false there.
+section("4c. The admin entry throws the main entry's QueueException")
+{
+  const adminBundle = readFileSync(resolve(ROOT, 'dist/admin/index.mjs'), 'utf8')
+  if (/\bextends\s+HttpException\b/.test(adminBundle)) {
+    fail('dist/admin/index.mjs defines an exception class of its own')
+  } else {
+    pass('dist/admin/index.mjs defines no exception class')
   }
 }
 

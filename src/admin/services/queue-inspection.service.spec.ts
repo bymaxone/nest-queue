@@ -477,6 +477,17 @@ describe('getJob', () => {
     })
     expect(queues.getJob).not.toHaveBeenCalled()
   })
+
+  /** An ill-formed id is a bad request like every other refused input, not a configuration fault. */
+  it('refuses a job id holding a lone surrogate as an invalid query', async () => {
+    const { service, queues } = build()
+
+    expect(await failure(service.getJob('email', 'a\uD800b'))).toMatchObject({
+      code: 'queue.invalid_query',
+      status: 400
+    })
+    expect(queues.getJob).not.toHaveBeenCalled()
+  })
 })
 
 /** A stand-in scheduler. */
