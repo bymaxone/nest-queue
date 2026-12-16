@@ -122,12 +122,14 @@ function readDeclaration(entry: unknown, index: number): QueueAdminDeclaration {
 
 /** Validate the declared queues: a non-empty array, names unique. */
 function readQueues(value: unknown): readonly QueueAdminDeclaration[] {
-  if (!Array.isArray(value) || value.length === 0) refuse('queues must be a non-empty array')
-  // Read every index: `map` skips a hole and `Array.from` follows the list's own iterator.
+  if (!Array.isArray(value)) refuse('queues must be a non-empty array')
+  // Read the length once and every index below it: `map` skips a hole, `Array.from` follows
+  // the list's own iterator, and a length read per step could grow while the walk runs.
   const list = value as unknown[]
+  const { length } = list
+  if (length === 0) refuse('queues must be a non-empty array')
   const queues: QueueAdminDeclaration[] = []
-  for (let index = 0; index < list.length; index += 1)
-    queues.push(readDeclaration(list[index], index))
+  for (let index = 0; index < length; index += 1) queues.push(readDeclaration(list[index], index))
   if (new Set(queues.map((queue) => queue.name)).size !== queues.length) {
     refuse('queues must not declare a name twice')
   }

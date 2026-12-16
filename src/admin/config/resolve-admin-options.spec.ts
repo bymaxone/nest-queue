@@ -95,6 +95,19 @@ describe('resolveAdminOptions', () => {
     expect(resolved.queues).toHaveLength(1)
   })
 
+  it('walks exactly the length the list reported when it was read', () => {
+    const declarations = ['a', 'b', 'c'].map((name) => ({ name, label: name.toUpperCase() }))
+    let reads = 0
+    const growing = new Proxy(declarations, {
+      get(target, key, receiver): unknown {
+        if (key !== 'length') return Reflect.get(target, key, receiver) as unknown
+        reads += 1
+        return reads
+      }
+    })
+    expect(resolveAdminOptions({ queues: growing }).queues.map((q) => q.name)).toEqual(['a'])
+  })
+
   it('reads no option from the prototype', () => {
     const inherited = Object.create({ maxPageSize: 5, isGlobal: true, queues: [] }) as object
     Object.assign(inherited, { queues })
