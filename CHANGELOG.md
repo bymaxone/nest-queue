@@ -13,6 +13,10 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-16
+
+Against 1.5.0 the public surface is unchanged. One option is now ignored where it used to be honoured, and one more key-material option is refused when ill-formed.
+
 ### Fixed
 
 - **Behavior change:** `getOrCreateQueue` now ignores a `connection` or `prefix` in its overrides. The type omits both, but a JavaScript caller or a cast could send them, and the queue then sat on a keyspace or connection no worker of the module reads, with nothing thrown. A caller that passed either on purpose now gets the module's own.
@@ -22,6 +26,11 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 ### Documentation
 
 - The JSDoc of `getOrCreateQueue` and `FlowService.getProducer` now says the raw BullMQ handle skips the checks of this service.
+
+### Apply to a derived backend
+
+- If you pass `connection` or `prefix` in the overrides of `getOrCreateQueue` (only possible past the type), stop: the queue now takes the module's own, which is where your workers read. Build the queue with BullMQ directly if you meant a different connection or keyspace.
+- A `repeatJobKey` in `defaultJobOptions` or in a job's options, or a `key` or `jobId` of a schedule, that holds an unpaired surrogate now fails with `INVALID_OPTIONS`. Run `String.prototype.toWellFormed()` on such a value first if you want it replaced by U+FFFD rather than refused.
 
 ## [1.5.0] — 2026-12-15
 
@@ -1632,7 +1641,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/bymaxone/nest-queue/compare/v1.3.3...v1.3.4
