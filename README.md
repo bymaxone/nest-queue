@@ -1040,6 +1040,7 @@ import type {
 | `getJobSchedulers`   | `(queue, start?, end?, asc?) → Promise<JobSchedulerJson[]>`                                  | Page the schedulers registered on a queue (at most 1 000 per call)                         |
 | `isPaused`           | `(queue) → Promise<boolean>`                                                                 | Whether the queue is paused; `false` for a queue never used                                |
 | `getJobCounts`       | `(queue) → Promise<Record<JobCountState, number>>`                                           | Count of jobs in every state, including `prioritized` and `waiting-children`               |
+| `getDelayedRunAt`    | `(queue, jobIds) → Promise<ReadonlyMap<string, number>>`                                     | When each delayed job is due, in epoch ms; a job not in the delayed set is left out        |
 | `getOrCreateQueue`   | `<TData, TResult>(queue, overrides?) → Queue<TData, TResult>`                                | Return the cached raw `Queue` instance                                                     |
 | `getCachedQueues`    | `() → ReadonlyMap<string, Queue>`                                                            | Read-only view of every queue created so far                                               |
 

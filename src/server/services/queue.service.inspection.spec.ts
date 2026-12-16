@@ -11,16 +11,20 @@ import type { QueueException } from '../errors/queue-exception'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
 
-const queues: { isPaused: jest.Mock; getJobCounts: jest.Mock }[] = []
+const queues: { isPaused: jest.Mock; getJobCounts: jest.Mock; zscore: jest.Mock }[] = []
 
 jest.mock('bullmq', () => ({
   QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
   defaultRepeatStrategy: jest.requireActual<{ defaultRepeatStrategy: unknown }>('bullmq')
     .defaultRepeatStrategy,
   Queue: jest.fn().mockImplementation(() => {
+    const zscore = jest.fn().mockResolvedValue(null)
     const instance = Object.assign(new EventEmitter(), {
       isPaused: jest.fn().mockResolvedValue(false),
       getJobCounts: jest.fn().mockResolvedValue({}),
+      zscore,
+      toKey: (type: string) => `bull:q:${type}`,
+      getBackend: () => ({ client: Promise.resolve({ zscore }) }),
       close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
@@ -152,5 +156,48 @@ describe('QueueService.getJobCounts', () => {
 
     expect(codeOf(err)).toBe('queue.connection_timeout')
     expect(operationOf(err)).toBe('getJobCounts')
+  })
+})
+
+describe('QueueService.getDelayedRunAt', () => {
+  it('reads each id from the delayed set and returns the time above the sequence bits', async () => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+    queues[0]?.zscore.mockImplementation((_key: string, id: string) =>
+      Promise.resolve(id === '1' ? String(1_700_000_000_000 * 4096 + 5) : null)
+    )
+
+    const due = await service.getDelayedRunAt('email', ['1', '2'])
+
+    expect([...due]).toStrictEqual([['1', 1_700_000_000_000]])
+    expect(queues[0]?.zscore).toHaveBeenCalledWith('bull:q:delayed', '1')
+    expect(queues[0]?.zscore).toHaveBeenCalledWith('bull:q:delayed', '2')
+  })
+
+  it('leaves out a score that is not a number', async () => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+    queues[0]?.zscore.mockResolvedValue('not-a-score')
+
+    await expect(service.getDelayedRunAt('email', ['1'])).resolves.toStrictEqual(new Map())
+  })
+
+  it('asks nothing when it is given no id', async () => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+
+    await expect(service.getDelayedRunAt('email', [])).resolves.toStrictEqual(new Map())
+    expect(queues[0]?.zscore).not.toHaveBeenCalled()
+  })
+
+  it('reports a Redis that does not answer in time as CONNECTION_TIMEOUT', async () => {
+    const service = makeService(20)
+    service.getOrCreateQueue('email')
+    queues[0]?.zscore.mockReturnValue(new Promise<string>(() => undefined))
+
+    const err = await service.getDelayedRunAt('email', ['1']).catch((e: unknown) => e)
+
+    expect(codeOf(err)).toBe('queue.connection_timeout')
+    expect(operationOf(err)).toBe('getDelayedRunAt')
   })
 })

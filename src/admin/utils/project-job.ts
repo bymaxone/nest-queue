@@ -85,6 +85,18 @@ export function summarize(
   }
 }
 
+/**
+ * The summary with the time a delayed job is due. A job whose time is unknown stays as it was.
+ *
+ * @param summary - The summary of the job.
+ * @param runAt - Epoch milliseconds the job is due, when known.
+ */
+export function withRunAt<T extends JobSummary>(summary: T, runAt: number | undefined): T {
+  return runAt === undefined || !Number.isFinite(runAt)
+    ? summary
+    : { ...summary, delayUntil: new Date(runAt).toISOString() }
+}
+
 /** `JSON.stringify`, typed for what it returns when the value has no JSON form. */
 const serialize: (value: unknown) => string | undefined = JSON.stringify
 

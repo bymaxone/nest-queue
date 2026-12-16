@@ -356,6 +356,13 @@ export type _MaxStalledCountIsAnOptionalNumber = Expect<
 // ---------------------------------------------------------------------------
 
 export type _IsPausedAnswer = Expect<Equal<ReturnType<QueueService['isPaused']>, Promise<boolean>>>
+export type _DelayedRunAtAnswer = Expect<
+  Equal<Awaited<ReturnType<QueueService['getDelayedRunAt']>>, ReadonlyMap<string, number>>
+>
+export type _DelayedRunAtIds = Expect<
+  Equal<Parameters<QueueService['getDelayedRunAt']>[1], readonly string[]>
+>
+export type _DelayUntilIsOptional = Expect<Equal<JobSummary['delayUntil'], string | undefined>>
 export type _JobCountsAnswer = Expect<
   Equal<
     Awaited<ReturnType<QueueService['getJobCounts']>>[

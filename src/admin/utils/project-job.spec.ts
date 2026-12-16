@@ -5,7 +5,7 @@
  */
 
 import type { Job } from 'bullmq'
-import { boundStacks, describePayload, detail, stateOf, summarize } from './project-job'
+import { boundStacks, describePayload, detail, stateOf, summarize, withRunAt } from './project-job'
 import type { ProjectionLimits } from './project-job'
 
 const limits: ProjectionLimits = {
@@ -131,15 +131,26 @@ describe('summarize', () => {
     expect(summary.schedulerId).toBe('nightly')
   })
 
-  it('carries no next-run time for a delayed job, however the job came to be delayed', () => {
-    const added = jobWith({ opts: { delay: 500 } })
-    const redelayed = jobWith({ opts: { delay: 0 }, processedOn: 1_001_000 })
-    const delayChanged = jobWith({ opts: { delay: 500 }, processedOn: undefined })
-
-    for (const job of [added, redelayed, delayChanged]) {
-      expect(Object.keys(summarize(job, 'delayed', limits))).not.toContain('delayUntil')
+  it('adds no due time of its own: only the delayed set knows it', () => {
+    for (const state of ['delayed', 'waiting'] as const) {
+      expect(Object.keys(summarize(jobWith({}), state, limits))).not.toContain('delayUntil')
     }
   })
+
+  it('carries the due time it is given, as ISO 8601', () => {
+    const summary = summarize(jobWith({}), 'delayed', limits)
+
+    expect(withRunAt(summary, 1_700_000_000_000).delayUntil).toBe('2023-11-14T22:13:20.000Z')
+  })
+
+  it.each([undefined, Number.NaN, Number.POSITIVE_INFINITY])(
+    'leaves the summary as it was when the due time is %s',
+    (runAt) => {
+      const summary = summarize(jobWith({}), 'delayed', limits)
+
+      expect(withRunAt(summary, runAt)).toBe(summary)
+    }
+  )
 
   it('treats a priority of zero as none', () => {
     const job = jobWith({ opts: { priority: 0 } })
