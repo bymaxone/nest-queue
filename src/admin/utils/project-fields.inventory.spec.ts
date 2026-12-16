@@ -95,9 +95,9 @@ describe('the text fields the projections cut', () => {
   it('has a README row that names the fields it cuts and no other', () => {
     const readme = readFileSync(join(__dirname, '../../../README.md'), 'utf8')
     const row = readme.split('\n').find((line) => line.startsWith('| `maxFieldLength`'))
-    expect(row).toContain('`failedReason`')
-    expect(row).toContain('stack line')
-    expect(row).toContain('job name')
-    expect(row).not.toMatch(/each text field|every text field/u)
+    const meaning = row?.split('|')[3]?.trim()
+    expect(meaning).toBe(
+      'Characters kept of `failedReason`, of one stack line and of a job or scheduler job name; control characters become spaces'
+    )
   })
 })
