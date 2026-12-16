@@ -16,6 +16,17 @@ function withTrailingHole(): unknown[] {
   return list
 }
 
+/** A hole after a valid declaration, on a list whose own iterator yields only the valid one. */
+function withIteratorHidingTheHole(): unknown[] {
+  const list = withTrailingHole()
+  Object.defineProperty(list, Symbol.iterator, {
+    value: function* (this: unknown[]) {
+      yield this[0]
+    }
+  })
+  return list
+}
+
 /** The code, status and reason a rejected wiring carries. */
 function refusal(options: unknown): { code: string; status: number; reason: string } {
   try {
@@ -107,6 +118,11 @@ describe('resolveAdminOptions', () => {
     [
       'a hole after a valid declaration',
       { queues: withTrailingHole() },
+      'queues[1] must be an object'
+    ],
+    [
+      "a hole that the list's own iterator skips",
+      { queues: withIteratorHidingTheHole() },
       'queues[1] must be an object'
     ],
     [
