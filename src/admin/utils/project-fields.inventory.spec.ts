@@ -57,7 +57,7 @@ function plantedJob(): Job {
     progress: 1,
     data: { [LONG]: 1 },
     opts: { backoff: { type: LONG, delay: 5 } }
-  } as unknown as Job
+  } as Job
 }
 
 describe('the text fields the projections cut', () => {
@@ -86,7 +86,7 @@ describe('the text fields the projections cut', () => {
       name: LONG,
       pattern: LONG,
       tz: LONG
-    } as unknown as JobSchedulerJson
+    } as JobSchedulerJson
     const out = summarizeScheduler(scheduler, undefined, limits.maxFieldLength)
     expect(shortened(out)).toEqual(['jobName'])
     expect(whole(out).sort()).toEqual(['id', 'pattern', 'tz'])
