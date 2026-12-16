@@ -23,7 +23,7 @@ import {
 } from '../constants/admin-defaults'
 import type {
   BymaxQueueAdminModuleOptions,
-  QueueAdminDeclaration,
+  ResolvedAdminDeclaration,
   ResolvedAdminOptions
 } from '../interfaces/admin-module-options.interface'
 
@@ -44,7 +44,7 @@ const OPTION_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /** The keys a declaration may hold. */
-const DECLARATION_KEYS: ReadonlySet<string> = new Set(['name', 'label'])
+const DECLARATION_KEYS: ReadonlySet<string> = new Set(['name', 'label', 'isActionable'])
 
 /** Refuse the wiring, naming what is wrong and never echoing a value. */
 function refuse(reason: string): never {
@@ -109,7 +109,7 @@ function isUsableText(value: unknown): value is string {
 }
 
 /** Validate one declaration and copy it. */
-function readDeclaration(entry: unknown, index: number): QueueAdminDeclaration {
+function readDeclaration(entry: unknown, index: number): ResolvedAdminDeclaration {
   const at = `queues[${String(index)}]`
   if (!isRecord(entry)) return refuse(`${at} must be an object`)
   assertKnownKeys(entry, DECLARATION_KEYS, at)
@@ -117,18 +117,20 @@ function readDeclaration(entry: unknown, index: number): QueueAdminDeclaration {
   const label = ownValue(entry, 'label')
   if (!isUsableText(name)) return refuse(`${at}.name must be a non-empty, well-formed string`)
   if (!isUsableText(label)) return refuse(`${at}.label must be a non-empty, well-formed string`)
-  return Object.freeze({ name, label })
+  const isActionable = ownValue(entry, 'isActionable') ?? false
+  if (typeof isActionable !== 'boolean') return refuse(`${at}.isActionable must be a boolean`)
+  return Object.freeze({ name, label, isActionable })
 }
 
 /** Validate the declared queues: a non-empty array, names unique. */
-function readQueues(value: unknown): readonly QueueAdminDeclaration[] {
+function readQueues(value: unknown): readonly ResolvedAdminDeclaration[] {
   if (!Array.isArray(value)) refuse('queues must be a non-empty array')
   // Read the length once and every index below it: `map` skips a hole, `Array.from` follows
   // the list's own iterator, and a length read per step could grow while the walk runs.
   const list = value as unknown[]
   const { length } = list
   if (length === 0) refuse('queues must be a non-empty array')
-  const queues: QueueAdminDeclaration[] = []
+  const queues: ResolvedAdminDeclaration[] = []
   for (let index = 0; index < length; index += 1) queues.push(readDeclaration(list[index], index))
   if (new Set(queues.map((queue) => queue.name)).size !== queues.length) {
     refuse('queues must not declare a name twice')

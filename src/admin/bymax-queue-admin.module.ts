@@ -14,6 +14,7 @@ import type {
   BymaxQueueAdminModuleAsyncOptions,
   BymaxQueueAdminModuleOptions
 } from './interfaces/admin-module-options.interface'
+import { QueueActionsService } from './services/queue-actions.service'
 import { QueueInspectionService } from './services/queue-inspection.service'
 
 /** The pieces both registrations share. */
@@ -26,8 +27,8 @@ function assemble(
     module: BymaxQueueAdminModule,
     global: isGlobal,
     imports: imports ?? [],
-    providers: [options, QueueInspectionService],
-    exports: [QueueInspectionService]
+    providers: [options, QueueInspectionService, QueueActionsService],
+    exports: [QueueInspectionService, QueueActionsService]
   }
 }
 

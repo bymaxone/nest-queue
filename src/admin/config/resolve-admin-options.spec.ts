@@ -44,7 +44,7 @@ function refusal(options: unknown): { code: string; status: number; reason: stri
 describe('resolveAdminOptions', () => {
   it('applies every default', () => {
     expect(resolveAdminOptions({ queues })).toStrictEqual({
-      queues,
+      queues: [{ name: 'email', label: 'E-mail', isActionable: false }],
       maxPayloadKeys: 50,
       maxPageSize: 100,
       defaultPageSize: 25,
@@ -58,7 +58,7 @@ describe('resolveAdminOptions', () => {
 
   it('keeps every value that was given', () => {
     const given = {
-      queues,
+      queues: [{ name: 'email', label: 'E-mail', isActionable: false }],
       maxPayloadKeys: 0,
       maxPageSize: 1000,
       defaultPageSize: 10,
@@ -84,6 +84,18 @@ describe('resolveAdminOptions', () => {
       true
     ])
     expect(Object.isFrozen(resolved.queues[0])).toBe(true)
+  })
+
+  it('keeps a queue read-only unless it is declared actionable', () => {
+    const resolved = resolveAdminOptions({
+      queues: [
+        { name: 'a', label: 'A' },
+        { name: 'b', label: 'B', isActionable: true },
+        { name: 'c', label: 'C', isActionable: false }
+      ]
+    })
+
+    expect(resolved.queues.map((q) => q.isActionable)).toStrictEqual([false, true, false])
   })
 
   it('does not follow the host array after wiring', () => {
@@ -157,6 +169,11 @@ describe('resolveAdminOptions', () => {
       'a name with a lone surrogate',
       { queues: [{ name: 'a\ud800', label: 'A' }] },
       'queues[0].name must be a non-empty, well-formed string'
+    ],
+    [
+      'an isActionable that is not a boolean',
+      { queues: [{ name: 'a', label: 'A', isActionable: 'yes' }] },
+      'queues[0].isActionable must be a boolean'
     ],
     [
       'an empty label',

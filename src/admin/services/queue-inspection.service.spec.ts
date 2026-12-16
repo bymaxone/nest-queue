@@ -139,8 +139,8 @@ describe('describeConfig', () => {
       timeoutMs: 5000,
       maxPayloadKeys: 50,
       queues: [
-        { name: 'email', label: 'E-mail' },
-        { name: 'sms', label: 'SMS' }
+        { name: 'email', label: 'E-mail', isActionable: false },
+        { name: 'sms', label: 'SMS', isActionable: false }
       ]
     })
     expect(JSON.stringify(config)).not.toContain('SECRET')
@@ -200,6 +200,7 @@ describe('getQueue and listQueues', () => {
     expect(overview).toMatchObject({
       name: 'email',
       label: 'E-mail',
+      isActionable: false,
       counts: COUNTS,
       isPaused: false,
       status: 'ok',

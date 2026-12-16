@@ -11,6 +11,17 @@ export interface QueueAdminDeclaration {
   readonly name: string
   /** The name shown on an operator-facing surface. Not empty. */
   readonly label: string
+  /**
+   * Allow the actions of `QueueActionsService` on this queue. Default `false`: a queue is read-only
+   * until the host says otherwise, and an action on any other queue is refused.
+   */
+  readonly isActionable?: boolean
+}
+
+/** A declaration after validation: `isActionable` is always present. */
+export interface ResolvedAdminDeclaration extends QueueAdminDeclaration {
+  /** See {@link QueueAdminDeclaration.isActionable}; `false` when the host gave none. */
+  readonly isActionable: boolean
 }
 
 /** The options of `BymaxQueueAdminModule`. */
@@ -54,8 +65,8 @@ export interface BymaxQueueAdminModuleAsyncOptions {
 
 /** The options after validation: every bound filled, and `timeoutMs` left to the module's own. */
 export interface ResolvedAdminOptions {
-  /** The declared queues, frozen. */
-  readonly queues: readonly QueueAdminDeclaration[]
+  /** The declared queues, frozen, each with its `isActionable` filled in. */
+  readonly queues: readonly ResolvedAdminDeclaration[]
   /** See {@link BymaxQueueAdminModuleOptions.maxPayloadKeys}. */
   readonly maxPayloadKeys: number
   /** See {@link BymaxQueueAdminModuleOptions.maxPageSize}. */

@@ -30,7 +30,10 @@ export const QUEUE_ERROR_CODES = {
   INVALID_JOB_ID: 'queue.invalid_job_id',
   STORAGE_FULL: 'queue.storage_full',
   INVALID_QUERY: 'queue.invalid_query',
-  LIMIT_EXCEEDED: 'queue.limit_exceeded'
+  LIMIT_EXCEEDED: 'queue.limit_exceeded',
+  INVALID_JOB_STATE: 'queue.invalid_job_state',
+  QUEUE_NOT_ACTIONABLE: 'queue.queue_not_actionable',
+  AUDIT_ACTOR_REQUIRED: 'queue.audit_actor_required'
 } as const
 
 /** Union of every value in {@link QUEUE_ERROR_CODES}. */

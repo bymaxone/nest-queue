@@ -6,6 +6,7 @@
 
 export { BymaxQueueAdminModule } from './bymax-queue-admin.module'
 export { BYMAX_QUEUE_ADMIN_OPTIONS } from './bymax-queue-admin.constants'
+export { QueueActionsService } from './services/queue-actions.service'
 export { QueueInspectionService } from './services/queue-inspection.service'
 export type {
   BymaxQueueAdminModuleAsyncOptions,
@@ -18,6 +19,8 @@ export type {
   JobSummary,
   ListJobsParams,
   ListSchedulersParams,
+  QueueActionContext,
+  QueueAdminActor,
   QueueAdminConfig,
   QueueAdminDefaultJobPolicy,
   QueueAdminJobState,
@@ -25,6 +28,9 @@ export type {
   QueueAdminOrder,
   QueueAdminPage,
   QueueOverview,
+  QueuePauseResult,
+  RemoveJobResult,
   RetentionPolicy,
+  RetryJobResult,
   SchedulerSummary
 } from './types/admin.types'

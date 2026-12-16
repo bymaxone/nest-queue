@@ -55,6 +55,8 @@ export interface QueueOverview {
   readonly name: string
   /** The operator-facing name the declaration gave. */
   readonly label: string
+  /** Whether the host declared the queue open to actions. */
+  readonly isActionable: boolean
   /** The job count of every state; `null` when the read failed (see `status`). */
   readonly counts: Readonly<Record<QueueAdminJobState, number>> | null
   /** Whether the queue is paused; `null` when the read failed (see `status`). */
@@ -214,5 +216,47 @@ export interface QueueAdminConfig {
   /** Most payload key names `getJob` reports. */
   readonly maxPayloadKeys: number
   /** The declared queues, in declaration order. */
-  readonly queues: readonly { readonly name: string; readonly label: string }[]
+  readonly queues: readonly {
+    readonly name: string
+    readonly label: string
+    readonly isActionable: boolean
+  }[]
+}
+
+/** Who performs an action, as the host's own resolver identified them. */
+export interface QueueAdminActor {
+  /** The actor's identifier. Not empty. */
+  readonly id: string
+  /** The tenant the actor acts for, when the host is multi-tenant. */
+  readonly tenantId?: string
+}
+
+/** The trailing argument of every action: who is acting. The library never derives it from a request. */
+export interface QueueActionContext {
+  /** The actor of the action. */
+  readonly actor: QueueAdminActor
+}
+
+/** What `pauseQueue` and `resumeQueue` report: the state the queue is in now. */
+export interface QueuePauseResult {
+  /** The queue name, exactly as declared. */
+  readonly name: string
+  /** Whether the queue is paused after the call. */
+  readonly isPaused: boolean
+}
+
+/** What `retryJob` reports. */
+export interface RetryJobResult {
+  /** The job id. */
+  readonly id: string
+  /** The state the job is in after the call. */
+  readonly state: 'waiting'
+}
+
+/** What `removeJob` reports. */
+export interface RemoveJobResult {
+  /** The job id. */
+  readonly id: string
+  /** `removed`, or `missing` when there was no such job: removing a job twice is not an error. */
+  readonly status: 'removed' | 'missing'
 }

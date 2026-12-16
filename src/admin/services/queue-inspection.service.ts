@@ -29,7 +29,7 @@ import {
   SCHEDULER_SCAN_WINDOW
 } from '../constants/admin-defaults'
 import type {
-  QueueAdminDeclaration,
+  ResolvedAdminDeclaration,
   ResolvedAdminOptions
 } from '../interfaces/admin-module-options.interface'
 import type {
@@ -64,7 +64,7 @@ type ListedStatus = Parameters<QueueService['getJobs']>[1]
 /** Read-only inspection of the declared queues. */
 @Injectable()
 export class QueueInspectionService {
-  readonly #declared: ReadonlyMap<string, QueueAdminDeclaration>
+  readonly #declared: ReadonlyMap<string, ResolvedAdminDeclaration>
   readonly #timeoutMs: number
   readonly #limits: ProjectionLimits
 
@@ -109,7 +109,7 @@ export class QueueInspectionService {
       maxStackTraces: options.maxStackTraces,
       timeoutMs: this.#timeoutMs,
       maxPayloadKeys: options.maxPayloadKeys,
-      queues: options.queues.map(({ name, label }) => ({ name, label }))
+      queues: options.queues.map(({ name, label, isActionable }) => ({ name, label, isActionable }))
     }
   }
 
@@ -257,7 +257,7 @@ export class QueueInspectionService {
   }
 
   /** The declaration of `queueName`, or a 404 that creates nothing. */
-  #declaration(queueName: string): QueueAdminDeclaration {
+  #declaration(queueName: string): ResolvedAdminDeclaration {
     const found = this.#declared.get(queueName)
     if (found === undefined) {
       throw new QueueException(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
@@ -270,7 +270,7 @@ export class QueueInspectionService {
    * the overall deadline passes after the counts answered, the step refuses the second read: it is
    * never started, and the call is answered as unavailable by whoever awaits this.
    */
-  async #overview(queue: QueueAdminDeclaration, step: Step): Promise<QueueOverview> {
+  async #overview(queue: ResolvedAdminDeclaration, step: Step): Promise<QueueOverview> {
     const counts = await step(() => this.queues.getJobCounts(queue.name))
     const isPaused = await step(() => this.queues.isPaused(queue.name))
     const worker = this.workers.getAll().get(queue.name)
@@ -278,6 +278,7 @@ export class QueueInspectionService {
     return {
       name: queue.name,
       label: queue.label,
+      isActionable: queue.isActionable,
       counts,
       isPaused,
       status: 'ok',
@@ -291,10 +292,11 @@ export class QueueInspectionService {
   }
 
   /** The overview of a queue that could not be read. */
-  #unavailableOverview(queue: QueueAdminDeclaration): QueueOverview {
+  #unavailableOverview(queue: ResolvedAdminDeclaration): QueueOverview {
     return {
       name: queue.name,
       label: queue.label,
+      isActionable: queue.isActionable,
       counts: null,
       isPaused: null,
       status: 'unavailable',

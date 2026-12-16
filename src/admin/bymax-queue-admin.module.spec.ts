@@ -15,6 +15,7 @@ import {
 import { BYMAX_QUEUE_RESOLVED_OPTIONS } from '@bymax-one/nest-queue'
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from './bymax-queue-admin.constants'
 import { BymaxQueueAdminModule } from './bymax-queue-admin.module'
+import { QueueActionsService } from './services/queue-actions.service'
 import { QueueInspectionService } from './services/queue-inspection.service'
 
 const queues = [{ name: 'email', label: 'E-mail' }]
@@ -56,7 +57,7 @@ describe('BymaxQueueAdminModule.forRoot', () => {
     const module = BymaxQueueAdminModule.forRoot({ queues })
 
     expect(module.global).toBe(false)
-    expect(module.exports).toStrictEqual([QueueInspectionService])
+    expect(module.exports).toStrictEqual([QueueInspectionService, QueueActionsService])
   })
 
   it('is global when asked', () => {
@@ -78,7 +79,9 @@ describe('BymaxQueueAdminModule.forRoot', () => {
       imports: [HostModule, BymaxQueueAdminModule.forRoot({ queues })]
     }).compile()
 
-    expect(container.get(QueueInspectionService).describeConfig().queues).toStrictEqual(queues)
+    expect(container.get(QueueInspectionService).describeConfig().queues).toStrictEqual(
+      queues.map((queue) => ({ ...queue, isActionable: false }))
+    )
     expect(container.get(BYMAX_QUEUE_ADMIN_OPTIONS)).toMatchObject({ maxPageSize: 100 })
   })
 })

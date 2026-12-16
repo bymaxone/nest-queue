@@ -28,7 +28,10 @@ describe('QUEUE_ERROR_MESSAGES', () => {
       'queue.invalid_job_id': 'Invalid job id',
       'queue.storage_full': 'Redis is out of memory',
       'queue.invalid_query': 'Invalid query',
-      'queue.limit_exceeded': 'Limit exceeded'
+      'queue.limit_exceeded': 'Limit exceeded',
+      'queue.invalid_job_state': 'Job is not in a state this action accepts',
+      'queue.queue_not_actionable': 'Queue does not allow actions',
+      'queue.audit_actor_required': 'An actor is required'
     })
   })
 })

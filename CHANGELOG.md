@@ -23,6 +23,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 - `QueueService.isPaused(queueName)` and `QueueService.getJobCounts(queueName)`, which count every state including `prioritized` and `waiting-children`, under the same per-call deadline and error mapping as every other read.
 - `QueueService.getDelayedRunAt(queueName, jobIds)` and the optional `delayUntil` (ISO 8601) on a delayed job's summary and detail. BullMQ keeps no run-at time on the job; it is the high bits of the job's score in the delayed set, which the new read converts to epoch milliseconds, and an end-to-end test on a real Redis pins it for a delayed add, a retry with backoff and `changeDelay`.
 - Error codes `queue.invalid_query` and `queue.limit_exceeded`, both HTTP 400, raised by the new reads for a malformed parameter or cursor and for a page larger than `maxPageSize`.
+- `QueueActionsService` (`pauseQueue`, `resumeQueue`, `retryJob`, `removeJob`) on queues declared with `isActionable: true`, each taking a trailing `{ actor }`. `QueueService` gains `retryJob` and `removeJob`. Error codes `queue.invalid_job_state` and `queue.queue_not_actionable` (409) and `queue.audit_actor_required` (400).
 
 ### Fixed
 
@@ -35,7 +36,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 ### Apply to a derived backend
 
 - Nothing existing changes. To use the console reads, import `BymaxQueueAdminModule` from `@bymax-one/nest-queue/admin` alongside `BymaxQueueModule`, declare the queues, and put your own authentication in front of any route that calls the service; the module ships none. Do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
-- A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query` and `queue.limit_exceeded`.
+- A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query`, `queue.limit_exceeded`, `queue.invalid_job_state`, `queue.queue_not_actionable` and `queue.audit_actor_required`.
 
 ## [1.5.1] — 2026-12-16
 

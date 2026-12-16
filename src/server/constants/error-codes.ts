@@ -32,5 +32,8 @@ export const QUEUE_ERROR_MESSAGES: Record<string, string> = {
   [QUEUE_ERROR_CODES.INVALID_JOB_ID]: 'Invalid job id',
   [QUEUE_ERROR_CODES.STORAGE_FULL]: 'Redis is out of memory',
   [QUEUE_ERROR_CODES.INVALID_QUERY]: 'Invalid query',
-  [QUEUE_ERROR_CODES.LIMIT_EXCEEDED]: 'Limit exceeded'
+  [QUEUE_ERROR_CODES.LIMIT_EXCEEDED]: 'Limit exceeded',
+  [QUEUE_ERROR_CODES.INVALID_JOB_STATE]: 'Job is not in a state this action accepts',
+  [QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE]: 'Queue does not allow actions',
+  [QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED]: 'An actor is required'
 }

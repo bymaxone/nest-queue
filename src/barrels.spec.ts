@@ -50,11 +50,12 @@ describe('barrels', () => {
     ])
   })
 
-  /** The administration entry: reads only, so no action surface may appear here unannounced. */
+  /** The administration entry: no surface may appear here unannounced. */
   it('exports exactly these runtime names from the admin entry', () => {
     expect(exportedNames(admin)).toEqual([
       'BYMAX_QUEUE_ADMIN_OPTIONS',
       'BymaxQueueAdminModule',
+      'QueueActionsService',
       'QueueInspectionService'
     ])
   })
