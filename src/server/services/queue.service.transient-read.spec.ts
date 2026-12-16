@@ -38,9 +38,12 @@ jest.mock('bullmq', () => ({
 }))
 
 /** A service over a stub connection whose per-call deadline is `enqueueTimeoutMs`. */
-function makeService(enqueueTimeoutMs = 10000): QueueService {
+function makeService(
+  enqueueTimeoutMs = 10000,
+  client: { id: string; options: object; status?: string } = { id: 'client', options: {} }
+): QueueService {
   const connection = {
-    getClient: jest.fn().mockReturnValue({ id: 'client', options: {} }),
+    getClient: jest.fn().mockReturnValue(client),
     awaitReady: jest.fn().mockResolvedValue(undefined)
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
@@ -161,5 +164,37 @@ describe('a read of a queue this process holds', () => {
 
     expect(built).toHaveLength(1)
     expect(built[0]?.instance.close).not.toHaveBeenCalled()
+  })
+})
+
+describe('a read of a queue this process used before but does not hold, while Redis is down', () => {
+  it.each(READS)('%s is refused at once as offline, with no queue opened', async (_n, read) => {
+    const client: { id: string; options: object; status?: string } = { id: 'client', options: {} }
+    const service = makeService(10000, client)
+    await read(service)
+    built.length = 0
+    client.status = 'reconnecting'
+
+    const err = await read(service).catch((e: unknown) => e)
+
+    expect(codeOf(err)).toBe('queue.connection_timeout')
+    expect((err as QueueException).getResponse()).toMatchObject({
+      error: { details: { reason: 'offline' } }
+    })
+    expect(built).toHaveLength(0)
+  })
+
+  it('still opens a queue for a read once the client is ready again', async () => {
+    const client: { id: string; options: object; status?: string } = { id: 'client', options: {} }
+    const service = makeService(10000, client)
+    await service.getJobCounts('email')
+    client.status = 'reconnecting'
+    await service.getJobCounts('email').catch(() => undefined)
+    client.status = 'ready'
+    built.length = 0
+
+    await service.getJobCounts('email')
+
+    expect(built).toHaveLength(1)
   })
 })

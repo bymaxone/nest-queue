@@ -20,7 +20,7 @@ import type { BulkJob } from '../interfaces/queue-job-data.interface'
 import type { JobStatus } from '../../shared/types/job-status.types'
 import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
 import type { JobSchedulerRepeatOptions } from '../../shared/types/job-scheduler-options.types'
-import { ConnectionResolver } from './connection-resolver.service'
+import { ConnectionResolver, WAITING_STATUSES } from './connection-resolver.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { validateJobSchedulerOptions } from '../utils/validate-job-scheduler-options'
@@ -37,7 +37,11 @@ import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
 import { QueueObserverRegistry, type TraceCarrier } from '../observability/queue-observer'
 import { withTraceMetadata } from '../observability/trace-carrier'
-import { timeoutException, withCommandTimeoutCode } from '../utils/command-timeout'
+import {
+  OFFLINE_REJECTION_MESSAGE,
+  timeoutException,
+  withCommandTimeoutCode
+} from '../utils/command-timeout'
 import { redactRedisError } from '../utils/redact-redis-error'
 import { own } from '../utils/bounded-wait'
 
@@ -276,6 +280,16 @@ export class QueueService {
     read: (queue: Queue) => Promise<T>
   ): Promise<{ readonly value: T }> {
     const held = this.#queues.get(queueName)
+    // A name this process has used skips the shared wait for the client, so with the connection down
+    // the call must be refused here as ioredis refuses it for a held queue: opening a queue first
+    // would wait out the whole deadline, once for every name a scrape reads.
+    if (
+      !held &&
+      this.#warm.has(queueName) &&
+      WAITING_STATUSES.has(this.connection.getClient().status)
+    ) {
+      throw new Error(OFFLINE_REJECTION_MESSAGE)
+    }
     const queue = held ?? this.buildQueue(queueName)
     try {
       const holder = Object.create(null) as { value: T }
