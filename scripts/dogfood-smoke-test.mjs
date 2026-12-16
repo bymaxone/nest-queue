@@ -25,7 +25,7 @@
  */
 
 import { execSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { resolve, dirname, join } from 'node:path'
@@ -57,7 +57,7 @@ if (TARBALL !== undefined) {
   symlinkSync(join(REPO_ROOT, 'node_modules'), join(ROOT, 'node_modules'), 'dir')
 }
 
-const SUBPATHS = ['server', 'shared', 'observability']
+const SUBPATHS = ['server', 'shared', 'observability', 'admin']
 const ARTIFACT_EXTENSIONS = ['mjs', 'd.ts']
 // The package is ESM-only: one of these in `dist/` means a CommonJS build came back.
 const FORBIDDEN_EXTENSIONS = ['cjs', 'd.cts']
@@ -187,7 +187,7 @@ for (const name of EXPECTED_SHARED_EXPORTS) {
 // entry. The package's own name resolves through the same `exports` map from inside its directory,
 // where the optional peers are installed.
 section('4b. Every subpath through the exports map, with import and require()')
-for (const subpath of ['', '/shared', '/observability']) {
+for (const subpath of ['', '/shared', '/observability', '/admin']) {
   const specifier = `@bymax-one/nest-queue${subpath}`
   const probes = [
     ['module', `import 'reflect-metadata';await import('${specifier}');`],
@@ -201,6 +201,55 @@ for (const subpath of ['', '/shared', '/observability']) {
     })
     if (result.status === 0) pass(`${inputType}: ${specifier}`)
     else fail(`${inputType}: ${specifier}\n${describeFailure(result)}`)
+  }
+}
+
+// -- 4c. The admin entry carries no exception class of its own ----------------
+// A host recognises an error by `instanceof QueueException`. The admin bundle shares server helpers
+// by source, and a second class bundled with them would throw errors that test false there.
+section("4c. The admin entry throws the main entry's QueueException")
+{
+  const adminBundle = readFileSync(resolve(ROOT, 'dist/admin/index.mjs'), 'utf8')
+  if (/\bextends\s+HttpException\b/.test(adminBundle)) {
+    fail('dist/admin/index.mjs defines an exception class of its own')
+  } else {
+    pass('dist/admin/index.mjs defines no exception class')
+  }
+}
+
+// A refusal thrown from a helper the admin bundle shares with the server must be an instance of the
+// class the main entry exports. The probe pollutes `Object.prototype` after wiring, which the guard
+// refuses before any read is trusted, then tests the thrown error against the main entry's class.
+{
+  const probe = `
+    const main = await import(${JSON.stringify(resolve(ROOT, 'dist/server/index.mjs'))})
+    const admin = await import(${JSON.stringify(resolve(ROOT, 'dist/admin/index.mjs'))})
+    const reads = new Proxy({}, { get: () => async () => 0 })
+    const options = {
+      queues: Object.freeze([Object.freeze({ name: 'probe', label: 'Probe' })]),
+      maxFieldLength: 100, maxStackFrames: 5, maxStackTraces: 1, maxPayloadKeys: 5,
+      maxPageSize: 10, defaultPageSize: 5, maxOffset: 100, timeoutMs: 1000
+    }
+    const view = { enqueueTimeoutMs: 1000, prefix: 'probe' }
+    const service = new admin.QueueInspectionService(options, reads, reads, reads, view)
+    Object.prototype.polluted = 1
+    let threw
+    try { await service.getQueue('probe') } catch (error) { threw = error }
+    delete Object.prototype.polluted
+    if (!(threw instanceof main.QueueException)) {
+      throw new Error('not an instance of the main entry QueueException: ' + String(threw))
+    }
+    console.log(threw.getResponse().error.code)
+  `
+  const result = spawnSync('node', ['--input-type=module', '-e', probe], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 60_000
+  })
+  if (result.status === 0) {
+    pass(`a refusal thrown through the admin bundle is the main entry's QueueException`)
+  } else {
+    fail(`admin refusal is not the main entry's QueueException\n${describeFailure(result)}`)
   }
 }
 

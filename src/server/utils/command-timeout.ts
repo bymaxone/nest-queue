@@ -57,6 +57,10 @@ export function unavailableException(
   return exception
 }
 
+/** The exact text ioredis rejects a command with while its connection is down and it queues none. */
+export const OFFLINE_REJECTION_MESSAGE =
+  "Stream isn't writeable and enableOfflineQueue options is false"
+
 /**
  * Whether `err` is the rejection ioredis gives a call made while its connection is down and its
  * offline queue is disabled (`Redis.sendCommand` in built/Redis.js). Like the command timeout it is
@@ -66,10 +70,7 @@ export function unavailableException(
  * @param err - The rejection of a Redis call.
  */
 export function isOfflineRejection(err: unknown): boolean {
-  return (
-    err instanceof Error &&
-    err.message === "Stream isn't writeable and enableOfflineQueue options is false"
-  )
+  return err instanceof Error && err.message === OFFLINE_REJECTION_MESSAGE
 }
 
 /**

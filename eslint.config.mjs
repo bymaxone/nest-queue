@@ -66,7 +66,7 @@ export default tseslint.config(
   {
     // A Nest module that only lists providers is a decorated class with no members, which is the
     // whole of what the framework needs from it.
-    files: ['src/observability/observability.module.ts'],
+    files: ['src/observability/observability.module.ts', 'src/admin/bymax-queue-admin.module.ts'],
     rules: { '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }] }
   },
   {

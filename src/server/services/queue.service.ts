@@ -9,6 +9,7 @@ import {
   defaultRepeatStrategy,
   type Job,
   type JobsOptions,
+  type JobType,
   Queue,
   type QueueOptions,
   type RepeatOptions
@@ -19,7 +20,7 @@ import type { BulkJob } from '../interfaces/queue-job-data.interface'
 import type { JobStatus } from '../../shared/types/job-status.types'
 import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
 import type { JobSchedulerRepeatOptions } from '../../shared/types/job-scheduler-options.types'
-import { ConnectionResolver } from './connection-resolver.service'
+import { ConnectionResolver, WAITING_STATUSES } from './connection-resolver.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 import { validateJobSchedulerOptions } from '../utils/validate-job-scheduler-options'
@@ -36,9 +37,28 @@ import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
 import { QueueObserverRegistry, type TraceCarrier } from '../observability/queue-observer'
 import { withTraceMetadata } from '../observability/trace-carrier'
-import { timeoutException, withCommandTimeoutCode } from '../utils/command-timeout'
+import {
+  OFFLINE_REJECTION_MESSAGE,
+  timeoutException,
+  withCommandTimeoutCode
+} from '../utils/command-timeout'
 import { redactRedisError } from '../utils/redact-redis-error'
 import { own } from '../utils/bounded-wait'
+
+/** The job states {@link QueueService.getJobCounts} reports, in the order it asks for them. */
+const JOB_COUNT_STATES = [
+  'waiting',
+  'active',
+  'delayed',
+  'prioritized',
+  'waiting-children',
+  'completed',
+  'failed',
+  'paused'
+] as const
+
+/** One of the states {@link QueueService.getJobCounts} reports. */
+type JobCountState = (typeof JOB_COUNT_STATES)[number]
 
 /** A typed job in the library's public shape. */
 type TypedJob<TData, TResult> = Job<TData, TResult>
@@ -160,6 +180,16 @@ export class QueueService {
     // requested generics (data shape is unchanged at runtime).
     if (existing) return existing as unknown as Queue<TData, TResult>
 
+    const queue = this.buildQueue(queueName, overrides)
+    this.#queues.set(queueName, queue)
+    return queue as unknown as Queue<TData, TResult>
+  }
+
+  /** Build a queue on the module's connection and prefix, with the fallback `error` listener. */
+  private buildQueue(
+    queueName: string,
+    overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
+  ): Queue {
     const queue = new Queue(queueName, {
       defaultJobOptions: this.options.defaultJobOptions,
       ...this.options.queueOptions,
@@ -171,8 +201,7 @@ export class QueueService {
       prefix: this.options.prefix
     })
     attachDefaultErrorListener(queue, this.logger, 'Queue', queueName)
-    this.#queues.set(queueName, queue)
-    return queue as unknown as Queue<TData, TResult>
+    return queue
   }
 
   /**
@@ -223,6 +252,57 @@ export class QueueService {
   /** Resolve the raw cached queue (default generics) for internal delegation. */
   private queueFor(queueName: string): Queue {
     return this.getOrCreateQueue(queueName)
+  }
+
+  /**
+   * Run one read on `queueName` under the per-call deadline. A queue this process holds answers it.
+   * For any other name a queue is opened for this one read and closed after it, and is never
+   * cached: a cached queue would pin the module defaults, and a later
+   * `getOrCreateQueue(name, overrides)` would be handed it with its overrides silently dropped.
+   * Closing a queue that was given the shared client leaves that client open.
+   */
+  private async read<T>(
+    operation: string,
+    queueName: string,
+    read: (queue: Queue) => Promise<T>
+  ): Promise<T> {
+    const answered = await this.call(operation, queueName, () => this.readOn(queueName, read))
+    return answered.value
+  }
+
+  /**
+   * The read itself, answered in a holder with no prototype. The value crosses an async return, which
+   * looks up `then` on an object it resolves with, and a `then` planted on `Object.prototype` while
+   * Redis answered would decide the result before the guard that follows the call could refuse it.
+   */
+  private async readOn<T>(
+    queueName: string,
+    read: (queue: Queue) => Promise<T>
+  ): Promise<{ readonly value: T }> {
+    const held = this.#queues.get(queueName)
+    // The call has waited for the client by now unless the name was used before, which skips that
+    // wait. With the connection down, the read is refused here as ioredis refuses a command on a held
+    // queue: opening a queue first would wait out the whole deadline, once for every name a scrape reads.
+    if (!held && WAITING_STATUSES.has(this.connection.getClient().status)) {
+      throw new Error(OFFLINE_REJECTION_MESSAGE)
+    }
+    const queue = held ?? this.buildQueue(queueName)
+    try {
+      const holder = Object.create(null) as { value: T }
+      holder.value = await own(read(queue))
+      return holder
+    } finally {
+      if (!held) await this.closeQuietly(queue)
+    }
+  }
+
+  /** Close a queue opened for one read; one that fails to close is not worth losing the answer for. */
+  private async closeQuietly(queue: Queue): Promise<void> {
+    try {
+      await own(queue.close())
+    } catch {
+      // The read has its answer.
+    }
   }
 
   /**
@@ -359,7 +439,7 @@ export class QueueService {
     // A reserved id can never be a job, so there is nothing to read; the key under it is not a job hash.
     assertWellFormed(jobId, 'jobId')
     if (isReservedJobId(jobId)) return null
-    const job = await this.call('getJob', queueName, () => this.queueFor(queueName).getJob(jobId))
+    const job = await this.read('getJob', queueName, (queue) => queue.getJob(jobId))
     return (job as TypedJob<TData, TResult> | undefined) ?? null
   }
 
@@ -380,8 +460,8 @@ export class QueueService {
     end = 50
   ): Promise<TypedJob<TData, TResult>[]> {
     assertPageWindow('getJobs', 'jobs', start, end)
-    const jobs = await this.call('getJobs', queueName, () =>
-      this.queueFor(queueName).getJobs([status], start, end)
+    const jobs = await this.read('getJobs', queueName, (queue) =>
+      queue.getJobs([status], start, end)
     )
     return jobs
   }
@@ -392,14 +472,49 @@ export class QueueService {
    * @param queueName - Target queue.
    */
   async getMetrics(queueName: string): Promise<QueueMetrics> {
-    const counts = await this.call('getMetrics', queueName, () =>
-      this.queueFor(queueName).getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed')
+    const counts = await this.read('getMetrics', queueName, (queue) =>
+      queue.getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed')
     )
     return {
       queue: queueName,
       counts: counts as QueueMetrics['counts'],
       collectedAt: new Date().toISOString()
     }
+  }
+
+  /**
+   * Report whether a queue is paused, under the same per-call deadline and error mapping as every
+   * other call. A queue that has never been used reports `false`.
+   *
+   * @param queueName - Target queue.
+   * @returns `true` while the queue is paused.
+   * @example
+   * const paused = await queues.isPaused('email')
+   */
+  async isPaused(queueName: string): Promise<boolean> {
+    return this.read('isPaused', queueName, (queue) => queue.isPaused())
+  }
+
+  /**
+   * Return an uncached count of the jobs in every state BullMQ keeps, under the same per-call
+   * deadline and error mapping as every other call. Unlike {@link QueueService.getMetrics} it also
+   * counts the `prioritized`, `waiting-children` and `paused` states. A state Redis does not report
+   * counts as `0`.
+   *
+   * @param queueName - Target queue.
+   * @returns The number of jobs in each state.
+   * @example
+   * const { waiting, paused } = await queues.getJobCounts('email')
+   */
+  async getJobCounts(queueName: string): Promise<Record<JobCountState, number>> {
+    // `paused` is a list BullMQ counts but its type for a state does not name, so the names are
+    // sent as the plain strings the call reads.
+    const counts = await this.read('getJobCounts', queueName, (queue) =>
+      queue.getJobCounts(...(JOB_COUNT_STATES as readonly JobType[]))
+    )
+    const result = {} as Record<JobCountState, number>
+    for (const state of JOB_COUNT_STATES) result[state] = counts[state] ?? 0
+    return result
   }
 
   /**
@@ -497,8 +612,8 @@ export class QueueService {
     asc = true
   ): Promise<Awaited<ReturnType<Queue['getJobSchedulers']>>> {
     assertPageWindow('getJobSchedulers', 'schedulers', start, end)
-    return this.call('getJobSchedulers', queueName, () =>
-      this.queueFor(queueName).getJobSchedulers(start, end, asc)
+    return this.read('getJobSchedulers', queueName, (queue) =>
+      queue.getJobSchedulers(start, end, asc)
     )
   }
 

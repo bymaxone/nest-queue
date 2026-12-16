@@ -43,6 +43,12 @@ interface Exemption {
 
 const EXEMPT: readonly Exemption[] = [
   {
+    file: 'admin/services/queue-inspection.service.ts',
+    count: 1,
+    reason:
+      'Absorbs the failed overview read of one queue into an empty slot, which is then reported as unavailable; the timeout that bounds the whole listing is a `startWait`, not this site.'
+  },
+  {
     file: 'observability/queue-metrics.contributor.ts',
     count: 1,
     reason:

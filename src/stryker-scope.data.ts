@@ -13,9 +13,14 @@ export const EXCLUSIONS: readonly Exclusion[] = []
 
 /** What the closure of the package entries must contain, so an empty closure cannot pass the checks vacuously. */
 export const EXPECTED = {
-  entries: 3,
-  includes: ['src/server/index.ts', 'src/shared/index.ts', 'src/observability/index.ts'],
-  shipped: 77
+  entries: 4,
+  includes: [
+    'src/server/index.ts',
+    'src/shared/index.ts',
+    'src/observability/index.ts',
+    'src/admin/index.ts'
+  ],
+  shipped: 92
 } as const
 
 /** Shipped files that are data rather than code: none, this package ships bundles only. */

@@ -333,7 +333,7 @@ export class ConnectionResolver {
 }
 
 /** The client statuses in which a call would wait for the connection: it is not ready yet. */
-const WAITING_STATUSES: ReadonlySet<string> = new Set([
+export const WAITING_STATUSES: ReadonlySet<string> = new Set([
   'connecting',
   'connect',
   'reconnecting',

@@ -26,7 +26,9 @@ describe('QUEUE_ERROR_MESSAGES', () => {
       'queue.worker_registration_failed': 'Failed to register worker',
       'queue.invalid_options': 'Invalid options',
       'queue.invalid_job_id': 'Invalid job id',
-      'queue.storage_full': 'Redis is out of memory'
+      'queue.storage_full': 'Redis is out of memory',
+      'queue.invalid_query': 'Invalid query',
+      'queue.limit_exceeded': 'Limit exceeded'
     })
   })
 })

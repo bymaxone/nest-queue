@@ -49,6 +49,18 @@ import type {
   QUEUE_ERROR_CODES as SHARED_QUEUE_ERROR_CODES
 } from '@bymax-one/nest-queue/shared'
 
+import type {
+  BymaxQueueAdminModule,
+  QueueAdminConfig,
+  QueueAdminDefaultJobPolicy,
+  QueueAdminJobState,
+  QueueAdminPage,
+  QueueInspectionService,
+  JobSummary,
+  JobDetail,
+  QueueOverview
+} from '@bymax-one/nest-queue/admin'
+
 /** Exact (invariant) type equality — stricter than mutual assignability. */
 type Equal<X, Y> =
   (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
@@ -337,4 +349,66 @@ export type _PingDetailsNameTheMode = Expect<Equal<keyof PingAnswer['details'], 
 /** `maxStalledCount` is published as an optional `number`. */
 export type _MaxStalledCountIsAnOptionalNumber = Expect<
   Equal<Pick<WorkerOptions, 'maxStalledCount'>, { maxStalledCount?: number }>
+>
+
+// ---------------------------------------------------------------------------
+// Inspection reads on the queue service
+// ---------------------------------------------------------------------------
+
+export type _IsPausedAnswer = Expect<Equal<ReturnType<QueueService['isPaused']>, Promise<boolean>>>
+export type _JobCountsAnswer = Expect<
+  Equal<
+    Awaited<ReturnType<QueueService['getJobCounts']>>[
+      | 'waiting'
+      | 'active'
+      | 'delayed'
+      | 'prioritized'
+      | 'waiting-children'
+      | 'completed'
+      | 'failed'
+      | 'paused'],
+    number
+  >
+>
+
+// ---------------------------------------------------------------------------
+// Administration subpath
+// ---------------------------------------------------------------------------
+
+export type _AdminForRoot = Expect<
+  Equal<ReturnType<typeof BymaxQueueAdminModule.forRoot>, DynamicModule>
+>
+export type _AdminForRootAsync = Expect<
+  Equal<ReturnType<typeof BymaxQueueAdminModule.forRootAsync>, DynamicModule>
+>
+export type _AdminJobStates = Expect<
+  Equal<
+    QueueAdminJobState,
+    | 'waiting'
+    | 'active'
+    | 'delayed'
+    | 'prioritized'
+    | 'waiting-children'
+    | 'completed'
+    | 'failed'
+    | 'paused'
+  >
+>
+export type _AdminPageItems = Expect<
+  Equal<QueueAdminPage<JobSummary>['items'], readonly JobSummary[]>
+>
+export type _AdminPageCursor = Expect<
+  Equal<QueueAdminPage<JobSummary>['nextCursor'], string | null>
+>
+export type _AdminListQueues = Expect<
+  Equal<ReturnType<QueueInspectionService['listQueues']>, Promise<readonly QueueOverview[]>>
+>
+export type _AdminOverviewPolicy = Expect<
+  Equal<QueueOverview['defaultJobPolicy'], QueueAdminDefaultJobPolicy | null>
+>
+export type _AdminGetJob = Expect<
+  Equal<ReturnType<QueueInspectionService['getJob']>, Promise<JobDetail>>
+>
+export type _AdminDescribeConfigIsSync = Expect<
+  Equal<ReturnType<QueueInspectionService['describeConfig']>, QueueAdminConfig>
 >

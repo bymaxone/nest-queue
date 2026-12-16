@@ -74,7 +74,7 @@ async function runShutdownWith(value: unknown, key = 'drainOnShutdown'): Promise
       },
       { logger: false }
     )
-    await app.get(QueueService).getMetrics(QUEUE)
+    app.get(QueueService).getOrCreateQueue(QUEUE)
     await app.close()
     app = undefined
     return undefined
