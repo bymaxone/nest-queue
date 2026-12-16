@@ -88,15 +88,19 @@ export function summarize(
 /** `JSON.stringify`, typed for what it returns when the value has no JSON form. */
 const serialize: (value: unknown) => string | undefined = JSON.stringify
 
-/** Describe a payload by its size and key names; `null` when it cannot be measured. */
-export function describePayload(data: unknown, maxKeys: number): JobPayloadDescription | null {
-  let text: string | undefined
+/** The JSON text of a value, or `null` when it has none or cannot be written. */
+function serialised(data: unknown): string | null {
   try {
-    text = serialize(data)
+    return serialize(data) ?? null
   } catch {
     return null
   }
-  if (text === undefined) return null
+}
+
+/** Describe a payload by its size and key names; `null` when it cannot be measured. */
+export function describePayload(data: unknown, maxKeys: number): JobPayloadDescription | null {
+  const text = serialised(data)
+  if (text === null) return null
   const isObject = typeof data === 'object' && data !== null && !Array.isArray(data)
   const names = isObject ? Object.keys(data) : []
   return {

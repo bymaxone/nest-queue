@@ -48,7 +48,7 @@ function refused(): QueueException {
  */
 export function encodeCursor(scope: CursorScope, offset: number): string {
   const text = body(scope, offset)
-  return `${Buffer.from(text, 'utf8').toString('base64url')}.${checksum(text)}`
+  return `${Buffer.from(text).toString('base64url')}.${checksum(text)}`
 }
 
 /** The offset a cursor's text ends with: digits, with no sign, no fraction and no leading zero. */
@@ -73,7 +73,7 @@ function offsetOf(text: string, scope: CursorScope, maxOffset: number): number |
 export function decodeCursor(cursor: unknown, scope: CursorScope, maxOffset: number): number {
   if (typeof cursor !== 'string') throw refused()
   const parts = cursor.split('.')
-  const text = Buffer.from(String(parts[0]), 'base64url').toString('utf8')
+  const text = Buffer.from(String(parts[0]), 'base64url').toString()
   const offset = offsetOf(text, scope, maxOffset)
   if (parts.length !== 2 || offset === undefined || parts[1] !== checksum(text)) throw refused()
   return offset

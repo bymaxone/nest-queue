@@ -57,6 +57,12 @@ describe('cursor', () => {
     })
   })
 
+  it('follows a cursor of a queue whose name looks like the end of a cursor', () => {
+    const odd = { ...scope, queue: 'a,7]b' }
+
+    expect(decodeCursor(encodeCursor(odd, 25), odd, 10_000)).toBe(25)
+  })
+
   it('makes the cursor of a known offset, byte for byte', () => {
     expect(encodeCursor(scope, 25)).toBe('WzEsImVtYWlsIiwiZmFpbGVkIiwibmV3ZXN0IiwyNV0.8ce87842')
     expect(encodeCursor(scope, 70).endsWith('.0328eb7c')).toBe(true)
@@ -71,7 +77,7 @@ describe('cursor', () => {
     ['not a string', 12],
     ['empty', ''],
     ['without a checksum', 'abc'],
-    ['with a second dot', `${encodeCursor(scope, 25)}.x`],
+    ['with a second dot', 'WzEsImVtYWlsIiwiZmFpbGVkIiwibmV3ZXN0IiwyNV0.8ce87842.x'],
     ['of text that is not JSON', forged('not json')],
     ['of JSON that is not an array', forged('{}')],
     ['of an array of the wrong length', forged('[1]')],
