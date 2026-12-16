@@ -130,11 +130,10 @@ describe('QueueService — queue cache', () => {
 
   it('keeps the module prefix and connection when a caller overrides them past the type', () => {
     // The type omits both, but a JavaScript caller can send them; a queue on another prefix or
-    // connection is one no worker of this module reads.
+    // connection is one no worker of this module reads. The plain variable skips the excess-property
+    // check, and the real key it shares with the type spares a cast.
     const { service, connection } = makeService()
-    const stray = { prefix: 'other', connection: { stray: true } } as unknown as Parameters<
-      typeof service.getOrCreateQueue
-    >[1]
+    const stray = { prefix: 'other', connection: { stray: true }, skipVersionCheck: false }
     service.getOrCreateQueue('reports', stray)
 
     const [, opts] = queueConstructorArgs[0] as [string, Record<string, unknown>]
