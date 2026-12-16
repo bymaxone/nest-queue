@@ -19,12 +19,30 @@ export function unavailable(operation: string, detail: Record<string, unknown>):
 }
 
 /**
+ * Starts one Redis read of a call, or refuses to once that call has settled. Every read an admin
+ * call makes goes through it, the first and each one after, so a read that answers late cannot
+ * start more work for a caller that was already answered.
+ */
+export type Step = <R>(read: () => Promise<R>) => Promise<R>
+
+/**
+ * Build the {@link Step} of a call from the probe that says whether it has settled. A step taken
+ * after that rejects at once, without starting the read.
+ *
+ * @param operation - The public call, named in the error.
+ * @param isSettled - Reports `true` once the call has been answered.
+ */
+export function stepOf(operation: string, isSettled: () => boolean): Step {
+  return (read) =>
+    isSettled() ? Promise.reject(unavailable(operation, { reason: 'expired' })) : read()
+}
+
+/**
  * Run `run` and wait for it for at most `timeoutMs`.
  *
  * @param operation - The public call, named in the error.
  * @param timeoutMs - The deadline.
- * @param run - Starts the reads. It receives a probe that reports `true` once the call has
- *   settled, so a read that answers late can stop before it starts more work.
+ * @param run - Starts the reads. It receives the {@link Step} every read it makes goes through.
  * @returns What `run` returned.
  * @throws {QueueException} The library's error when `run` threw one; `CONNECTION_TIMEOUT` (503)
  *   when the deadline passed or `run` failed with anything else.
@@ -32,13 +50,10 @@ export function unavailable(operation: string, detail: Record<string, unknown>):
 export async function bounded<T>(
   operation: string,
   timeoutMs: number,
-  run: (isExpired: () => boolean) => Promise<T>
+  run: (step: Step) => Promise<T>
 ): Promise<T> {
   let isSettled = false
-  const wait = startWait(
-    run(() => isSettled),
-    timeoutMs
-  )
+  const wait = startWait(run(stepOf(operation, () => isSettled)), timeoutMs)
   try {
     assertPrototypeClean()
     const outcome = await wait.result

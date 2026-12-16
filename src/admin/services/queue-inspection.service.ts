@@ -43,7 +43,7 @@ import type {
   QueueOverview,
   SchedulerSummary
 } from '../types/admin.types'
-import { bounded } from '../utils/bounded'
+import { bounded, stepOf, type Step } from '../utils/bounded'
 import { decodeCursor, encodeCursor } from '../utils/cursor'
 import { invalidQuery, readLimit, readOrder, readParam, readState } from '../utils/params'
 import { defaultPolicyOf } from '../utils/policy'
@@ -125,10 +125,11 @@ export class QueueInspectionService {
     const slots: (QueueOverview | undefined)[] = declared.map(() => undefined)
     const pending = declared.entries()
     let isExpired = false
+    const step = stepOf('listQueues', () => isExpired)
     const lane = async (): Promise<void> => {
       for (const [index, queue] of pending) {
         if (isExpired) return
-        slots[index] = await this.#overview(queue, () => isExpired).catch(() => undefined)
+        slots[index] = await this.#overview(queue, step).catch(() => undefined)
       }
     }
     const lanes = Array.from({ length: Math.min(QUEUE_READ_CONCURRENCY, declared.length) }, lane)
@@ -152,9 +153,7 @@ export class QueueInspectionService {
    */
   async getQueue(queueName: string): Promise<QueueOverview> {
     const queue = this.#declaration(queueName)
-    return bounded('getQueue', this.#timeoutMs, async (isExpired) =>
-      this.#overview(queue, isExpired)
-    )
+    return bounded('getQueue', this.#timeoutMs, async (step) => this.#overview(queue, step))
   }
 
   /**
@@ -175,9 +174,9 @@ export class QueueInspectionService {
     const scope = { queue: queue.name, list: state, order }
     const cursor = readParam(params, 'cursor')
     const offset = cursor === undefined ? 0 : decodeCursor(cursor, scope, MAX_OFFSET)
-    return bounded('listJobs', this.#timeoutMs, async () => {
-      const total = (await this.queues.getJobCounts(queue.name))[state]
-      const items = await this.#readWindow(queue.name, state, { offset, limit, order, total })
+    return bounded('listJobs', this.#timeoutMs, async (step) => {
+      const total = (await step(() => this.queues.getJobCounts(queue.name)))[state]
+      const items = await this.#readWindow(step, queue.name, state, { offset, limit, order, total })
       const end = offset + limit
       const hasNext = end < total && end <= MAX_OFFSET
       return { items, nextCursor: hasNext ? encodeCursor(scope, end) : null }
@@ -203,14 +202,14 @@ export class QueueInspectionService {
     ) {
       throw invalidQuery('jobId')
     }
-    return bounded('getJob', this.#timeoutMs, async () => {
-      const job = await this.queues.getJob(queue.name, jobId)
+    return bounded('getJob', this.#timeoutMs, async (step) => {
+      const job = await step(() => this.queues.getJob(queue.name, jobId))
       if (job === null) {
         throw new QueueException(QUEUE_ERROR_CODES.JOB_NOT_FOUND, HttpStatus.NOT_FOUND, {
           queueName: queue.name
         })
       }
-      return detail(job, stateOf(await job.getState()), this.#limits)
+      return detail(job, stateOf(await step(() => job.getState())), this.#limits)
     })
   }
 
@@ -233,9 +232,11 @@ export class QueueInspectionService {
     const scope = { queue: queue.name, list: 'schedulers', order: 'soonest' }
     const cursor = readParam(params, 'cursor')
     const offset = cursor === undefined ? 0 : decodeCursor(cursor, scope, MAX_OFFSET)
-    return bounded('listSchedulers', this.#timeoutMs, async () => {
-      const found = await this.queues.getJobSchedulers(queue.name, offset, offset + limit - 1, true)
-      const last = await this.#lastRuns(queue.name, found)
+    return bounded('listSchedulers', this.#timeoutMs, async (step) => {
+      const found = await step(() =>
+        this.queues.getJobSchedulers(queue.name, offset, offset + limit - 1, true)
+      )
+      const last = await this.#lastRuns(step, queue.name, found)
       const end = offset + limit
       const hasNext = found.length === limit && end <= MAX_OFFSET
       return {
@@ -258,13 +259,12 @@ export class QueueInspectionService {
 
   /**
    * The overview of a queue that could be read, with the workers this process runs for it. When
-   * `isExpired` reports the overall deadline passed after the counts answered, the second read is
-   * never started and the queue is reported as unavailable.
+   * the overall deadline passes after the counts answered, the step refuses the second read: it is
+   * never started, and the call is answered as unavailable by whoever awaits this.
    */
-  async #overview(queue: QueueAdminDeclaration, isExpired: () => boolean): Promise<QueueOverview> {
-    const counts = await this.queues.getJobCounts(queue.name)
-    if (isExpired()) return this.#unavailableOverview(queue)
-    const isPaused = await this.queues.isPaused(queue.name)
+  async #overview(queue: QueueAdminDeclaration, step: Step): Promise<QueueOverview> {
+    const counts = await step(() => this.queues.getJobCounts(queue.name))
+    const isPaused = await step(() => this.queues.isPaused(queue.name))
     const worker = this.workers.getAll().get(queue.name)
     const held = this.queues.getCachedQueues().get(queue.name)
     return {
@@ -298,6 +298,7 @@ export class QueueInspectionService {
 
   /** Read one window of a state, newest first or oldest first, and project it. */
   async #readWindow(
+    step: Step,
     queueName: string,
     state: QueueAdminJobState,
     page: { offset: number; limit: number; order: 'newest' | 'oldest'; total: number }
@@ -306,20 +307,25 @@ export class QueueInspectionService {
     if (offset >= total) return []
     const last = order === 'newest' ? Math.min(offset + limit, total) - 1 : total - 1 - offset
     const first = order === 'newest' ? offset : Math.max(0, last - limit + 1)
-    const jobs = await this.queues.getJobs(queueName, state as ListedStatus, first, last)
+    const jobs = await step(() =>
+      this.queues.getJobs(queueName, state as ListedStatus, first, last)
+    )
     const ordered = order === 'newest' ? jobs : jobs.slice().reverse()
     return ordered.map((job) => summarize(job as Job, state, this.#limits))
   }
 
   /** The newest finished run of each scheduler among the latest completed and failed jobs. */
   async #lastRuns(
+    step: Step,
     queueName: string,
     found: readonly JobSchedulerJson[]
   ): Promise<Map<string | undefined, LastRun>> {
     const last = new Map<string | undefined, LastRun>()
     if (found.length === 0) return last
     for (const state of ['completed', 'failed'] as const) {
-      const jobs = await this.queues.getJobs(queueName, state, 0, SCHEDULER_SCAN_WINDOW - 1)
+      const jobs = await step(() =>
+        this.queues.getJobs(queueName, state, 0, SCHEDULER_SCAN_WINDOW - 1)
+      )
       for (const job of jobs) {
         const at = job.finishedOn ?? -1
         const id = (job as Job).repeatJobKey

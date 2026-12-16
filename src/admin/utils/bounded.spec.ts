@@ -97,3 +97,30 @@ describe('unavailable', () => {
     expect(unavailable('x', { reason: 'y' }).getStatus()).toBe(503)
   })
 })
+
+describe('the step bounded hands to run', () => {
+  it('starts a read while the call is open', async () => {
+    const read = jest.fn().mockResolvedValue(7)
+
+    const answer = await bounded('op', 1000, (step) => step(read))
+
+    expect(answer).toBe(7)
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses at once, without starting the read, once the call has timed out', async () => {
+    const read = jest.fn().mockResolvedValue(7)
+    let late: Promise<unknown> = Promise.resolve()
+
+    await bounded('op', 10, (step) => {
+      late = new Promise<void>((resolve) => setTimeout(resolve, 40)).then(() => step(read))
+      return late
+    }).catch(() => undefined)
+    const outcome = await late.catch((e: unknown) => e)
+
+    expect(read).not.toHaveBeenCalled()
+    expect((outcome as { getResponse: () => unknown }).getResponse()).toMatchObject({
+      error: { code: 'queue.connection_timeout', details: { operation: 'op', reason: 'expired' } }
+    })
+  })
+})
