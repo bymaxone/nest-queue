@@ -442,9 +442,8 @@ export class QueueService {
     assertWellFormed(schedulerId, 'schedulerId')
     assertWellFormed(template?.name, 'template.name')
     validateJobSchedulerOptions(repeat)
-    // BullMQ keys a scheduler by `schedulerId` alone and never builds a key from these two (measured
-    // on 6.7.13); they are refused when ill-formed all the same, so a later BullMQ that reads them
-    // cannot make two strings one key.
+    // BullMQ keys a scheduler by `schedulerId` alone and builds no key from these two. They are
+    // refused when ill-formed all the same, so that reading them later cannot make two strings one key.
     // The public schedule type does not name these two; a JavaScript caller or a cast can still send them.
     const untyped: Readonly<Record<string, unknown>> = repeat
     assertWellFormed(untyped.key, 'repeat.key')
