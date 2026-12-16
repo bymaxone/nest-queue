@@ -131,7 +131,8 @@ describe('resolveAdminOptions', () => {
       },
       'queues must not declare a name twice'
     ],
-    ['a non-boolean isGlobal', { queues, isGlobal: 'yes' }, 'isGlobal must be a boolean']
+    ['a non-boolean isGlobal', { queues, isGlobal: 'yes' }, 'isGlobal must be a boolean'],
+    ['a null isGlobal', { queues, isGlobal: null }, 'isGlobal must be a boolean']
   ])('refuses %s at wiring', (_name, options, reason) => {
     expect(refusal(options)).toStrictEqual({
       code: 'queue.invalid_options',

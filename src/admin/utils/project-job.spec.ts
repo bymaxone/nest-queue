@@ -93,8 +93,12 @@ describe('summarize', () => {
     expect(summary.isFailedReasonTruncated).toBe(true)
   })
 
-  it('reports a reason of nothing but control characters as none', () => {
+  it('reports an empty reason as none', () => {
     expect(summarize(jobWith({ failedReason: '' }), 'failed', limits).failedReason).toBeNull()
+  })
+
+  it('keeps a reason of nothing but control characters as the spaces that replace them', () => {
+    expect(summarize(jobWith({ failedReason: '\n\t' }), 'failed', limits).failedReason).toBe('  ')
   })
 
   it('reports when a delayed job runs and which scheduler made a job', () => {

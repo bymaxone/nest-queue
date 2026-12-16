@@ -138,8 +138,11 @@ export function resolveAdminOptions(options: BymaxQueueAdminModuleOptions): Reso
   const defaultPageSize =
     readBounded(raw, 'defaultPageSize', { min: 1, max: maxPageSize }) ??
     Math.min(DEFAULT_PAGE_SIZE, maxPageSize)
-  const isGlobal = ownValue(raw, 'isGlobal') ?? false
-  if (typeof isGlobal !== 'boolean') refuse('isGlobal must be a boolean')
+  const declaredGlobal = ownValue(raw, 'isGlobal')
+  if (declaredGlobal !== undefined && typeof declaredGlobal !== 'boolean') {
+    refuse('isGlobal must be a boolean')
+  }
+  const isGlobal = declaredGlobal ?? false
   return Object.freeze({
     queues: readQueues(ownValue(raw, 'queues')),
     maxPayloadKeys:
