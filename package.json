@@ -138,7 +138,7 @@
     "bullmq": "^6.7.13",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "husky": "^9.1.7",
     "ioredis": "^6.1.1",
     "jest": "^30.5.2",
