@@ -125,10 +125,10 @@ export class QueueInspectionService {
     const slots: (QueueOverview | undefined)[] = declared.map(() => undefined)
     const pending = declared.entries()
     let isExpired = false
+    // Stryker disable next-line StringLiteral: the refusal is swallowed by the catch below, so its text is never observed
     const step = stepOf('listQueues', () => isExpired)
     const lane = async (): Promise<void> => {
       for (const [index, queue] of pending) {
-        if (isExpired) return
         slots[index] = await this.#overview(queue, step).catch(() => undefined)
       }
     }
