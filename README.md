@@ -785,7 +785,7 @@ A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A 
 - **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when the data cannot be serialised. An array or a primitive has a size and no key names. The return value and the logs are not returned either.
 - **Key names can reveal the shape** of the data, and `failedReason` and the stack traces are the text a handler threw, which may hold personal data. They are cut to the bounds above, not redacted.
 - **A scheduler's `lastRunAt`** comes from a bounded scan of the newest finished jobs of each of `completed` and `failed`, so it is absent for a scheduler that ran earlier than that window or whose jobs were removed by retention. A page of schedulers can be followed by an empty one.
-- **A delayed job's summary does not say when it runs next.** BullMQ writes the time of a delayed job in the delayed set, and rewrites it when a job is delayed again after a failed attempt, when `changeDelay` moves it, when a flow parent is released or when a deduplicated job is rescheduled. None of those leaves a field on the job that holds the time, so the summary carries none rather than a time that can be wrong.
+- **A delayed job's `delayUntil` is read from the delayed set.** BullMQ keeps no run-at time on the job: it is the high bits of the job's score in that set. A page or a detail in state `delayed` makes one extra read for it, under the same deadline, and the field is absent for a job the set does not hold or whose score is not a number. A job in any other state never carries it.
 - **Reads, not locks.** Counts and pages are separate Redis calls; a job can move between them.
 
 ## 🤔 Why over `@nestjs/bullmq`
