@@ -23,6 +23,10 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 - `QueueService.isPaused(queueName)` and `QueueService.getJobCounts(queueName)`, which count every state including `prioritized` and `waiting-children`, under the same per-call deadline and error mapping as every other read.
 - Error codes `queue.invalid_query` and `queue.limit_exceeded`, both HTTP 400, raised by the new reads for a malformed parameter or cursor and for a page larger than `maxPageSize`.
 
+### Fixed
+
+- `QueueService.getJob`, `getJobs` and `getJobSchedulers` no longer cache a queue they open. A read on a queue name the process did not hold built a `Queue` with the module defaults and kept it, so a later `getOrCreateQueue(name, overrides)` was handed that queue and its overrides were dropped without a warning. A read on a name the process does not hold now uses a queue opened for that one read and closed after it, on the shared connection; a name it does hold is read through the held queue as before. The same applies to the new `isPaused` and `getJobCounts`.
+
 ### Documentation
 
 - The README gains the `/admin` section: what it reads, every option and its default, the bounds, the error codes and the security model.

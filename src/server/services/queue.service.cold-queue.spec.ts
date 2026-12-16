@@ -164,7 +164,7 @@ describe('QueueService — a cold queue while the client is not ready', () => {
     await service.getJob('cold', '2')
 
     expect(awaitReady).toHaveBeenCalledTimes(1)
-    expect(queues[0]?.getJob).toHaveBeenCalledTimes(2)
+    expect(queues.reduce((sum, queue) => sum + (queue.getJob?.mock.calls.length ?? 0), 0)).toBe(2)
   })
 
   it('waits again for a queue name after the service has been closed', async () => {
