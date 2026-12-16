@@ -11,7 +11,12 @@ import type { QueueException } from '../errors/queue-exception'
 import type { ConnectionResolver } from './connection-resolver.service'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
 
-const queues: { isPaused: jest.Mock; getJobCounts: jest.Mock; zscore: jest.Mock }[] = []
+const queues: {
+  isPaused: jest.Mock
+  getJobCounts: jest.Mock
+  zscore: jest.Mock
+  getBackend: jest.Mock
+}[] = []
 
 jest.mock('bullmq', () => ({
   QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
@@ -24,7 +29,7 @@ jest.mock('bullmq', () => ({
       getJobCounts: jest.fn().mockResolvedValue({}),
       zscore,
       toKey: (type: string) => `bull:q:${type}`,
-      getBackend: () => ({ client: Promise.resolve({ zscore }) }),
+      getBackend: jest.fn(() => ({ client: Promise.resolve({ zscore }) })),
       close: jest.fn().mockResolvedValue(undefined)
     })
     queues.push(instance)
@@ -187,6 +192,7 @@ describe('QueueService.getDelayedRunAt', () => {
     service.getOrCreateQueue('email')
 
     await expect(service.getDelayedRunAt('email', [])).resolves.toStrictEqual(new Map())
+    expect(queues[0]?.getBackend).not.toHaveBeenCalled()
     expect(queues[0]?.zscore).not.toHaveBeenCalled()
   })
 

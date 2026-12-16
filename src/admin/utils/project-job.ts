@@ -97,12 +97,11 @@ const MAX_DATE_MS = 8.64e15
  * @param runAt - Epoch milliseconds the job is due, when known.
  */
 export function withRunAt<T extends JobSummary>(summary: T, runAt: number | undefined): T {
-  return runAt === undefined ||
-    !Number.isFinite(runAt) ||
-    runAt > MAX_DATE_MS ||
-    runAt < -MAX_DATE_MS
-    ? summary
-    : { ...summary, delayUntil: new Date(runAt).toISOString() }
+  const due = runAt ?? Number.NaN
+  // A comparison with `NaN` is false, so an unknown or non-numeric time falls out here too.
+  return due >= -MAX_DATE_MS && due <= MAX_DATE_MS
+    ? { ...summary, delayUntil: new Date(due).toISOString() }
+    : summary
 }
 
 /** `JSON.stringify`, typed for what it returns when the value has no JSON form. */

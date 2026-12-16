@@ -548,11 +548,10 @@ export class QueueService {
       for (const read of pending) answers.push(await own(read))
       return answers
     })
-    for (let index = 0; index < jobIds.length; index += 1) {
-      const id = jobIds[index]
+    for (const [index, id] of jobIds.entries()) {
       const score = Number(scores[index])
       // A job that is not in the set answers `null`, which `Number` would read as zero.
-      if (id !== undefined && scores[index] !== null && Number.isFinite(score)) {
+      if (scores[index] !== null && Number.isFinite(score)) {
         due.set(id, (score - (score % SCORE_SLOTS_PER_MS)) / SCORE_SLOTS_PER_MS)
       }
     }
