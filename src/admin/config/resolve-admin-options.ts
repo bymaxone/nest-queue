@@ -53,6 +53,20 @@ function refuse(reason: string): never {
   })
 }
 
+/**
+ * Read the `isGlobal` flag of a registration: absent means `false`, and anything that is not a
+ * boolean is refused rather than coerced.
+ *
+ * @param value - What the host gave.
+ * @returns The flag.
+ * @throws {QueueException} `INVALID_OPTIONS` (500) when the value is neither absent nor a boolean.
+ */
+export function readGlobalFlag(value: unknown): boolean {
+  if (value === undefined) return false
+  if (typeof value !== 'boolean') refuse('isGlobal must be a boolean')
+  return value
+}
+
 /** Whether `value` is an ordinary object: not `null`, not an array. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -138,11 +152,7 @@ export function resolveAdminOptions(options: BymaxQueueAdminModuleOptions): Reso
   const defaultPageSize =
     readBounded(raw, 'defaultPageSize', { min: 1, max: maxPageSize }) ??
     Math.min(DEFAULT_PAGE_SIZE, maxPageSize)
-  const declaredGlobal = ownValue(raw, 'isGlobal')
-  if (declaredGlobal !== undefined && typeof declaredGlobal !== 'boolean') {
-    refuse('isGlobal must be a boolean')
-  }
-  const isGlobal = declaredGlobal ?? false
+  const isGlobal = readGlobalFlag(ownValue(raw, 'isGlobal'))
   return Object.freeze({
     queues: readQueues(ownValue(raw, 'queues')),
     maxPayloadKeys:

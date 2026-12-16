@@ -77,6 +77,19 @@ describe('BymaxQueueAdminModule.forRoot', () => {
   })
 })
 
+/** The reason a refused registration carries. */
+function reasonOf(register: () => unknown): string {
+  try {
+    register()
+  } catch (err) {
+    const { error } = (err as QueueException).getResponse() as {
+      error: { details: { reason: string } }
+    }
+    return error.details.reason
+  }
+  throw new Error('no refusal')
+}
+
 describe('BymaxQueueAdminModule.forRootAsync', () => {
   it('is not global by default', () => {
     const module = BymaxQueueAdminModule.forRootAsync({ useFactory: () => ({ queues }) })
@@ -92,6 +105,21 @@ describe('BymaxQueueAdminModule.forRootAsync', () => {
     })
 
     expect([module.global, module.imports]).toStrictEqual([true, [HostModule]])
+  })
+
+  it.each([
+    ['null', null],
+    ['a string', 'false'],
+    ['a number', 0]
+  ])('refuses an isGlobal that is %s before the container is built', (_name, isGlobal) => {
+    const register = (): unknown =>
+      BymaxQueueAdminModule.forRootAsync({
+        isGlobal: isGlobal as unknown as boolean,
+        useFactory: () => ({ queues })
+      })
+
+    expect(register).toThrow(QueueException)
+    expect(reasonOf(register)).toBe('BymaxQueueAdminModule: isGlobal must be a boolean')
   })
 
   it('builds the options from what the factory injects', async () => {

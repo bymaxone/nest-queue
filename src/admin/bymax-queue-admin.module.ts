@@ -9,7 +9,7 @@ import { Module } from '@nestjs/common'
 import type { DynamicModule, Provider } from '@nestjs/common'
 
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from './bymax-queue-admin.constants'
-import { resolveAdminOptions } from './config/resolve-admin-options'
+import { readGlobalFlag, resolveAdminOptions } from './config/resolve-admin-options'
 import type {
   BymaxQueueAdminModuleAsyncOptions,
   BymaxQueueAdminModuleOptions
@@ -61,6 +61,7 @@ export class BymaxQueueAdminModule {
    *
    * @param options - The factory, what it injects and whether the module is global.
    * @returns The dynamic module.
+   * @throws {QueueException} `INVALID_OPTIONS` (500) when `isGlobal` is given and is not a boolean.
    */
   static forRootAsync(options: BymaxQueueAdminModuleAsyncOptions): DynamicModule {
     const provider: Provider = {
@@ -69,6 +70,6 @@ export class BymaxQueueAdminModule {
         resolveAdminOptions(await options.useFactory(...args)),
       inject: options.inject ?? []
     }
-    return assemble(provider, options.isGlobal ?? false, options.imports)
+    return assemble(provider, readGlobalFlag(options.isGlobal), options.imports)
   }
 }
