@@ -100,6 +100,8 @@ export interface JobSummary {
   readonly priority: number | null
   /** The id of the scheduler that produced the job, or `null`. */
   readonly schedulerId: string | null
+  /** ISO 8601 of when a delayed job is due; absent for a job that is not delayed. */
+  readonly delayUntil?: string
 }
 
 /** A description of a job's payload: its size and the names of its top-level keys, never a value. */

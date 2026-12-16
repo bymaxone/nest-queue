@@ -47,7 +47,7 @@ import { bounded, stepOf, type Step } from '../utils/bounded'
 import { decodeCursor, encodeCursor } from '../utils/cursor'
 import { invalidQuery, readLimit, readOrder, readParam, readState } from '../utils/params'
 import { defaultPolicyOf } from '../utils/policy'
-import { detail, stateOf, summarize, type ProjectionLimits } from '../utils/project-job'
+import { detail, stateOf, summarize, withRunAt, type ProjectionLimits } from '../utils/project-job'
 import { summarizeScheduler, type LastRun } from '../utils/project-scheduler'
 
 /** The part of the module's resolved options this service reads. */
@@ -209,7 +209,11 @@ export class QueueInspectionService {
           queueName: queue.name
         })
       }
-      return detail(job, stateOf(await step(() => job.getState())), this.#limits)
+      const state = stateOf(await step(() => job.getState()))
+      const read = detail(job, state, this.#limits)
+      if (state !== 'delayed') return read
+      const due = await step(() => this.queues.getDelayedRunAt(queue.name, [read.id]))
+      return withRunAt(read, due.get(read.id))
     })
   }
 
@@ -315,7 +319,15 @@ export class QueueInspectionService {
       this.queues.getJobs(queueName, state as ListedStatus, first, last)
     )
     const ordered = order === 'newest' ? jobs : jobs.slice().reverse()
-    return ordered.map((job) => summarize(job as Job, state, this.#limits))
+    const items = ordered.map((job) => summarize(job as Job, state, this.#limits))
+    if (state !== 'delayed') return items
+    const due = await step(() =>
+      this.queues.getDelayedRunAt(
+        queueName,
+        items.map((item) => item.id)
+      )
+    )
+    return items.map((item) => withRunAt(item, due.get(item.id)))
   }
 
   /** The newest finished run of each scheduler among the latest completed and failed jobs. */

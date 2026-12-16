@@ -43,7 +43,10 @@ import {
   withCommandTimeoutCode
 } from '../utils/command-timeout'
 import { redactRedisError } from '../utils/redact-redis-error'
-import { own } from '../utils/bounded-wait'
+import { joinAll, own } from '../utils/bounded-wait'
+
+/** Scores BullMQ reserves per millisecond in the delayed set: 12 bits of sequence below the time. */
+const SCORE_SLOTS_PER_MS = 4096
 
 /** The job states {@link QueueService.getJobCounts} reports, in the order it asks for them. */
 const JOB_COUNT_STATES = [
@@ -515,6 +518,44 @@ export class QueueService {
     const result = {} as Record<JobCountState, number>
     for (const state of JOB_COUNT_STATES) result[state] = counts[state] ?? 0
     return result
+  }
+
+  /**
+   * When each of the given delayed jobs is due, in epoch milliseconds. BullMQ keeps no run-at time
+   * on the job: a delayed job's score in the delayed set is its run-at time times 4096, plus a
+   * sequence number that orders jobs due in the same millisecond. A job that is not in the delayed
+   * set, or whose score is not a finite number, is left out of the answer.
+   *
+   * @param queueName - Target queue.
+   * @param jobIds - Ids of the jobs to look up.
+   * @returns The run-at time of each id found, by id.
+   * @example
+   * const due = await queues.getDelayedRunAt('email', ['17'])
+   */
+  async getDelayedRunAt(
+    queueName: string,
+    jobIds: readonly string[]
+  ): Promise<ReadonlyMap<string, number>> {
+    const due = new Map<string, number>()
+    if (jobIds.length === 0) return due
+    const scores = await this.read('getDelayedRunAt', queueName, async (queue) => {
+      const client = await queue.getBackend().client
+      const key = queue.toKey('delayed')
+      // The reads go out together and are joined through owned awaits, never through `Promise.all`.
+      const pending = jobIds.map((id) => client.zscore(key, id))
+      await joinAll(pending)
+      const answers: (string | null)[] = []
+      for (const read of pending) answers.push(await own(read))
+      return answers
+    })
+    jobIds.forEach((id, index) => {
+      const score = Number(scores[index])
+      // A job that is not in the set answers `null`, which `Number` would read as zero.
+      if (scores[index] !== null && Number.isFinite(score)) {
+        due.set(id, (score - (score % SCORE_SLOTS_PER_MS)) / SCORE_SLOTS_PER_MS)
+      }
+    })
+    return due
   }
 
   /**

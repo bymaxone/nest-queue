@@ -15,12 +15,13 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [1.5.2] — 2026-12-16
 
-A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains two reads on `QueueService` and two error codes; nothing existing changes.
+A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains three reads on `QueueService` and two error codes; nothing existing changes.
 
 ### Added
 
 - `@bymax-one/nest-queue/admin` with `BymaxQueueAdminModule.forRoot` / `forRootAsync` and `QueueInspectionService` (`listQueues`, `getQueue`, `listJobs`, `getJob`, `listSchedulers`, `describeConfig`). The queues it may read are the ones the host declares; any other name is refused with `queue.queue_not_found` before a queue is opened. A job's data, return value and logs are never returned: `getJob` describes the payload by its size and its top-level key names. Pages are cursor based, bounded, and the cursor is tied to its queue, list and order. No guard, route or authentication is shipped: the service is for an operator, not for a tenant.
 - `QueueService.isPaused(queueName)` and `QueueService.getJobCounts(queueName)`, which count every state including `prioritized` and `waiting-children`, under the same per-call deadline and error mapping as every other read.
+- `QueueService.getDelayedRunAt(queueName, jobIds)` and the optional `delayUntil` (ISO 8601) on a delayed job's summary and detail. BullMQ keeps no run-at time on the job; it is the high bits of the job's score in the delayed set, which the new read converts to epoch milliseconds, and an end-to-end test on a real Redis pins it for a delayed add, a retry with backoff and `changeDelay`.
 - Error codes `queue.invalid_query` and `queue.limit_exceeded`, both HTTP 400, raised by the new reads for a malformed parameter or cursor and for a page larger than `maxPageSize`.
 
 ### Fixed

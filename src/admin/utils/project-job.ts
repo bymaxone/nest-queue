@@ -85,6 +85,25 @@ export function summarize(
   }
 }
 
+/** The latest instant, in epoch milliseconds, a `Date` can hold. */
+const MAX_DATE_MS = 8.64e15
+
+/**
+ * The summary with the time a delayed job is due. A job whose time is unknown stays as it was,
+ * and so does one whose time no `Date` can hold: a producer may ask for any delay, and writing
+ * it down must not fail the page that lists the job.
+ *
+ * @param summary - The summary of the job.
+ * @param runAt - Epoch milliseconds the job is due, when known.
+ */
+export function withRunAt<T extends JobSummary>(summary: T, runAt: number | undefined): T {
+  const due = runAt ?? Number.NaN
+  // A comparison with `NaN` is false, so an unknown or non-numeric time falls out here too.
+  return due >= -MAX_DATE_MS && due <= MAX_DATE_MS
+    ? { ...summary, delayUntil: new Date(due).toISOString() }
+    : summary
+}
+
 /** `JSON.stringify`, typed for what it returns when the value has no JSON form. */
 const serialize: (value: unknown) => string | undefined = JSON.stringify
 
