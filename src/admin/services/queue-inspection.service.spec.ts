@@ -9,6 +9,8 @@ import type { QueueException } from '@bymax-one/nest-queue'
 import type { ConnectionResolver, QueueService, WorkerRegistry } from '@bymax-one/nest-queue'
 import { resolveAdminOptions } from '../config/resolve-admin-options'
 import type { BymaxQueueAdminModuleOptions } from '../interfaces/admin-module-options.interface'
+import { MAX_OFFSET, SCHEDULER_SCAN_WINDOW } from '../constants/admin-defaults'
+import { decodeCursor } from '../utils/cursor'
 import { QueueInspectionService } from './queue-inspection.service'
 
 const COUNTS = {
@@ -131,6 +133,19 @@ describe('describeConfig', () => {
     expect(build({ timeoutMs: 1234 }).service.describeConfig().timeoutMs).toBe(1234)
   })
 })
+
+/** The details a rejected call carries in its response envelope. */
+async function detailsOf(run: Promise<unknown>): Promise<Record<string, unknown>> {
+  try {
+    await run
+  } catch (err) {
+    const { error } = (err as QueueException).getResponse() as {
+      error: { details: Record<string, unknown> }
+    }
+    return error.details
+  }
+  throw new Error('no failure')
+}
 
 describe('a name that was not declared', () => {
   it.each(['getQueue', 'listJobs', 'getJob', 'listSchedulers'] as const)(
@@ -580,5 +595,176 @@ describe('listSchedulers', () => {
     expect(
       (await failure(service.listSchedulers('email', { cursor: cursorOf(issued.nextCursor) }))).code
     ).toBe('queue.invalid_query')
+  })
+})
+
+describe('what a refusal and an unavailable read name', () => {
+  it('names the call that could not be read', async () => {
+    const { service, queues } = build()
+    queues.getJobCounts.mockRejectedValue(new Error('down'))
+    queues.getJob.mockRejectedValue(new Error('down'))
+    queues.getJobSchedulers.mockRejectedValue(new Error('down'))
+
+    expect(await detailsOf(service.getQueue('email'))).toMatchObject({ operation: 'getQueue' })
+    expect(await detailsOf(service.listJobs('email', { state: 'failed' }))).toMatchObject({
+      operation: 'listJobs'
+    })
+    expect(await detailsOf(service.getJob('email', '1'))).toMatchObject({ operation: 'getJob' })
+    expect(await detailsOf(service.listSchedulers('email'))).toMatchObject({
+      operation: 'listSchedulers'
+    })
+  })
+
+  it('names the id parameter for a job id that was refused', async () => {
+    const { service } = build()
+
+    expect(await detailsOf(service.getJob('email', ''))).toStrictEqual({ reason: 'jobId' })
+  })
+
+  it('names the queue for a job that was not found', async () => {
+    const { service, queues } = build()
+    queues.getJob.mockResolvedValue(null)
+
+    expect(await detailsOf(service.getJob('email', '9'))).toStrictEqual({ queueName: 'email' })
+  })
+
+  it('accepts a job id of exactly the longest length', async () => {
+    const { service, queues } = build()
+
+    await service.getJob('email', 'x'.repeat(255))
+
+    expect(queues.getJob).toHaveBeenCalledWith('email', 'x'.repeat(255))
+  })
+})
+
+describe('the limits a projection is read under', () => {
+  it('cuts a field at maxFieldLength', async () => {
+    const { service, queues } = build({ maxFieldLength: 3 })
+    queues.getJobs.mockResolvedValue([job(1, { failedReason: 'abcdef' })])
+
+    const page = await service.listJobs('email', { state: 'failed' })
+
+    expect(page.items[0]).toMatchObject({ failedReason: 'abc', isFailedReasonTruncated: true })
+  })
+
+  it('keeps the stack frames, traces and payload keys the options allow', async () => {
+    const { service } = build({ maxStackFrames: 1, maxStackTraces: 1, maxPayloadKeys: 1 })
+
+    const detail = await service.getJob('email', '1')
+
+    expect(detail.stackTraces).toHaveLength(1)
+    expect(detail.payload?.keyNames.length).toBeLessThanOrEqual(1)
+  })
+
+  it('reads a flow parent out of the key under the module prefix', async () => {
+    const { service, queues } = build({}, { prefix: 'acme' })
+    queues.getJob.mockResolvedValue(job(1, { parent: { id: 'p1', queueKey: 'acme:billing' } }))
+
+    expect((await service.getJob('email', '1')).parent).toStrictEqual({
+      queueName: 'billing',
+      id: 'p1'
+    })
+  })
+})
+
+describe('the pages of a state and of the schedulers', () => {
+  it('has no next cursor when the page ends exactly at the last job', async () => {
+    const { service } = build()
+
+    const page = await service.listJobs('email', { state: 'failed', limit: 60 })
+
+    expect(page.nextCursor).toBeNull()
+  })
+
+  it('leaves the list the read returned as it was when it reads the oldest first', async () => {
+    const { service, queues } = build()
+    const jobs = jobsOf(3, 2, 1)
+    queues.getJobs.mockResolvedValue(jobs)
+
+    await service.listJobs('email', { state: 'failed', limit: 3, order: 'oldest' })
+
+    expect(jobs.map((item) => item.id)).toStrictEqual(['3', '2', '1'])
+  })
+
+  it('issues the cursor of the schedulers of one queue, in the soonest order', async () => {
+    const { service, queues } = build()
+    queues.getJobSchedulers.mockResolvedValue([scheduler('a')])
+    const page = await service.listSchedulers('email', { limit: 1 })
+    const scope = { queue: 'email', list: 'schedulers', order: 'soonest' }
+
+    expect(decodeCursor(cursorOf(page.nextCursor), scope, MAX_OFFSET)).toBe(1)
+    expect(
+      await detailsOf(service.listSchedulers('sms', { cursor: cursorOf(page.nextCursor) }))
+    ).toStrictEqual({ reason: 'cursor' })
+  })
+
+  it('looks for the last run of a scheduler by its id, not its key', async () => {
+    const { service, queues } = build()
+    queues.getJobSchedulers.mockResolvedValue([{ ...scheduler('a'), key: 'a:key' }])
+    queues.getJobs.mockImplementation((_queue: string, state: string) =>
+      Promise.resolve(state === 'completed' ? [job(1, { repeatJobKey: 'a', finishedOn: 5 })] : [])
+    )
+
+    const page = await service.listSchedulers('email')
+
+    expect(page.items[0]?.lastRunAt).toBe(new Date(5).toISOString())
+  })
+
+  it('looks at the newest finished jobs, as many as the scan window', async () => {
+    const { service, queues } = build()
+    queues.getJobSchedulers.mockResolvedValue([scheduler('a')])
+
+    await service.listSchedulers('email')
+
+    expect(queues.getJobs).toHaveBeenCalledWith('email', 'completed', 0, SCHEDULER_SCAN_WINDOW - 1)
+    expect(queues.getJobs).toHaveBeenCalledWith('email', 'failed', 0, SCHEDULER_SCAN_WINDOW - 1)
+  })
+
+  it('counts a run that finished at time zero, and keeps the first of two that tie', async () => {
+    const { service, queues } = build()
+    queues.getJobSchedulers.mockResolvedValue([scheduler('a'), scheduler('b'), scheduler('c')])
+    queues.getJobs.mockImplementation((_queue: string, state: string) =>
+      Promise.resolve(
+        state === 'completed'
+          ? [
+              job(1, { repeatJobKey: 'a', finishedOn: 0 }),
+              job(2, { repeatJobKey: 'b', finishedOn: 100 }),
+              job(3, { repeatJobKey: 'c' })
+            ]
+          : [job(4, { repeatJobKey: 'b', finishedOn: 100 })]
+      )
+    )
+
+    const page = await service.listSchedulers('email')
+
+    expect(page.items.map((item) => [item.id, item.lastRunAt, item.lastRunState])).toStrictEqual([
+      ['a', new Date(0).toISOString(), 'completed'],
+      ['b', new Date(100).toISOString(), 'completed'],
+      ['c', null, null]
+    ])
+  })
+})
+
+describe('a queue that could not be read for the overview', () => {
+  it('has no local worker and no counts', async () => {
+    const { service, queues } = build()
+    queues.getJobCounts.mockRejectedValue(new Error('down'))
+
+    const list = await service.listQueues()
+
+    expect(list[0]).toMatchObject({ status: 'unavailable', counts: null, localWorkers: [] })
+  })
+
+  it('leaves no timer armed once the list is read', async () => {
+    jest.useFakeTimers()
+    try {
+      const { service } = build()
+
+      await service.listQueues()
+
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 })

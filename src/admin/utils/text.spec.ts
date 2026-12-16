@@ -30,6 +30,20 @@ describe('cut', () => {
     expect(cut('a\u{1F600}cd', 3)).toStrictEqual({ text: 'a\u{1F600}', isTruncated: true })
   })
 
+  it('treats the first and the last high surrogate as half of a pair', () => {
+    expect(cut('a\ud800\udc00', 2)).toStrictEqual({ text: 'a', isTruncated: true })
+    expect(cut('a\udbff\udc00', 2)).toStrictEqual({ text: 'a', isTruncated: true })
+  })
+
+  it('does not treat the characters beside the high surrogates as half of a pair', () => {
+    expect(cut('a\ud7ff\u0041', 2)).toStrictEqual({ text: 'a\ud7ff', isTruncated: true })
+    expect(cut('a\udc00\u0041', 2)).toStrictEqual({ text: 'a\udc00', isTruncated: true })
+  })
+
+  it('keeps a lone high surrogate that ends a text that was not cut', () => {
+    expect(cut('a\ud83d', 5)).toStrictEqual({ text: 'a\ud83d', isTruncated: false })
+  })
+
   it('cuts an empty bound to nothing', () => {
     expect(cut('abc', 0)).toStrictEqual({ text: '', isTruncated: true })
   })

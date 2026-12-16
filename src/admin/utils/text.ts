@@ -33,7 +33,7 @@ function isHighSurrogate(code: number): boolean {
 export function cut(text: string, max: number): Cut {
   const isTruncated = text.length > max
   let kept = text.slice(0, max)
-  if (isTruncated && kept !== '' && isHighSurrogate(kept.charCodeAt(kept.length - 1))) {
+  if (isTruncated && isHighSurrogate(kept.charCodeAt(kept.length - 1))) {
     kept = kept.slice(0, -1)
   }
   return { text: kept.replace(CONTROL, ' '), isTruncated }

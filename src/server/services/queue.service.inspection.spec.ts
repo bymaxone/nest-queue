@@ -49,6 +49,12 @@ function makeService(enqueueTimeoutMs = 10000): QueueService {
   return new QueueService(connection, options)
 }
 
+/** The operation a rejection names in its response details. */
+function operationOf(err: unknown): unknown {
+  return ((err as QueueException).getResponse() as { error: { details: { operation: unknown } } })
+    .error.details.operation
+}
+
 /** The code a rejection carries in its response envelope. */
 function codeOf(err: unknown): string {
   return ((err as QueueException).getResponse() as { error: { code: string } }).error.code
@@ -79,6 +85,7 @@ describe('QueueService.isPaused', () => {
     const err = await service.isPaused('email').catch((e: unknown) => e)
 
     expect(codeOf(err)).toBe('queue.connection_timeout')
+    expect(operationOf(err)).toBe('isPaused')
   })
 
   it('refuses an ill-formed name before a queue is opened', async () => {
@@ -144,5 +151,6 @@ describe('QueueService.getJobCounts', () => {
     const err = await service.getJobCounts('email').catch((e: unknown) => e)
 
     expect(codeOf(err)).toBe('queue.connection_timeout')
+    expect(operationOf(err)).toBe('getJobCounts')
   })
 })

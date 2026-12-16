@@ -51,15 +51,15 @@ export function readParam(params: unknown, key: string): unknown {
  */
 export function readLimit(value: unknown, bounds: PageBounds): number {
   if (value === undefined) return bounds.defaultPageSize
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
-    throw invalidQuery('limit')
-  }
-  if (value > bounds.maxPageSize) {
+  if (!Number.isInteger(value)) throw invalidQuery('limit')
+  const limit = value as number
+  if (limit < 1) throw invalidQuery('limit')
+  if (limit > bounds.maxPageSize) {
     throw new QueueException(QUEUE_ERROR_CODES.LIMIT_EXCEEDED, HttpStatus.BAD_REQUEST, {
       limit: bounds.maxPageSize
     })
   }
-  return value
+  return limit
 }
 
 /** The state of a `listJobs` request. */

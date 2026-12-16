@@ -51,19 +51,13 @@ export function encodeCursor(scope: CursorScope, offset: number): string {
   return `${Buffer.from(text, 'utf8').toString('base64url')}.${checksum(text)}`
 }
 
-/** Parse the text of a cursor into its offset when it is the one issued for `scope`. */
+/** The offset a cursor's text ends with: digits, with no sign, no fraction and no leading zero. */
+const OFFSET_AT_END = /,(0|[1-9]\d*)\]$/
+
+/** The offset of a cursor's text when it is the one issued for `scope` and is within `maxOffset`. */
 function offsetOf(text: string, scope: CursorScope, maxOffset: number): number | undefined {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text)
-  } catch {
-    return undefined
-  }
-  if (!Array.isArray(parsed) || parsed.length !== 5) return undefined
-  const offset: unknown = parsed[4]
-  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0) return undefined
-  if (offset > maxOffset || text !== body(scope, offset)) return undefined
-  return offset
+  const offset = Number(OFFSET_AT_END.exec(text)?.[1])
+  return offset <= maxOffset && text === body(scope, offset) ? offset : undefined
 }
 
 /**
@@ -78,10 +72,9 @@ function offsetOf(text: string, scope: CursorScope, maxOffset: number): number |
  */
 export function decodeCursor(cursor: unknown, scope: CursorScope, maxOffset: number): number {
   if (typeof cursor !== 'string') throw refused()
-  const [encoded, sum, ...rest] = cursor.split('.')
-  if (encoded === undefined || sum === undefined || rest.length > 0) throw refused()
-  const text = Buffer.from(encoded, 'base64url').toString('utf8')
+  const parts = cursor.split('.')
+  const text = Buffer.from(String(parts[0]), 'base64url').toString('utf8')
   const offset = offsetOf(text, scope, maxOffset)
-  if (offset === undefined || sum !== checksum(text)) throw refused()
+  if (parts.length !== 2 || offset === undefined || parts[1] !== checksum(text)) throw refused()
   return offset
 }

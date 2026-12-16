@@ -50,7 +50,7 @@ export function stateOf(raw: string): QueueAdminJobState | 'unknown' {
 
 /** An ISO 8601 time, or `null` when the value is not a finite number. */
 function isoOrNull(ms: number | undefined): string | null {
-  return typeof ms === 'number' && Number.isFinite(ms) ? new Date(ms).toISOString() : null
+  return Number.isFinite(ms) ? new Date(Number(ms)).toISOString() : null
 }
 
 /**
@@ -100,7 +100,7 @@ export function describePayload(data: unknown, maxKeys: number): JobPayloadDescr
   const isObject = typeof data === 'object' && data !== null && !Array.isArray(data)
   const names = isObject ? Object.keys(data) : []
   return {
-    sizeBytes: Buffer.byteLength(text, 'utf8'),
+    sizeBytes: Buffer.byteLength(text),
     keyNames: names.slice(0, maxKeys).map((name) => cut(name, MAX_KEY_NAME_LENGTH).text),
     isKeyListTruncated: names.length > maxKeys
   }

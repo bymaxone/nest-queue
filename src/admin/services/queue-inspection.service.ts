@@ -129,13 +129,13 @@ export class QueueInspectionService {
     const lane = async (): Promise<void> => {
       for (const [index, queue] of pending) {
         if (isExpired) return
-        slots[index] = await this.#overviewOrUnavailable(queue)
+        slots[index] = await this.#overview(queue).catch(() => undefined)
       }
     }
     const lanes = Array.from({ length: Math.min(QUEUE_READ_CONCURRENCY, declared.length) }, lane)
     const wait = startWait(joinAll(lanes), this.#timeoutMs)
     try {
-      isExpired = (await wait.result).state === 'expired'
+      await wait.result
     } finally {
       wait.release()
       isExpired = true
@@ -248,7 +248,7 @@ export class QueueInspectionService {
 
   /** The declaration of `queueName`, or a 404 that creates nothing. */
   #declaration(queueName: string): QueueAdminDeclaration {
-    const found = typeof queueName === 'string' ? this.#declared.get(queueName) : undefined
+    const found = this.#declared.get(queueName)
     if (found === undefined) {
       throw new QueueException(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
     }
@@ -289,15 +289,6 @@ export class QueueInspectionService {
     }
   }
 
-  /** An overview, or the unavailable one when the read failed for any reason. */
-  async #overviewOrUnavailable(queue: QueueAdminDeclaration): Promise<QueueOverview> {
-    try {
-      return await this.#overview(queue)
-    } catch {
-      return this.#unavailableOverview(queue)
-    }
-  }
-
   /** Read one window of a state, newest first or oldest first, and project it. */
   async #readWindow(
     queueName: string,
@@ -317,15 +308,14 @@ export class QueueInspectionService {
   async #lastRuns(
     queueName: string,
     found: readonly JobSchedulerJson[]
-  ): Promise<Map<string, LastRun>> {
-    const last = new Map<string, LastRun>()
+  ): Promise<Map<string | undefined, LastRun>> {
+    const last = new Map<string | undefined, LastRun>()
     if (found.length === 0) return last
     for (const state of ['completed', 'failed'] as const) {
       const jobs = await this.queues.getJobs(queueName, state, 0, SCHEDULER_SCAN_WINDOW - 1)
       for (const job of jobs) {
-        const at = job.finishedOn
+        const at = job.finishedOn ?? -1
         const id = (job as Job).repeatJobKey
-        if (id === undefined || at === undefined) continue
         if ((last.get(id)?.at ?? -1) < at) last.set(id, { at, state })
       }
     }

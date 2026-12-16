@@ -36,6 +36,19 @@ function jobWith(extra: Record<string, unknown> = {}): Job {
 }
 
 describe('stateOf', () => {
+  it.each([
+    'waiting',
+    'active',
+    'delayed',
+    'prioritized',
+    'waiting-children',
+    'completed',
+    'failed',
+    'paused'
+  ])('names the state %s as itself', (state) => {
+    expect(stateOf(state)).toBe(state)
+  })
+
   it('names the states it knows and reports the rest as unknown', () => {
     expect([stateOf('failed'), stateOf('waiting-children'), stateOf('mystery')]).toStrictEqual([
       'failed',
@@ -133,6 +146,10 @@ describe('summarize', () => {
 })
 
 describe('describePayload', () => {
+  it('does not call a list of exactly the allowed keys cut', () => {
+    expect(describePayload({ a: 1, b: 2 }, 2)).toMatchObject({ isKeyListTruncated: false })
+  })
+
   it('reports the size and the key names, never a value', () => {
     expect(describePayload({ a: 'MARKER_VALUE', b: 1 }, 5)).toStrictEqual({
       sizeBytes: Buffer.byteLength('{"a":"MARKER_VALUE","b":1}'),
@@ -177,6 +194,21 @@ describe('describePayload', () => {
 })
 
 describe('boundStacks', () => {
+  it('leaves the list it was given as it was', () => {
+    const traces = ['old', 'new']
+
+    boundStacks(traces, limits)
+
+    expect(traces).toStrictEqual(['old', 'new'])
+  })
+
+  it('does not call a trace of exactly the allowed frames cut', () => {
+    expect(boundStacks(['1\n2'], limits)).toStrictEqual({
+      traces: [['1', '2']],
+      isTruncated: false
+    })
+  })
+
   it('reports none for a job that has none', () => {
     expect(boundStacks(null, limits)).toStrictEqual({ traces: [], isTruncated: false })
     expect(boundStacks(undefined, limits)).toStrictEqual({ traces: [], isTruncated: false })

@@ -38,7 +38,7 @@ export async function bounded<T>(
     assertPrototypeClean()
     const outcome = await wait.result
     if (outcome.state === 'done') return outcome.v
-    if (outcome.state === 'failed' && outcome.v instanceof QueueException) throw outcome.v
+    if (outcome.v instanceof QueueException) throw outcome.v
     throw unavailable(
       operation,
       outcome.state === 'expired' ? { timeoutMs } : { reason: 'unavailable' }

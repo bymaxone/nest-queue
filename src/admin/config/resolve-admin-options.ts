@@ -96,15 +96,11 @@ function readBounded(
 ): number | undefined {
   const value = ownValue(options, key)
   if (value === undefined) return undefined
-  if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
-    value < bounds.min ||
-    value > bounds.max
-  ) {
+  const number = Number.isInteger(value) ? (value as number) : Number.NaN
+  if (!(number >= bounds.min && number <= bounds.max)) {
     refuse(`${key} must be a whole number from ${String(bounds.min)} to ${String(bounds.max)}`)
   }
-  return value
+  return number
 }
 
 /** A text that holds something other than whitespace and no lone surrogate. */

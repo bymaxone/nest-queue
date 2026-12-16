@@ -61,6 +61,37 @@ describe('bounded', () => {
   })
 })
 
+describe('bounded and its deadline', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it.each<[string, () => Promise<number>]>([
+    ['answers', (): Promise<number> => Promise.resolve(1)],
+    ['fails', (): Promise<number> => Promise.reject(new Error('x'))]
+  ])('leaves no timer armed once a read that %s has ended', async (_name, run) => {
+    jest.useFakeTimers()
+
+    await bounded('op', 60_000, run).catch(() => undefined)
+
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('leaves no timer armed once the prototype guard has refused', async () => {
+    jest.useFakeTimers()
+    Object.defineProperty(Object.prototype, 'plantedForTest', { value: 1, configurable: true })
+    try {
+      await expect(bounded('op', 60_000, () => Promise.resolve(1))).rejects.toBeInstanceOf(
+        QueueException
+      )
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'plantedForTest')
+    }
+
+    expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
 describe('unavailable', () => {
   it('is a 503 carrying the operation and the detail', () => {
     expect(unavailable('x', { reason: 'y' }).getStatus()).toBe(503)
