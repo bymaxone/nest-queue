@@ -19,7 +19,7 @@ import { cut } from './text'
 
 /** The bounds a job is projected with. */
 export interface ProjectionLimits {
-  /** Most characters of `failedReason` and of one stack line. */
+  /** Most characters of `failedReason`, of a job name and of one stack line. */
   readonly maxFieldLength: number
   /** Most lines of one stack trace. */
   readonly maxStackFrames: number
@@ -71,7 +71,7 @@ export function summarize(
   const priority = job.opts.priority ?? 0
   return {
     id: String(job.id),
-    name: job.name,
+    name: cut(job.name, limits.maxFieldLength).text,
     state,
     attemptsMade: job.attemptsMade,
     attemptsMax: job.opts.attempts ?? 1,

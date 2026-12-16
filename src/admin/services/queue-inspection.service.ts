@@ -241,7 +241,11 @@ export class QueueInspectionService {
       const hasNext = found.length === limit && end <= MAX_OFFSET
       return {
         items: found.map((scheduler) =>
-          summarizeScheduler(scheduler, last.get(scheduler.id ?? scheduler.key))
+          summarizeScheduler(
+            scheduler,
+            last.get(scheduler.id ?? scheduler.key),
+            this.#limits.maxFieldLength
+          )
         ),
         nextCursor: hasNext ? encodeCursor(scope, end) : null
       }

@@ -7,6 +7,7 @@
 import type { JobSchedulerJson } from 'bullmq'
 
 import type { SchedulerSummary } from '../types/admin.types'
+import { cut } from './text'
 
 /** The last finished run of a scheduler found among the jobs that were looked at. */
 export interface LastRun {
@@ -26,15 +27,17 @@ function isoOrNull(ms: number | undefined): string | null {
  *
  * @param scheduler - What BullMQ returned.
  * @param last - Its newest finished run among the jobs looked at, or `undefined`.
+ * @param maxFieldLength - Most characters of the job name; control characters become spaces.
  * @returns The summary; it holds no template.
  */
 export function summarizeScheduler(
   scheduler: JobSchedulerJson,
-  last: LastRun | undefined
+  last: LastRun | undefined,
+  maxFieldLength: number
 ): SchedulerSummary {
   return {
     id: scheduler.id ?? scheduler.key,
-    jobName: scheduler.name,
+    jobName: cut(scheduler.name, maxFieldLength).text,
     pattern: scheduler.pattern ?? null,
     everyMs: scheduler.every ?? null,
     tz: scheduler.tz ?? null,

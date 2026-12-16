@@ -105,6 +105,18 @@ describe('summarize', () => {
     expect(summary.isFailedReasonTruncated).toBe(true)
   })
 
+  it('cuts a long job name and replaces its control characters', () => {
+    const job = jobWith({ name: `send\nmail ${'x'.repeat(40)}` })
+
+    expect(summarize(job, 'waiting', limits).name).toBe('send mail xxxxxxxxxx')
+  })
+
+  it('cuts the name a job detail carries as well', () => {
+    const job = jobWith({ name: `send\r\n${'y'.repeat(40)}` })
+
+    expect(detail(job, 'waiting', limits).name).toBe(`send  ${'y'.repeat(14)}`)
+  })
+
   it('reports an empty reason as none', () => {
     expect(summarize(jobWith({ failedReason: '' }), 'failed', limits).failedReason).toBeNull()
   })

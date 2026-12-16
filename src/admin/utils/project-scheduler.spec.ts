@@ -21,7 +21,7 @@ describe('summarizeScheduler', () => {
       template: { data: { secret: 'MARKER_TEMPLATE' }, opts: { attempts: 99 } }
     }
 
-    const summary = summarizeScheduler(scheduler, { at: 1000, state: 'failed' })
+    const summary = summarizeScheduler(scheduler, { at: 1000, state: 'failed' }, 2000)
 
     expect(summary).toStrictEqual({
       id: 'nightly',
@@ -40,7 +40,9 @@ describe('summarizeScheduler', () => {
   })
 
   it('projects an interval scheduler that has not run, falling back to its key', () => {
-    expect(summarizeScheduler({ key: 'k', name: 'tick', every: 5000 }, undefined)).toStrictEqual({
+    expect(
+      summarizeScheduler({ key: 'k', name: 'tick', every: 5000 }, undefined, 2000)
+    ).toStrictEqual({
       id: 'k',
       jobName: 'tick',
       pattern: null,
@@ -53,5 +55,15 @@ describe('summarizeScheduler', () => {
       limit: null,
       endsAt: null
     })
+  })
+
+  it('cuts a long job name and replaces its control characters', () => {
+    const summary = summarizeScheduler(
+      { key: 'k', name: `tick\nnow ${'z'.repeat(40)}`, every: 5000 },
+      undefined,
+      12
+    )
+
+    expect(summary.jobName).toBe('tick now zzz')
   })
 })
