@@ -52,6 +52,7 @@ import type {
 import type {
   BymaxQueueAdminModule,
   QueueAdminConfig,
+  QueueAdminDefaultJobPolicy,
   QueueAdminJobState,
   QueueAdminPage,
   QueueInspectionService,
@@ -401,6 +402,9 @@ export type _AdminPageCursor = Expect<
 >
 export type _AdminListQueues = Expect<
   Equal<ReturnType<QueueInspectionService['listQueues']>, Promise<readonly QueueOverview[]>>
+>
+export type _AdminOverviewPolicy = Expect<
+  Equal<QueueOverview['defaultJobPolicy'], QueueAdminDefaultJobPolicy | null>
 >
 export type _AdminGetJob = Expect<
   Equal<ReturnType<QueueInspectionService['getJob']>, Promise<JobDetail>>

@@ -9,7 +9,7 @@
  */
 
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
-import type { Job, JobSchedulerJson, JobsOptions } from 'bullmq'
+import type { Job, JobSchedulerJson } from 'bullmq'
 import {
   ConnectionResolver,
   QUEUE_ERROR_CODES,
@@ -53,7 +53,6 @@ import { summarizeScheduler, type LastRun } from '../utils/project-scheduler'
 /** The part of the module's resolved options this service reads. */
 interface ModuleOptionsView {
   readonly prefix: string
-  readonly defaultJobOptions: JobsOptions
   readonly flows: { readonly enabled: boolean }
   readonly metrics: { readonly enabled: boolean }
   readonly enqueueTimeoutMs: number
@@ -260,6 +259,7 @@ export class QueueInspectionService {
     const counts = await this.queues.getJobCounts(queue.name)
     const isPaused = await this.queues.isPaused(queue.name)
     const worker = this.workers.getAll().get(queue.name)
+    const held = this.queues.getCachedQueues().get(queue.name)
     return {
       name: queue.name,
       label: queue.label,
@@ -270,7 +270,7 @@ export class QueueInspectionService {
         worker === undefined
           ? []
           : [{ concurrency: worker.opts.concurrency ?? 1, isRunning: worker.isRunning() }],
-      defaultJobPolicy: defaultPolicyOf(this.module.defaultJobOptions),
+      defaultJobPolicy: held === undefined ? null : defaultPolicyOf(held.defaultJobOptions),
       collectedAt: new Date().toISOString()
     }
   }
@@ -284,7 +284,7 @@ export class QueueInspectionService {
       isPaused: null,
       status: 'unavailable',
       localWorkers: [],
-      defaultJobPolicy: defaultPolicyOf(this.module.defaultJobOptions),
+      defaultJobPolicy: null,
       collectedAt: new Date().toISOString()
     }
   }

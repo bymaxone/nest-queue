@@ -42,27 +42,45 @@ function job(id: number, extra: Record<string, unknown> = {}): Record<string, un
   }
 }
 
+/** A stand-in `QueueService` that holds a queue for each declared name, with the module defaults. */
+function queueStand(): Record<
+  | 'getJobCounts'
+  | 'isPaused'
+  | 'getJob'
+  | 'getJobs'
+  | 'getJobSchedulers'
+  | 'getOrCreateQueue'
+  | 'getCachedQueues',
+  jest.Mock
+> {
+  const held = { defaultJobOptions: { attempts: 3, removeOnFail: 100 } }
+  return {
+    getJobCounts: jest.fn().mockResolvedValue(COUNTS),
+    isPaused: jest.fn().mockResolvedValue(false),
+    getJob: jest.fn().mockResolvedValue(job(1)),
+    getJobs: jest.fn().mockResolvedValue([]),
+    getJobSchedulers: jest.fn().mockResolvedValue([]),
+    getOrCreateQueue: jest.fn(),
+    getCachedQueues: jest.fn().mockReturnValue(
+      new Map([
+        ['email', held],
+        ['sms', held]
+      ])
+    )
+  }
+}
+
 /** The fixtures a service is built over, and the service. */
 function build(
   options: Partial<BymaxQueueAdminModuleOptions> = {},
   module: Record<string, unknown> = {}
 ): {
   service: QueueInspectionService
-  queues: Record<
-    'getJobCounts' | 'isPaused' | 'getJob' | 'getJobs' | 'getJobSchedulers' | 'getOrCreateQueue',
-    jest.Mock
-  >
+  queues: ReturnType<typeof queueStand>
   workers: { getAll: jest.Mock }
   connection: { getMode: jest.Mock }
 } {
-  const queues = {
-    getJobCounts: jest.fn().mockResolvedValue(COUNTS),
-    isPaused: jest.fn().mockResolvedValue(false),
-    getJob: jest.fn().mockResolvedValue(job(1)),
-    getJobs: jest.fn().mockResolvedValue([]),
-    getJobSchedulers: jest.fn().mockResolvedValue([]),
-    getOrCreateQueue: jest.fn()
-  }
+  const queues = queueStand()
   const workers = { getAll: jest.fn().mockReturnValue(new Map()) }
   const connection = { getMode: jest.fn().mockReturnValue('mode-b-owned') }
   const resolved = resolveAdminOptions({
@@ -74,7 +92,6 @@ function build(
   })
   const moduleOptions = {
     prefix: 'bull',
-    defaultJobOptions: { attempts: 3, removeOnFail: 100 },
     flows: { enabled: true },
     metrics: { enabled: false },
     enqueueTimeoutMs: 5000,
@@ -741,6 +758,52 @@ describe('the pages of a state and of the schedulers', () => {
       ['a', new Date(0).toISOString(), 'completed'],
       ['b', new Date(100).toISOString(), 'completed'],
       ['c', null, null]
+    ])
+  })
+})
+
+describe('the default job policy of a queue', () => {
+  it('is the policy of the queue this process holds, override included', async () => {
+    const { service, queues } = build()
+    queues.getCachedQueues.mockReturnValue(
+      new Map([
+        ['email', { defaultJobOptions: { attempts: 8, removeOnFail: true } }],
+        ['sms', { defaultJobOptions: { attempts: 3, removeOnFail: 100 } }]
+      ])
+    )
+
+    const list = await service.listQueues()
+
+    expect(list[0]?.defaultJobPolicy).toMatchObject({
+      attempts: 8,
+      removeOnFail: { kind: 'remove' }
+    })
+    expect(list[1]?.defaultJobPolicy).toMatchObject({
+      attempts: 3,
+      removeOnFail: { kind: 'bounded', maxCount: 100 }
+    })
+  })
+
+  it('is null for a queue this process does not hold, and reads nothing to create it', async () => {
+    const { service, queues } = build()
+    queues.getCachedQueues.mockReturnValue(new Map())
+
+    const overview = await service.getQueue('email')
+
+    expect(overview.status).toBe('ok')
+    expect(overview.defaultJobPolicy).toBeNull()
+    expect(queues.getOrCreateQueue).not.toHaveBeenCalled()
+  })
+
+  it('is null in the overview of a queue that could not be read', async () => {
+    const { service, queues } = build()
+    queues.getJobCounts.mockRejectedValue(new Error('down'))
+
+    const list = await service.listQueues()
+
+    expect(list.map((queue) => [queue.status, queue.defaultJobPolicy])).toStrictEqual([
+      ['unavailable', null],
+      ['unavailable', null]
     ])
   })
 })

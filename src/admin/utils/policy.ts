@@ -36,7 +36,7 @@ export function backoffOf(
   return { type: backoff.type, delayMs: backoff.delay ?? 0, jitter: backoff.jitter ?? null }
 }
 
-/** The policy a job gets from the module's default job options. */
+/** The policy a job gets from the default job options of the queue it is added to. */
 export function defaultPolicyOf(options: JobsOptions): QueueAdminDefaultJobPolicy {
   return {
     attempts: options.attempts ?? 1,

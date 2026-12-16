@@ -63,8 +63,13 @@ export interface QueueOverview {
   readonly status: 'ok' | 'unavailable'
   /** Workers registered in THIS process for the queue; empty when there are none. */
   readonly localWorkers: readonly QueueAdminLocalWorker[]
-  /** The policy applied to a job enqueued with no per-job override. */
-  readonly defaultJobPolicy: QueueAdminDefaultJobPolicy
+  /**
+   * The policy applied to a job enqueued with no per-job override, as the `Queue` this process
+   * holds carries it, so a per-queue override is included. `null` when this process holds no
+   * `Queue` for the name and in an `unavailable` overview: the policy is only known for a queue
+   * this process has opened, and it is never guessed from the module defaults.
+   */
+  readonly defaultJobPolicy: QueueAdminDefaultJobPolicy | null
   /** ISO 8601, by the reading host's clock. */
   readonly collectedAt: string
 }
