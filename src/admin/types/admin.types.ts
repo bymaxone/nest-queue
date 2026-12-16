@@ -1,0 +1,213 @@
+/**
+ * @fileoverview The shapes the inspection service returns. None of them carries a job's payload,
+ * its options, its return value or its logs: a job's content is described, never passed on.
+ * @layer admin/types
+ */
+
+/** The state a job is in, as the inspection service names it. */
+export type QueueAdminJobState =
+  | 'waiting'
+  | 'active'
+  | 'delayed'
+  | 'prioritized'
+  | 'waiting-children'
+  | 'completed'
+  | 'failed'
+  | 'paused'
+
+/** How long finished jobs are kept: never removed, removed at once, or kept up to a count and/or an age. */
+export type RetentionPolicy =
+  | { readonly kind: 'keep-all' }
+  | { readonly kind: 'remove' }
+  | {
+      readonly kind: 'bounded'
+      readonly maxCount: number | null
+      readonly maxAgeSeconds: number | null
+    }
+
+/** A worker this process runs for a queue. Workers of other processes are never listed. */
+export interface QueueAdminLocalWorker {
+  /** How many jobs the worker runs at once. */
+  readonly concurrency: number
+  /** Whether the worker is currently consuming jobs. */
+  readonly isRunning: boolean
+}
+
+/** The retry and retention policy a job gets when it is enqueued with no per-job override. */
+export interface QueueAdminDefaultJobPolicy {
+  /** Most attempts of one job, the first included. */
+  readonly attempts: number
+  /** The retry delay, or `null` when a failed attempt is retried at once. */
+  readonly backoff: {
+    readonly type: string
+    readonly delayMs: number
+    readonly jitter: number | null
+  } | null
+  /** How long completed jobs are kept. */
+  readonly removeOnComplete: RetentionPolicy
+  /** How long failed jobs are kept. The failed list is only as long as this says. */
+  readonly removeOnFail: RetentionPolicy
+}
+
+/** One declared queue as an operator sees it. */
+export interface QueueOverview {
+  /** The queue name, exactly as declared. */
+  readonly name: string
+  /** The operator-facing name the declaration gave. */
+  readonly label: string
+  /** The job count of every state; `null` when the read failed (see `status`). */
+  readonly counts: Readonly<Record<QueueAdminJobState, number>> | null
+  /** Whether the queue is paused; `null` when the read failed (see `status`). */
+  readonly isPaused: boolean | null
+  /** `ok`, or `unavailable` when `counts` and `isPaused` could not be read. */
+  readonly status: 'ok' | 'unavailable'
+  /** Workers registered in THIS process for the queue; empty when there are none. */
+  readonly localWorkers: readonly QueueAdminLocalWorker[]
+  /** The policy applied to a job enqueued with no per-job override. */
+  readonly defaultJobPolicy: QueueAdminDefaultJobPolicy
+  /** ISO 8601, by the reading host's clock. */
+  readonly collectedAt: string
+}
+
+/** One job in a list. Everything here is metadata of the job, never its content. */
+export interface JobSummary {
+  /** The job id. */
+  readonly id: string
+  /** The job name. */
+  readonly name: string
+  /** The state the job was listed in, or `unknown` when BullMQ could not say. */
+  readonly state: QueueAdminJobState | 'unknown'
+  /** Attempts that have run. */
+  readonly attemptsMade: number
+  /** Most attempts the job may run. */
+  readonly attemptsMax: number
+  /** ISO 8601. */
+  readonly createdAt: string
+  /** ISO 8601 of the start of the latest attempt, or `null`. */
+  readonly processedAt: string | null
+  /** ISO 8601 of the end of the job, or `null` while it has not finished. */
+  readonly finishedAt: string | null
+  /** Cut to `maxFieldLength`, control characters replaced; `null` when the job has not failed. */
+  readonly failedReason: string | null
+  /** Whether `failedReason` was cut. */
+  readonly isFailedReasonTruncated: boolean
+  /** ISO 8601 of the next run of a delayed job, or `null`. */
+  readonly delayUntil: string | null
+  /** The priority, or `null` when the job has none. */
+  readonly priority: number | null
+  /** The id of the scheduler that produced the job, or `null`. */
+  readonly schedulerId: string | null
+}
+
+/** A description of a job's payload: its size and the names of its top-level keys, never a value. */
+export interface JobPayloadDescription {
+  /** UTF-8 bytes of the payload as BullMQ stores it (its JSON text). */
+  readonly sizeBytes: number
+  /** Top-level key names, in stored order, at most `maxPayloadKeys`, each cut to 64 characters. */
+  readonly keyNames: readonly string[]
+  /** Whether the list of names was cut. */
+  readonly isKeyListTruncated: boolean
+}
+
+/** One job in full. The payload is described, never returned. */
+export interface JobDetail extends JobSummary {
+  /** Newest attempt first; at most `maxStackTraces`, each at most `maxStackFrames` lines. */
+  readonly stackTraces: readonly (readonly string[])[]
+  /** Whether a stack trace or a line of one was cut, or a trace was left out. */
+  readonly isStackTruncated: boolean
+  /** The progress when it is a number, otherwise `null`. */
+  readonly progress: number | null
+  /** The parent job of a flow, or `null`. */
+  readonly parent: { readonly queueName: string; readonly id: string } | null
+  /** The retry delay the job was enqueued with, or `null`. */
+  readonly backoff: { readonly type: string; readonly delayMs: number } | null
+  /** `null` when the job's data is not a plain object or could not be measured. */
+  readonly payload: JobPayloadDescription | null
+}
+
+/** One Job Scheduler. The template's data and options are never included. */
+export interface SchedulerSummary {
+  /** The scheduler id. */
+  readonly id: string
+  /** The name of the jobs it produces. */
+  readonly jobName: string
+  /** The cron pattern, or `null` for an interval scheduler. */
+  readonly pattern: string | null
+  /** The interval in milliseconds, or `null` for a cron scheduler. */
+  readonly everyMs: number | null
+  /** The time zone of the pattern, or `null`. */
+  readonly tz: string | null
+  /** ISO 8601, or `null` when no run is scheduled. */
+  readonly nextRunAt: string | null
+  /** ISO 8601 of the newest finished job among those the read looked at, or `null`. */
+  readonly lastRunAt: string | null
+  /** How that job ended, or `null` when `lastRunAt` is. */
+  readonly lastRunState: 'completed' | 'failed' | null
+  /** How many runs the scheduler has made, or `null`. */
+  readonly iterationCount: number | null
+  /** The most runs it may make, or `null`. */
+  readonly limit: number | null
+  /** ISO 8601 of its end date, or `null`. */
+  readonly endsAt: string | null
+}
+
+/** One page of a list. */
+export interface QueueAdminPage<T> {
+  /** The entries of the page. */
+  readonly items: readonly T[]
+  /** The cursor of the next page, or `null` at the end. Opaque; valid for the same queue and list only. */
+  readonly nextCursor: string | null
+}
+
+/** The order of a job list. */
+export type QueueAdminOrder = 'newest' | 'oldest'
+
+/** What `listJobs` accepts. */
+export interface ListJobsParams {
+  /** The state to list. */
+  readonly state: QueueAdminJobState
+  /** Page size: 1 to `maxPageSize`; `defaultPageSize` when omitted. */
+  readonly limit?: number
+  /** The `nextCursor` of the previous page of this queue and state. */
+  readonly cursor?: string
+  /** `newest` (default) lists BullMQ's descending order of the state; `oldest` the reverse. */
+  readonly order?: QueueAdminOrder
+}
+
+/** What `listSchedulers` accepts. */
+export interface ListSchedulersParams {
+  /** Page size: 1 to `maxPageSize`; `defaultPageSize` when omitted. */
+  readonly limit?: number
+  /** The `nextCursor` of the previous page of this queue. */
+  readonly cursor?: string
+}
+
+/** The settings of the inspection surface, with no connection detail. */
+export interface QueueAdminConfig {
+  /** The Redis key prefix of the queues. */
+  readonly prefix: string
+  /** How the library holds its connection. */
+  readonly connectionMode: 'mode-a-byo' | 'mode-b-owned'
+  /** Whether flows are enabled on the module. */
+  readonly isFlowsEnabled: boolean
+  /** Whether metrics are enabled on the module. */
+  readonly isMetricsEnabled: boolean
+  /** The ceiling of `limit`. */
+  readonly maxPageSize: number
+  /** The page size when `limit` is omitted. */
+  readonly defaultPageSize: number
+  /** The deepest a cursor may reach into a list. */
+  readonly maxOffset: number
+  /** Most characters of `failedReason`. */
+  readonly maxFieldLength: number
+  /** Most lines of one stack trace. */
+  readonly maxStackFrames: number
+  /** Most stack traces of one job. */
+  readonly maxStackTraces: number
+  /** The deadline of one admin call. */
+  readonly timeoutMs: number
+  /** Most payload key names `getJob` reports. */
+  readonly maxPayloadKeys: number
+  /** The declared queues, in declaration order. */
+  readonly queues: readonly { readonly name: string; readonly label: string }[]
+}

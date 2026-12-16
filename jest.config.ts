@@ -13,6 +13,7 @@ const config: Config = {
   moduleNameMapper: {
     '^@bymax-one/nest-queue/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-queue/observability$': '<rootDir>/src/observability/index.ts',
+    '^@bymax-one/nest-queue/admin$': '<rootDir>/src/admin/index.ts',
     '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts'
   },
   moduleFileExtensions: ['ts', 'js', 'json'],

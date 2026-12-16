@@ -9,6 +9,7 @@ import {
   defaultRepeatStrategy,
   type Job,
   type JobsOptions,
+  type JobType,
   Queue,
   type QueueOptions,
   type RepeatOptions
@@ -39,6 +40,21 @@ import { withTraceMetadata } from '../observability/trace-carrier'
 import { timeoutException, withCommandTimeoutCode } from '../utils/command-timeout'
 import { redactRedisError } from '../utils/redact-redis-error'
 import { own } from '../utils/bounded-wait'
+
+/** The job states {@link QueueService.getJobCounts} reports, in the order it asks for them. */
+const JOB_COUNT_STATES = [
+  'waiting',
+  'active',
+  'delayed',
+  'prioritized',
+  'waiting-children',
+  'completed',
+  'failed',
+  'paused'
+] as const
+
+/** One of the states {@link QueueService.getJobCounts} reports. */
+type JobCountState = (typeof JOB_COUNT_STATES)[number]
 
 /** A typed job in the library's public shape. */
 type TypedJob<TData, TResult> = Job<TData, TResult>
@@ -400,6 +416,41 @@ export class QueueService {
       counts: counts as QueueMetrics['counts'],
       collectedAt: new Date().toISOString()
     }
+  }
+
+  /**
+   * Report whether a queue is paused, under the same per-call deadline and error mapping as every
+   * other call. A queue that has never been used reports `false`.
+   *
+   * @param queueName - Target queue.
+   * @returns `true` while the queue is paused.
+   * @example
+   * const paused = await queues.isPaused('email')
+   */
+  async isPaused(queueName: string): Promise<boolean> {
+    return this.call('isPaused', queueName, () => this.queueFor(queueName).isPaused())
+  }
+
+  /**
+   * Return an uncached count of the jobs in every state BullMQ keeps, under the same per-call
+   * deadline and error mapping as every other call. Unlike {@link QueueService.getMetrics} it also
+   * counts the `prioritized`, `waiting-children` and `paused` states. A state Redis does not report
+   * counts as `0`.
+   *
+   * @param queueName - Target queue.
+   * @returns The number of jobs in each state.
+   * @example
+   * const { waiting, paused } = await queues.getJobCounts('email')
+   */
+  async getJobCounts(queueName: string): Promise<Record<JobCountState, number>> {
+    // `paused` is a list BullMQ counts but its type for a state does not name, so the names are
+    // sent as the plain strings the call reads.
+    const counts = await this.call('getJobCounts', queueName, () =>
+      this.queueFor(queueName).getJobCounts(...(JOB_COUNT_STATES as unknown as JobType[]))
+    )
+    const result = {} as Record<JobCountState, number>
+    for (const state of JOB_COUNT_STATES) result[state] = counts[state] ?? 0
+    return result
   }
 
   /**

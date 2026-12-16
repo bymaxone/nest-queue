@@ -90,6 +90,7 @@ that subpath imports a runtime dependency.
 | **`.`**               | `@bymax-one/nest-queue`               | Full server surface: module, services, decorators, types                     |                                NestJS · BullMQ · ioredis                                 |
 | **`./shared`**        | `@bymax-one/nest-queue/shared`        | Job-status union, error codes, metric and scheduler types                    |                                           none                                           |
 | **`./observability`** | `@bymax-one/nest-queue/observability` | Prometheus metrics, a readiness indicator and OpenTelemetry spans (optional) | the main entry · `@bymax-one/nest-core` · `@prometheus-io/client` · `@opentelemetry/api` |
+| **`./admin`**         | `@bymax-one/nest-queue/admin`         | Read-only inspection of declared queues for an operator console (optional)   |                                      the main entry                                      |
 
 ```
 @bymax-one/nest-queue          (server — NestJS + BullMQ + ioredis)
@@ -704,6 +705,88 @@ BymaxQueueModule.forRoot({
 
 ---
 
+## 🧭 Administration
+
+`@bymax-one/nest-queue/admin` is an optional subpath for an **operator console**: it reads the queues the host declares and answers with counts, pages of jobs, one job and the schedulers. It only reads. It ships no controller, no route, no guard and no action on a job, and it imports the main entry, so `BymaxQueueModule` must be registered first.
+
+```typescript
+import { Controller, Get, Module, Param, Query, UseGuards } from '@nestjs/common'
+import type { CanActivate } from '@nestjs/common'
+import { BymaxQueueModule } from '@bymax-one/nest-queue'
+import { BymaxQueueAdminModule, QueueInspectionService } from '@bymax-one/nest-queue/admin'
+
+/** Your own guard: this package ships none. */
+class OperatorGuard implements CanActivate {
+  canActivate(): boolean {
+    return false // replace with your operator check
+  }
+}
+
+@Controller('ops/queues')
+@UseGuards(OperatorGuard)
+class QueuesOpsController {
+  constructor(private readonly inspection: QueueInspectionService) {}
+
+  @Get()
+  list() {
+    return this.inspection.listQueues()
+  }
+
+  @Get(':queue/jobs')
+  jobs(@Param('queue') queue: string, @Query('cursor') cursor?: string) {
+    return this.inspection.listJobs(queue, { state: 'failed', ...(cursor ? { cursor } : {}) })
+  }
+}
+
+@Module({
+  imports: [
+    BymaxQueueModule.forRoot({ connection: { url: process.env.REDIS_URL ?? '' } }),
+    BymaxQueueAdminModule.forRoot({ queues: [{ name: 'email', label: 'E-mail' }] })
+  ],
+  controllers: [QueuesOpsController]
+})
+export class OpsModule {}
+```
+
+`BymaxQueueAdminModule.forRootAsync({ imports, inject, useFactory, isGlobal })` takes the same options from a factory. The module is not global unless `isGlobal: true`.
+
+### What it reads
+
+| Method                            | Answers                                                                                                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `listQueues()`                    | One overview per declared queue: counts per state, `isPaused`, the workers of this process and the default job policy. A queue that does not answer is `status: 'unavailable'` |
+| `getQueue(queue)`                 | The overview of one declared queue                                                                                                                                             |
+| `listJobs(queue, { state, ... })` | A page of job summaries in one state, `newest` or `oldest` first, with an opaque `nextCursor`                                                                                  |
+| `getJob(queue, jobId)`            | One job: timing, attempts, options that shape retries, the failure text and the stack traces, and a description of the payload                                                 |
+| `listSchedulers(queue, { ... })`  | A page of the queue's Job Schedulers, with the last run found                                                                                                                  |
+| `describeConfig()`                | The declared queues and every bound in force. Synchronous, no Redis                                                                                                            |
+
+The states are `waiting`, `active`, `delayed`, `prioritized`, `waiting-children`, `completed`, `failed` and `paused`. BullMQ 6 pauses a queue with a flag and leaves its jobs in `waiting`, so `paused` counts only jobs an older release left in the legacy paused list.
+
+### Options and bounds
+
+| Option            | Default                         | Range / meaning                                                                        |
+| ----------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
+| `queues`          | required                        | The declared list: unique, non-empty `name` and `label`. Frozen at wiring              |
+| `maxPageSize`     | `100`                           | 1 to 1 000. A `limit` above it is refused with `queue.limit_exceeded`, never clamped   |
+| `defaultPageSize` | `25`                            | The page size when no `limit` is given; not above `maxPageSize`                        |
+| `maxFieldLength`  | `2000`                          | Characters kept of `failedReason`; control characters become spaces                    |
+| `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                         |
+| `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                        |
+| `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut      |
+| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads at most four queues at once under it |
+| `isGlobal`        | `false`                         | Register the module globally                                                           |
+
+A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A cursor belongs to the queue, state and order that issued it. A name that is not declared is `queue.queue_not_found`, raised before any queue is opened. A malformed parameter is `queue.invalid_query`. `describeConfig()` lists every bound above and never a credential.
+
+### Security model
+
+- **Operator only.** Nothing here authenticates a caller. Put your own guard in front of every route that reaches the service, and do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
+- **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when it cannot be serialized. Job options, return values and logs are not returned either.
+- **Key names can reveal the shape** of the data, and `failedReason` and the stack traces are the text a handler threw, which may hold personal data. They are cut to the bounds above, not redacted.
+- **A scheduler's `lastRunAt`** comes from a scan of the last 100 finished jobs of each of `completed` and `failed`, so it is absent for a scheduler that ran earlier than that window or whose jobs were removed by retention. A page of schedulers can be followed by an empty one.
+- **Reads, not locks.** Counts and pages are separate Redis calls; a job can move between them.
+
 ## 🤔 Why over `@nestjs/bullmq`
 
 | Concern       | `@nestjs/bullmq` (official)                          | `@bymax-one/nest-queue`                                                                  |
@@ -954,6 +1037,8 @@ import type {
 | `upsertJobScheduler` | `<TData, TResult>(queue, id, repeat, template?) → Promise<Job<TData, TResult> \| undefined>` | Create or update a recurring Job Scheduler; returns the first scheduled job                |
 | `removeJobScheduler` | `(queue, id) → Promise<boolean>`                                                             | Remove a Job Scheduler by ID                                                               |
 | `getJobSchedulers`   | `(queue, start?, end?, asc?) → Promise<JobSchedulerJson[]>`                                  | Page the schedulers registered on a queue (at most 1 000 per call)                         |
+| `isPaused`           | `(queue) → Promise<boolean>`                                                                 | Whether the queue is paused; `false` for a queue never used                                |
+| `getJobCounts`       | `(queue) → Promise<Record<JobCountState, number>>`                                           | Count of jobs in every state, including `prioritized` and `waiting-children`               |
 | `getOrCreateQueue`   | `<TData, TResult>(queue, overrides?) → Queue<TData, TResult>`                                | Return the cached raw `Queue` instance                                                     |
 | `getCachedQueues`    | `() → ReadonlyMap<string, Queue>`                                                            | Read-only view of every queue created so far                                               |
 
@@ -1091,6 +1176,8 @@ The HTTP status follows the cause at the throw site: **503** when Redis or an op
 | `queue.connection_invalid`               |    500    | The resolver has no usable client: not yet initialized, Mode A's injected client is in an unusable `status`, or a Mode B client was refused by the server (`WRONGPASS`, `NOAUTH`) or stopped reconnecting during startup without an error that says Redis was unreachable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `queue.connection_requires_null_retries` |    500    | A consumer connection could not be coerced to `maxRetriesPerRequest: null`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `queue.connection_timeout`               |    503    | Mode B: Redis did not reach `ready` within `connectionReadyTimeoutMs` (`details` carries `timeoutMs`; the last error is the exception's `cause`, [a Redis reply](#redis-replies) by its code), or the client ended before it was ready because Redis could not be reached (a network error such as `ECONNREFUSED`, or the command timeout of the ready check; `details` carries `operation: 'connect'` and `reason: 'unavailable'`, and the error is the exception's `cause`), or a `QueueService`/`FlowService` call got no answer from Redis: it timed out (`commandTimeoutMs` on the owned connection, or `enqueueTimeoutMs`; `details` carries `operation` and `timeoutMs`) or the owned connection is down (`details` carries `operation` and `reason: 'offline'`); an enqueue may still have been added |
+| `queue.invalid_query`                    |    400    | An administration read got a parameter it refuses: an unknown or missing `state`, an `order` that is neither `newest` nor `oldest`, a `limit` that is not a whole number from 1, a job id that is not a non-empty string of at most 255 characters, or a cursor that is malformed, was issued for another queue, list or order, or points past offset 10 000. The details name the parameter and never carry its value                                                                                                                                                                                                                                                                                                                                                                                        |
+| `queue.limit_exceeded`                   |    400    | An administration read asked for a `limit` above the configured `maxPageSize`; it is refused, not clamped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `queue.invalid_repeat_options`           |    400    | A Job Scheduler schedule was rejected — invalid cron pattern, or neither `pattern` nor `every`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `queue.duplicate_processor`              |    500    | Two `@Processor` classes claim the same queue name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `queue.flow_disabled`                    |    503    | `FlowService` used without `flows.enabled`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -1192,6 +1279,8 @@ do not pick them up:
 - **BullMQ `^6.0` only** — the library targets BullMQ 6 (with `bullmq-otel ^2` for telemetry)
   and does not support BullMQ 5. See the BullMQ version policy in [`CHANGELOG.md`](CHANGELOG.md).
 - **No Redis Cluster sharding** — BullMQ's cluster support is not exercised by this library.
+- **No admin UI, route or guard** — `@bymax-one/nest-queue/admin` is a read-only service. It
+  ships no controller, no authentication and no action on a job; see Administration.
 - **No built-in DLQ helper** — use the `@OnWorkerEvent('failed')` pattern above.
 - **Prometheus metrics are opt-in** — the main entry exports none; `getMetrics()` returns
   snapshots, and the optional `@bymax-one/nest-queue/observability` subpath registers the

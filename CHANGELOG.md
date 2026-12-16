@@ -13,6 +13,25 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+## [1.5.2] — 2026-12-16
+
+A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains two reads on `QueueService` and two error codes; nothing existing changes.
+
+### Added
+
+- `@bymax-one/nest-queue/admin` with `BymaxQueueAdminModule.forRoot` / `forRootAsync` and `QueueInspectionService` (`listQueues`, `getQueue`, `listJobs`, `getJob`, `listSchedulers`, `describeConfig`). The queues it may read are the ones the host declares; any other name is refused with `queue.queue_not_found` before a queue is opened. A job's data, options, return value and logs are never returned: `getJob` describes the payload by its size and its top-level key names. Pages are cursor based, bounded, and the cursor is tied to its queue, list and order. No guard, route or authentication is shipped: the service is for an operator, not for a tenant.
+- `QueueService.isPaused(queueName)` and `QueueService.getJobCounts(queueName)`, which count every state including `prioritized` and `waiting-children`, under the same per-call deadline and error mapping as every other read.
+- Error codes `queue.invalid_query` and `queue.limit_exceeded`, both HTTP 400, raised by the new reads for a malformed parameter or cursor and for a page larger than `maxPageSize`.
+
+### Documentation
+
+- The README gains the `/admin` section: what it reads, every option and its default, the bounds, the error codes and the security model.
+
+### Apply to a derived backend
+
+- Nothing existing changes. To use the console reads, import `BymaxQueueAdminModule` from `@bymax-one/nest-queue/admin` after `BymaxQueueModule`, declare the queues, and put your own authentication in front of any route that calls the service; the module ships none. Do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
+- A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query` and `queue.limit_exceeded`.
+
 ## [1.5.1] — 2026-12-16
 
 Against 1.5.0 the public surface is unchanged. `getOrCreateQueue` now ignores `connection` and `prefix` in its overrides, and ill-formed key-material options are refused in more places.
@@ -1641,7 +1660,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0

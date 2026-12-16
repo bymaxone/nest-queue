@@ -35,5 +35,12 @@ export default defineConfig([
       '@prometheus-io/client',
       /^@opentelemetry\//
     ]
+  },
+  {
+    // Like the observability entry, it imports the main entry as a package: the `QueueService` it
+    // injects and the `QueueException` it throws must be the host's own classes.
+    entry: { 'admin/index': 'src/admin/index.ts' },
+    ...common,
+    external: [...(common.external ?? []), '@bymax-one/nest-queue']
   }
 ])

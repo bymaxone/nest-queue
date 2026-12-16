@@ -57,7 +57,7 @@ if (TARBALL !== undefined) {
   symlinkSync(join(REPO_ROOT, 'node_modules'), join(ROOT, 'node_modules'), 'dir')
 }
 
-const SUBPATHS = ['server', 'shared', 'observability']
+const SUBPATHS = ['server', 'shared', 'observability', 'admin']
 const ARTIFACT_EXTENSIONS = ['mjs', 'd.ts']
 // The package is ESM-only: one of these in `dist/` means a CommonJS build came back.
 const FORBIDDEN_EXTENSIONS = ['cjs', 'd.cts']
@@ -187,7 +187,7 @@ for (const name of EXPECTED_SHARED_EXPORTS) {
 // entry. The package's own name resolves through the same `exports` map from inside its directory,
 // where the optional peers are installed.
 section('4b. Every subpath through the exports map, with import and require()')
-for (const subpath of ['', '/shared', '/observability']) {
+for (const subpath of ['', '/shared', '/observability', '/admin']) {
   const specifier = `@bymax-one/nest-queue${subpath}`
   const probes = [
     ['module', `import 'reflect-metadata';await import('${specifier}');`],

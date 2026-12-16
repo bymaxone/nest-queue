@@ -1,6 +1,6 @@
 {
   "name": "@bymax-one/nest-queue",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "NestJS dynamic module wrapping BullMQ — typed jobs, flows, job schedulers, deduplication, OpenTelemetry, graceful shutdown",
   "author": "Bymax One <support@bymax.one>",
   "license": "MIT",
@@ -35,6 +35,10 @@
       "types": "./dist/observability/index.d.ts",
       "default": "./dist/observability/index.mjs"
     },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "default": "./dist/admin/index.mjs"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -44,6 +48,9 @@
       ],
       "observability": [
         "./dist/observability/index.d.ts"
+      ],
+      "admin": [
+        "./dist/admin/index.d.ts"
       ]
     }
   },

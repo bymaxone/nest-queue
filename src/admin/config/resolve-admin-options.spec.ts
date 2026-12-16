@@ -1,0 +1,161 @@
+/**
+ * @fileoverview Unit tests for the validation of the administration options at wiring.
+ * @layer admin/config
+ */
+
+import type { QueueException } from '@bymax-one/nest-queue'
+import type { BymaxQueueAdminModuleOptions } from '../interfaces/admin-module-options.interface'
+import { resolveAdminOptions } from './resolve-admin-options'
+
+const queues = [{ name: 'email', label: 'E-mail' }]
+
+/** The code, status and reason a rejected wiring carries. */
+function refusal(options: unknown): { code: string; status: number; reason: string } {
+  try {
+    resolveAdminOptions(options as BymaxQueueAdminModuleOptions)
+  } catch (err) {
+    const exception = err as QueueException
+    const { error } = exception.getResponse() as {
+      error: { code: string; details: { reason: string } }
+    }
+    return { code: error.code, status: exception.getStatus(), reason: error.details.reason }
+  }
+  throw new Error('no refusal')
+}
+
+describe('resolveAdminOptions', () => {
+  it('applies every default', () => {
+    expect(resolveAdminOptions({ queues })).toStrictEqual({
+      queues,
+      maxPayloadKeys: 50,
+      maxPageSize: 100,
+      defaultPageSize: 25,
+      maxFieldLength: 2000,
+      maxStackFrames: 50,
+      maxStackTraces: 3,
+      timeoutMs: undefined,
+      isGlobal: false
+    })
+  })
+
+  it('keeps every value that was given', () => {
+    const given = {
+      queues,
+      maxPayloadKeys: 0,
+      maxPageSize: 1000,
+      defaultPageSize: 10,
+      maxFieldLength: 100,
+      maxStackFrames: 5,
+      maxStackTraces: 0,
+      timeoutMs: 3000,
+      isGlobal: true
+    }
+
+    expect(resolveAdminOptions(given)).toStrictEqual(given)
+  })
+
+  it('lowers the default page size to a small ceiling', () => {
+    expect(resolveAdminOptions({ queues, maxPageSize: 10 }).defaultPageSize).toBe(10)
+  })
+
+  it('freezes the result and the declarations', () => {
+    const resolved = resolveAdminOptions({ queues })
+
+    expect([Object.isFrozen(resolved), Object.isFrozen(resolved.queues)]).toStrictEqual([
+      true,
+      true
+    ])
+    expect(Object.isFrozen(resolved.queues[0])).toBe(true)
+  })
+
+  it('does not follow the host array after wiring', () => {
+    const mutable = [{ name: 'email', label: 'E-mail' }]
+    const resolved = resolveAdminOptions({ queues: mutable })
+
+    mutable.push({ name: 'late', label: 'Late' })
+
+    expect(resolved.queues).toHaveLength(1)
+  })
+
+  it('reads no option from the prototype', () => {
+    const inherited = Object.create({ maxPageSize: 5, isGlobal: true, queues: [] }) as object
+    Object.assign(inherited, { queues })
+
+    expect(resolveAdminOptions(inherited as BymaxQueueAdminModuleOptions)).toMatchObject({
+      maxPageSize: 100,
+      isGlobal: false
+    })
+  })
+
+  it.each([
+    ['options that are not an object', 'x', 'options must be an object'],
+    ['options that are an array', [], 'options must be an object'],
+    ['null', null, 'options must be an object'],
+    ['an unknown option', { queues, maxPage: 5 }, 'options holds an unknown key'],
+    ['no queues', {}, 'queues must be a non-empty array'],
+    ['queues that is not an array', { queues: 'email' }, 'queues must be a non-empty array'],
+    ['an empty list of queues', { queues: [] }, 'queues must be a non-empty array'],
+    ['a declaration that is not an object', { queues: ['email'] }, 'queues[0] must be an object'],
+    [
+      'an unknown key of a declaration',
+      { queues: [{ name: 'a', label: 'A', extra: 1 }] },
+      'queues[0] holds an unknown key'
+    ],
+    [
+      'an empty name',
+      { queues: [{ name: ' ', label: 'A' }] },
+      'queues[0].name must be a non-empty, well-formed string'
+    ],
+    [
+      'a name that is not a string',
+      { queues: [{ name: 4, label: 'A' }] },
+      'queues[0].name must be a non-empty, well-formed string'
+    ],
+    [
+      'a name with a lone surrogate',
+      { queues: [{ name: 'a\ud800', label: 'A' }] },
+      'queues[0].name must be a non-empty, well-formed string'
+    ],
+    [
+      'an empty label',
+      { queues: [{ name: 'a', label: '' }] },
+      'queues[0].label must be a non-empty, well-formed string'
+    ],
+    [
+      'a name declared twice',
+      {
+        queues: [
+          { name: 'a', label: 'A' },
+          { name: 'a', label: 'B' }
+        ]
+      },
+      'queues must not declare a name twice'
+    ],
+    ['a non-boolean isGlobal', { queues, isGlobal: 'yes' }, 'isGlobal must be a boolean']
+  ])('refuses %s at wiring', (_name, options, reason) => {
+    expect(refusal(options)).toStrictEqual({
+      code: 'queue.invalid_options',
+      status: 500,
+      reason: `BymaxQueueAdminModule: ${reason}`
+    })
+  })
+
+  it.each([
+    ['maxPayloadKeys', -1, 0, 200],
+    ['maxPayloadKeys', 201, 0, 200],
+    ['maxPageSize', 0, 1, 1000],
+    ['maxPageSize', 1001, 1, 1000],
+    ['defaultPageSize', 101, 1, 100],
+    ['maxFieldLength', 100_001, 1, 100_000],
+    ['maxStackFrames', 0, 1, 1000],
+    ['maxStackTraces', 21, 0, 20],
+    ['timeoutMs', 0, 1, 2_147_483_647],
+    ['timeoutMs', 2_147_483_648, 1, 2_147_483_647],
+    ['maxPageSize', 1.5, 1, 1000],
+    ['maxPageSize', '10', 1, 1000]
+  ])('refuses %s of %p, which is outside %d to %d', (key, value, min, max) => {
+    expect(refusal({ queues, [key]: value }).reason).toBe(
+      `BymaxQueueAdminModule: ${key} must be a whole number from ${String(min)} to ${String(max)}`
+    )
+  })
+})

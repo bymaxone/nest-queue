@@ -4,6 +4,7 @@
  *
  * @layer tests
  */
+import * as admin from './admin'
 import * as observability from './observability'
 import * as server from './server'
 import * as constants from './server/constants'
@@ -46,6 +47,15 @@ describe('barrels', () => {
       'QueueObserverRegistry',
       'QueueService',
       'WorkerRegistry'
+    ])
+  })
+
+  /** The administration entry: reads only, so no action surface may appear here unannounced. */
+  it('exports exactly these runtime names from the admin entry', () => {
+    expect(exportedNames(admin)).toEqual([
+      'BYMAX_QUEUE_ADMIN_OPTIONS',
+      'BymaxQueueAdminModule',
+      'QueueInspectionService'
     ])
   })
 

@@ -90,7 +90,11 @@ function publicMembers(entries: string[]): string[] {
 }
 
 describe('README member coverage', () => {
-  const members = publicMembers(['src/server/index.ts', 'src/observability/index.ts'])
+  const members = publicMembers([
+    'src/server/index.ts',
+    'src/observability/index.ts',
+    'src/admin/index.ts'
+  ])
 
   it('finds the public members of the library classes, so an empty list cannot pass', () => {
     expect(members).toEqual(

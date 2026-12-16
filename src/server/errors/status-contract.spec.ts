@@ -30,7 +30,9 @@ const ALLOWED: Readonly<Record<string, readonly number[]>> = {
   WORKER_REGISTRATION_FAILED: [SERVER],
   INVALID_OPTIONS: [SERVER, BAD],
   INVALID_JOB_ID: [BAD],
-  STORAGE_FULL: [UNAVAILABLE]
+  STORAGE_FULL: [UNAVAILABLE],
+  INVALID_QUERY: [BAD],
+  LIMIT_EXCEEDED: [BAD]
 }
 
 /** Sites whose code or status is a variable, each pinned by a behaviour test instead of this scan. */

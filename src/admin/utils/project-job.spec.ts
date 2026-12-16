@@ -1,0 +1,247 @@
+/**
+ * @fileoverview Unit tests for the projection of a BullMQ job. Marker strings planted in every
+ * place a job holds content show that none of it reaches a result.
+ * @layer admin/utils
+ */
+
+import type { Job } from 'bullmq'
+import { boundStacks, describePayload, detail, stateOf, summarize } from './project-job'
+import type { ProjectionLimits } from './project-job'
+
+const limits: ProjectionLimits = {
+  maxFieldLength: 20,
+  maxStackFrames: 2,
+  maxStackTraces: 2,
+  maxPayloadKeys: 2,
+  prefix: 'bull'
+}
+
+/** A job with every content field planted with a marker. */
+function jobWith(extra: Record<string, unknown> = {}): Job {
+  return {
+    id: '7',
+    name: 'send',
+    attemptsMade: 1,
+    timestamp: 1_000_000,
+    processedOn: 1_001_000,
+    finishedOn: 1_002_000,
+    failedReason: 'boom',
+    stacktrace: ['Error: one\n at a\n at b', 'Error: two\n at c'],
+    progress: 40,
+    data: { email: 'MARKER_DATA', other: 1, third: 2 },
+    returnvalue: 'MARKER_RETURN',
+    opts: { attempts: 3, backoff: 200, priority: 2, delay: 500, metadata: 'MARKER_OPTS' },
+    ...extra
+  } as unknown as Job
+}
+
+describe('stateOf', () => {
+  it('names the states it knows and reports the rest as unknown', () => {
+    expect([stateOf('failed'), stateOf('waiting-children'), stateOf('mystery')]).toStrictEqual([
+      'failed',
+      'waiting-children',
+      'unknown'
+    ])
+  })
+})
+
+describe('summarize', () => {
+  it('projects the metadata of a job', () => {
+    expect(summarize(jobWith(), 'failed', limits)).toStrictEqual({
+      id: '7',
+      name: 'send',
+      state: 'failed',
+      attemptsMade: 1,
+      attemptsMax: 3,
+      createdAt: new Date(1_000_000).toISOString(),
+      processedAt: new Date(1_001_000).toISOString(),
+      finishedAt: new Date(1_002_000).toISOString(),
+      failedReason: 'boom',
+      isFailedReasonTruncated: false,
+      delayUntil: null,
+      priority: 2,
+      schedulerId: null
+    })
+  })
+
+  it('reports when a job has not run and has no options set', () => {
+    const job = jobWith({ processedOn: undefined, finishedOn: Number.NaN, failedReason: undefined })
+    ;(job as unknown as { opts: object }).opts = {}
+
+    const summary = summarize(job, 'waiting', limits)
+
+    expect(summary).toMatchObject({
+      attemptsMax: 1,
+      processedAt: null,
+      finishedAt: null,
+      failedReason: null,
+      isFailedReasonTruncated: false,
+      priority: null
+    })
+  })
+
+  it('cuts a long reason, replaces control characters and says so', () => {
+    const job = jobWith({ failedReason: `line one\nline two ${'x'.repeat(40)}` })
+
+    const summary = summarize(job, 'failed', limits)
+
+    expect(summary.failedReason).toBe('line one line two xx')
+    expect(summary.isFailedReasonTruncated).toBe(true)
+  })
+
+  it('reports a reason of nothing but control characters as none', () => {
+    expect(summarize(jobWith({ failedReason: '' }), 'failed', limits).failedReason).toBeNull()
+  })
+
+  it('reports when a delayed job runs and which scheduler made a job', () => {
+    const summary = summarize(jobWith({ repeatJobKey: 'nightly' }), 'delayed', limits)
+
+    expect(summary.delayUntil).toBe(new Date(1_000_500).toISOString())
+    expect(summary.schedulerId).toBe('nightly')
+  })
+
+  it('treats a priority of zero as none', () => {
+    const job = jobWith()
+    ;(job as unknown as { opts: object }).opts = { priority: 0 }
+
+    expect(summarize(job, 'waiting', limits).priority).toBeNull()
+  })
+
+  it('carries none of the content a job holds', () => {
+    const text = JSON.stringify([
+      summarize(jobWith(), 'failed', limits),
+      detail(jobWith(), 'failed', limits)
+    ])
+
+    expect(text).not.toContain('MARKER')
+  })
+})
+
+describe('describePayload', () => {
+  it('reports the size and the key names, never a value', () => {
+    expect(describePayload({ a: 'MARKER_VALUE', b: 1 }, 5)).toStrictEqual({
+      sizeBytes: Buffer.byteLength('{"a":"MARKER_VALUE","b":1}'),
+      keyNames: ['a', 'b'],
+      isKeyListTruncated: false
+    })
+  })
+
+  it('cuts the list of names and long names', () => {
+    const result = describePayload({ first: 1, ['k'.repeat(100)]: 2, third: 3 }, 2)
+
+    expect(result?.keyNames).toStrictEqual(['first', 'k'.repeat(64)])
+    expect(result?.isKeyListTruncated).toBe(true)
+  })
+
+  it('reports no names when none are allowed', () => {
+    expect(describePayload({ a: 1 }, 0)).toMatchObject({ keyNames: [], isKeyListTruncated: true })
+  })
+
+  it.each([
+    ['an array', [1, 2]],
+    ['a string', 'text'],
+    ['null', null]
+  ])('measures %s and names no key', (_name, data) => {
+    expect(describePayload(data, 5)).toMatchObject({ keyNames: [], isKeyListTruncated: false })
+  })
+
+  it('measures the bytes of text that is not ASCII', () => {
+    expect(describePayload('é', 5)?.sizeBytes).toBe(4)
+  })
+
+  it.each([
+    ['undefined', undefined],
+    ['a function', (): number => 1]
+  ])('reports no description for %s, which has no JSON form', (_name, data) => {
+    expect(describePayload(data, 5)).toBeNull()
+  })
+
+  it('reports no description for a value that cannot be serialised', () => {
+    expect(describePayload({ big: BigInt(1) }, 5)).toBeNull()
+  })
+})
+
+describe('boundStacks', () => {
+  it('reports none for a job that has none', () => {
+    expect(boundStacks(null, limits)).toStrictEqual({ traces: [], isTruncated: false })
+    expect(boundStacks(undefined, limits)).toStrictEqual({ traces: [], isTruncated: false })
+  })
+
+  it('returns the newest trace first', () => {
+    expect(boundStacks(['old', 'new'], limits)).toStrictEqual({
+      traces: [['new'], ['old']],
+      isTruncated: false
+    })
+  })
+
+  it('drops the oldest traces beyond the bound', () => {
+    expect(boundStacks(['a', 'b', 'c'], limits)).toStrictEqual({
+      traces: [['c'], ['b']],
+      isTruncated: true
+    })
+  })
+
+  it('cuts the lines of a trace beyond the bound', () => {
+    expect(boundStacks(['1\n2\n3'], limits)).toStrictEqual({
+      traces: [['1', '2']],
+      isTruncated: true
+    })
+  })
+
+  it('cuts a long line', () => {
+    expect(boundStacks(['x'.repeat(30)], limits)).toStrictEqual({
+      traces: [['x'.repeat(20)]],
+      isTruncated: true
+    })
+  })
+})
+
+describe('detail', () => {
+  it('adds the stacks, the progress, the backoff and the payload description', () => {
+    const result = detail(jobWith(), 'failed', limits)
+
+    expect(result).toMatchObject({
+      stackTraces: [
+        ['Error: two', ' at c'],
+        ['Error: one', ' at a']
+      ],
+      isStackTruncated: true,
+      progress: 40,
+      parent: null,
+      backoff: { type: 'fixed', delayMs: 200 },
+      payload: { keyNames: ['email', 'other'], isKeyListTruncated: true }
+    })
+  })
+
+  it('reports no backoff, no progress number and no stacks', () => {
+    const job = jobWith({ progress: { step: 1 }, stacktrace: null })
+    ;(job as unknown as { opts: object }).opts = {}
+
+    expect(detail(job, 'waiting', limits)).toMatchObject({
+      backoff: null,
+      progress: null,
+      stackTraces: []
+    })
+  })
+
+  it('names the queue of a parent out of its key', () => {
+    const job = jobWith({ parent: { id: 'p1', queueKey: 'bull:flows' } })
+
+    expect(detail(job, 'waiting-children', limits).parent).toStrictEqual({
+      queueName: 'flows',
+      id: 'p1'
+    })
+  })
+
+  it('keeps a parent key that does not start with the prefix', () => {
+    const job = jobWith({ parent: { id: 'p1', queueKey: 'other:flows' } })
+
+    expect(detail(job, 'waiting', limits).parent?.queueName).toBe('other:flows')
+  })
+
+  it('reports no parent when its id is unknown', () => {
+    expect(
+      detail(jobWith({ parent: { queueKey: 'bull:flows' } }), 'waiting', limits).parent
+    ).toBeNull()
+  })
+})
