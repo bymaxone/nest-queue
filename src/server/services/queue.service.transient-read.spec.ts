@@ -184,6 +184,17 @@ describe('a read of a queue this process used before but does not hold, while Re
     expect(built).toHaveLength(0)
   })
 
+  it('answers a held queue from that queue while the client is down', async () => {
+    const client: { id: string; options: object; status?: string } = { id: 'client', options: {} }
+    const service = makeService(10000, client)
+    service.getOrCreateQueue('email')
+    await service.getJobCounts('email')
+    client.status = 'reconnecting'
+
+    await expect(service.getJobCounts('email')).resolves.toBeDefined()
+    expect(built).toHaveLength(1)
+  })
+
   it('still opens a queue for a read once the client is ready again', async () => {
     const client: { id: string; options: object; status?: string } = { id: 'client', options: {} }
     const service = makeService(10000, client)

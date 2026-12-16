@@ -280,14 +280,10 @@ export class QueueService {
     read: (queue: Queue) => Promise<T>
   ): Promise<{ readonly value: T }> {
     const held = this.#queues.get(queueName)
-    // A name this process has used skips the shared wait for the client, so with the connection down
-    // the call must be refused here as ioredis refuses it for a held queue: opening a queue first
-    // would wait out the whole deadline, once for every name a scrape reads.
-    if (
-      !held &&
-      this.#warm.has(queueName) &&
-      WAITING_STATUSES.has(this.connection.getClient().status)
-    ) {
+    // The call has waited for the client by now unless the name was used before, which skips that
+    // wait. With the connection down, the read is refused here as ioredis refuses a command on a held
+    // queue: opening a queue first would wait out the whole deadline, once for every name a scrape reads.
+    if (!held && WAITING_STATUSES.has(this.connection.getClient().status)) {
       throw new Error(OFFLINE_REJECTION_MESSAGE)
     }
     const queue = held ?? this.buildQueue(queueName)
