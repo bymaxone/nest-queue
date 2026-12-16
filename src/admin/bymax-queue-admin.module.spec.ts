@@ -67,6 +67,12 @@ describe('BymaxQueueAdminModule.forRoot', () => {
     expect(() => BymaxQueueAdminModule.forRoot({ queues: [] })).toThrow(QueueException)
   })
 
+  it('refuses a queue list with a hole as a QueueException, not a TypeError', () => {
+    const sparse = new Array<unknown>(1) as typeof queues
+
+    expect(() => BymaxQueueAdminModule.forRoot({ queues: sparse })).toThrow(QueueException)
+  })
+
   it('resolves the service in a container', async () => {
     const container = await Test.createTestingModule({
       imports: [HostModule, BymaxQueueAdminModule.forRoot({ queues })]
@@ -145,5 +151,17 @@ describe('BymaxQueueAdminModule.forRootAsync', () => {
     }).compile()
 
     await expect(build).rejects.toMatchObject({ status: 500 })
+  })
+
+  it('refuses a factory queue list with a hole as a QueueException', async () => {
+    const sparse = new Array<unknown>(1) as typeof queues
+    const build = Test.createTestingModule({
+      imports: [
+        HostModule,
+        BymaxQueueAdminModule.forRootAsync({ useFactory: () => ({ queues: sparse }) })
+      ]
+    }).compile()
+
+    await expect(build).rejects.toBeInstanceOf(QueueException)
   })
 })

@@ -9,6 +9,13 @@ import { resolveAdminOptions } from './resolve-admin-options'
 
 const queues = [{ name: 'email', label: 'E-mail' }]
 
+/** A valid declaration followed by one missing element, as `[declaration, ,]` would be. */
+function withTrailingHole(): unknown[] {
+  const list: unknown[] = [{ name: 'a', label: 'A' }]
+  list.length = 2
+  return list
+}
+
 /** The code, status and reason a rejected wiring carries. */
 function refusal(options: unknown): { code: string; status: number; reason: string } {
   try {
@@ -96,6 +103,12 @@ describe('resolveAdminOptions', () => {
     ['queues that is not an array', { queues: 'email' }, 'queues must be a non-empty array'],
     ['an empty list of queues', { queues: [] }, 'queues must be a non-empty array'],
     ['a declaration that is not an object', { queues: ['email'] }, 'queues[0] must be an object'],
+    ['a list that is only holes', { queues: new Array<unknown>(1) }, 'queues[0] must be an object'],
+    [
+      'a hole after a valid declaration',
+      { queues: withTrailingHole() },
+      'queues[1] must be an object'
+    ],
     [
       'an unknown key of a declaration',
       { queues: [{ name: 'a', label: 'A', extra: 1 }] },

@@ -123,7 +123,8 @@ function readDeclaration(entry: unknown, index: number): QueueAdminDeclaration {
 /** Validate the declared queues: a non-empty array, names unique. */
 function readQueues(value: unknown): readonly QueueAdminDeclaration[] {
   if (!Array.isArray(value) || value.length === 0) refuse('queues must be a non-empty array')
-  const queues = (value as unknown[]).map(readDeclaration)
+  // `Array.from` visits a hole as `undefined`, which `readDeclaration` refuses; `map` would skip it.
+  const queues = Array.from(value as unknown[], readDeclaration)
   if (new Set(queues.map((queue) => queue.name)).size !== queues.length) {
     refuse('queues must not declare a name twice')
   }
