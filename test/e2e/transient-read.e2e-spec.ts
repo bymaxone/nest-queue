@@ -44,6 +44,7 @@ const READS: readonly (readonly [string, (name: string) => Promise<unknown>])[] 
   ['getJobCounts', (name): Promise<unknown> => queues.getJobCounts(name)],
   ['getJob', (name): Promise<unknown> => queues.getJob(name, 'absent')],
   ['getJobs', (name): Promise<unknown> => queues.getJobs(name, 'waiting', 0, 10)],
+  ['getMetrics', (name): Promise<unknown> => queues.getMetrics(name)],
   ['getJobSchedulers', (name): Promise<unknown> => queues.getJobSchedulers(name)]
 ]
 

@@ -25,7 +25,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 
 ### Fixed
 
-- `QueueService.getJob`, `getJobs` and `getJobSchedulers` no longer cache a queue they open. A read on a queue name the process did not hold built a `Queue` with the module defaults and kept it, so a later `getOrCreateQueue(name, overrides)` was handed that queue and its overrides were dropped without a warning. A read on a name the process does not hold now uses a queue opened for that one read and closed after it, on the shared connection; a name it does hold is read through the held queue as before. The same applies to the new `isPaused` and `getJobCounts`.
+- `QueueService.getJob`, `getJobs`, `getJobSchedulers` and `getMetrics` no longer cache a queue they open. A read on a queue name the process did not hold built a `Queue` with the module defaults and kept it, so a later `getOrCreateQueue(name, overrides)` was handed that queue and its overrides were dropped without a warning. A read on a name the process does not hold now uses a queue opened for that one read and closed after it, on the shared connection; a name it does hold is read through the held queue as before. The same applies to the new `isPaused` and `getJobCounts`.
 
 ### Documentation
 

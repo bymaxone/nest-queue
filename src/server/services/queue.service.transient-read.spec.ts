@@ -68,6 +68,7 @@ const READS: readonly (readonly [string, (service: QueueService) => Promise<unkn
   ['getJobCounts', (service): Promise<unknown> => service.getJobCounts('email')],
   ['getJob', (service): Promise<unknown> => service.getJob('email', '1')],
   ['getJobs', (service): Promise<unknown> => service.getJobs('email', 'waiting')],
+  ['getMetrics', (service): Promise<unknown> => service.getMetrics('email')],
   ['getJobSchedulers', (service): Promise<unknown> => service.getJobSchedulers('email')]
 ]
 

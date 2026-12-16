@@ -462,8 +462,8 @@ export class QueueService {
    * @param queueName - Target queue.
    */
   async getMetrics(queueName: string): Promise<QueueMetrics> {
-    const counts = await this.call('getMetrics', queueName, () =>
-      this.queueFor(queueName).getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed')
+    const counts = await this.read('getMetrics', queueName, (queue) =>
+      queue.getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed')
     )
     return {
       queue: queueName,
