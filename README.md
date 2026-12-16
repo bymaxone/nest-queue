@@ -774,7 +774,7 @@ The states are `waiting`, `active`, `delayed`, `prioritized`, `waiting-children`
 | `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                                  |
 | `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                                 |
 | `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut               |
-| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads a few queues at once under it                 |
+| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call                                                                   |
 | `isGlobal`        | `false`                         | Register the module globally                                                                    |
 
 A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A cursor belongs to the queue, state and order that issued it. A name that is not declared is `queue.queue_not_found`, raised before any queue is opened. A malformed parameter is `queue.invalid_query`. `describeConfig()` lists every bound above and never a credential.
