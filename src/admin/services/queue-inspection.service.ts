@@ -152,7 +152,9 @@ export class QueueInspectionService {
    */
   async getQueue(queueName: string): Promise<QueueOverview> {
     const queue = this.#declaration(queueName)
-    return bounded('getQueue', this.#timeoutMs, async () => this.#overview(queue))
+    return bounded('getQueue', this.#timeoutMs, async (isExpired) =>
+      this.#overview(queue, isExpired)
+    )
   }
 
   /**

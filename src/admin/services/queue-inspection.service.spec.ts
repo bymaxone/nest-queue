@@ -235,6 +235,20 @@ describe('getQueue and listQueues', () => {
     expect((await failure(service.getQueue('email'))).code).toBe('queue.connection_timeout')
   })
 
+  it('does not start the pause read of a queue the deadline already answered as unavailable', async () => {
+    const { service, queues } = build({ timeoutMs: 20 })
+    queues.getJobCounts.mockImplementation(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 60))
+      return COUNTS
+    })
+
+    const code = (await failure(service.getQueue('email'))).code
+    await new Promise<void>((resolve) => setTimeout(resolve, 100))
+
+    expect(code).toBe('queue.connection_timeout')
+    expect(queues.isPaused).not.toHaveBeenCalled()
+  })
+
   it('lists every declared queue in order', async () => {
     const { service } = build()
 

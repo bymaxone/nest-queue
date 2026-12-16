@@ -23,7 +23,8 @@ export function unavailable(operation: string, detail: Record<string, unknown>):
  *
  * @param operation - The public call, named in the error.
  * @param timeoutMs - The deadline.
- * @param run - Starts the reads.
+ * @param run - Starts the reads. It receives a probe that reports `true` once the call has
+ *   settled, so a read that answers late can stop before it starts more work.
  * @returns What `run` returned.
  * @throws {QueueException} The library's error when `run` threw one; `CONNECTION_TIMEOUT` (503)
  *   when the deadline passed or `run` failed with anything else.
@@ -31,9 +32,13 @@ export function unavailable(operation: string, detail: Record<string, unknown>):
 export async function bounded<T>(
   operation: string,
   timeoutMs: number,
-  run: () => Promise<T>
+  run: (isExpired: () => boolean) => Promise<T>
 ): Promise<T> {
-  const wait = startWait(run(), timeoutMs)
+  let isSettled = false
+  const wait = startWait(
+    run(() => isSettled),
+    timeoutMs
+  )
   try {
     assertPrototypeClean()
     const outcome = await wait.result
@@ -44,6 +49,7 @@ export async function bounded<T>(
       outcome.state === 'expired' ? { timeoutMs } : { reason: 'unavailable' }
     )
   } finally {
+    isSettled = true
     wait.release()
   }
 }
