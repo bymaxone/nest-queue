@@ -362,6 +362,14 @@ export type _MaxStalledCountIsAnOptionalNumber = Expect<
 // Inspection reads on the queue service
 // ---------------------------------------------------------------------------
 
+export type _RetryJobAnswer = Expect<
+  Equal<Awaited<ReturnType<QueueService['retryJob']>>, 'retried' | 'missing' | 'not-failed'>
+>
+export type _RetryJobArgs = Expect<Equal<Parameters<QueueService['retryJob']>, [string, string]>>
+export type _RemoveJobAnswer = Expect<
+  Equal<Awaited<ReturnType<QueueService['removeJob']>>, 'removed' | 'missing' | 'not-removable'>
+>
+export type _RemoveJobArgs = Expect<Equal<Parameters<QueueService['removeJob']>, [string, string]>>
 export type _IsPausedAnswer = Expect<Equal<ReturnType<QueueService['isPaused']>, Promise<boolean>>>
 export type _DelayedRunAtAnswer = Expect<
   Equal<Awaited<ReturnType<QueueService['getDelayedRunAt']>>, ReadonlyMap<string, number>>
