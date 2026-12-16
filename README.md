@@ -707,7 +707,7 @@ BymaxQueueModule.forRoot({
 
 ## 🧭 Administration
 
-`@bymax-one/nest-queue/admin` is an optional subpath for an **operator console**: it reads the queues the host declares and answers with counts, pages of jobs, one job and the schedulers. It only reads. It ships no controller, no route, no guard and no action on a job, and it imports the main entry, so `BymaxQueueModule` must be registered first.
+`@bymax-one/nest-queue/admin` is an optional subpath for an **operator console**: it reads the queues the host declares and answers with counts, pages of jobs, one job and the schedulers. It only reads. It ships no controller, no route, no guard and no action on a job, and it imports the main entry, so `BymaxQueueModule` must be registered.
 
 ```typescript
 import { Controller, Get, Module, Param, Query, UseGuards } from '@nestjs/common'
@@ -765,26 +765,26 @@ The states are `waiting`, `active`, `delayed`, `prioritized`, `waiting-children`
 
 ### Options and bounds
 
-| Option            | Default                         | Range / meaning                                                                        |
-| ----------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
-| `queues`          | required                        | The declared list: unique, non-empty `name` and `label`. Frozen at wiring              |
-| `maxPageSize`     | `100`                           | 1 to 1 000. A `limit` above it is refused with `queue.limit_exceeded`, never clamped   |
-| `defaultPageSize` | `25`                            | The page size when no `limit` is given; not above `maxPageSize`                        |
-| `maxFieldLength`  | `2000`                          | Characters kept of `failedReason`; control characters become spaces                    |
-| `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                         |
-| `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                        |
-| `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut      |
-| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads at most four queues at once under it |
-| `isGlobal`        | `false`                         | Register the module globally                                                           |
+| Option            | Default                         | Range / meaning                                                                      |
+| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------ |
+| `queues`          | required                        | The declared list: unique, non-empty `name` and `label`. Frozen at wiring            |
+| `maxPageSize`     | `100`                           | 1 to 1 000. A `limit` above it is refused with `queue.limit_exceeded`, never clamped |
+| `defaultPageSize` | `25`                            | The page size when no `limit` is given; not above `maxPageSize`                      |
+| `maxFieldLength`  | `2000`                          | Characters kept of `failedReason`; control characters become spaces                  |
+| `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                       |
+| `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                      |
+| `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut    |
+| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads a few queues at once under it      |
+| `isGlobal`        | `false`                         | Register the module globally                                                         |
 
 A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A cursor belongs to the queue, state and order that issued it. A name that is not declared is `queue.queue_not_found`, raised before any queue is opened. A malformed parameter is `queue.invalid_query`. `describeConfig()` lists every bound above and never a credential.
 
 ### Security model
 
 - **Operator only.** Nothing here authenticates a caller. Put your own guard in front of every route that reaches the service, and do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
-- **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when it cannot be serialized. Job options, return values and logs are not returned either.
+- **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when the data is not a plain object or cannot be measured. The return value, the logs and the job options other than the retry policy are not returned either.
 - **Key names can reveal the shape** of the data, and `failedReason` and the stack traces are the text a handler threw, which may hold personal data. They are cut to the bounds above, not redacted.
-- **A scheduler's `lastRunAt`** comes from a scan of the last 100 finished jobs of each of `completed` and `failed`, so it is absent for a scheduler that ran earlier than that window or whose jobs were removed by retention. A page of schedulers can be followed by an empty one.
+- **A scheduler's `lastRunAt`** comes from a bounded scan of the newest finished jobs of each of `completed` and `failed`, so it is absent for a scheduler that ran earlier than that window or whose jobs were removed by retention. A page of schedulers can be followed by an empty one.
 - **Reads, not locks.** Counts and pages are separate Redis calls; a job can move between them.
 
 ## 🤔 Why over `@nestjs/bullmq`
