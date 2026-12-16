@@ -256,6 +256,26 @@ describe('what a decision returns is not decided by a host call made just before
     })
   })
 
+  it('does not let a then planted during an add answer in place of the job Redis returned', (done) => {
+    queues.length = 0
+    const connection = {
+      getClient: jest.fn().mockReturnValue({ options: {} }),
+      awaitReady: jest.fn().mockResolvedValue(undefined)
+    } as unknown as ConnectionResolver
+    const service = new QueueService(connection, options)
+    service.getOrCreateQueue('email')
+    present(queues.at(-1)).add = jest.fn().mockImplementation(() => {
+      const answered = Promise.resolve({ id: 'found' })
+      plantObjectThen()
+      return answered
+    })
+
+    read(service.enqueue('email', 'send', {}), done, (r) => {
+      expect(r).not.toHaveProperty('value.forged')
+      expect(r).toHaveProperty('error')
+    })
+  })
+
   it('reports the refusal of a move to the delayed set', (done) => {
     workerRegistry().register({ queueName: 'q', handler: () => Promise.resolve('ran') })
     const backend = {
