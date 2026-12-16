@@ -58,6 +58,12 @@ function jobIn(state: string): { getState: jest.Mock; retry: jest.Mock; remove: 
   }
 }
 
+/** The details a rejection carries in its response envelope. */
+function detailsOf(err: unknown): Record<string, unknown> {
+  return ((err as QueueException).getResponse() as { error: { details: Record<string, unknown> } })
+    .error.details
+}
+
 /** The code a rejection carries in its response envelope. */
 function codeOf(err: unknown): string {
   return ((err as QueueException).getResponse() as { error: { code: string } }).error.code
@@ -147,6 +153,9 @@ describe('QueueService.retryJob', () => {
 
     await expect(service.retryJob('bad\ud800', '7')).rejects.toBeDefined()
     await expect(service.retryJob('email', 'bad\ud800')).rejects.toBeDefined()
+    expect(
+      detailsOf(await service.retryJob('email', 'bad\ud800').catch((err: unknown) => err))
+    ).toMatchObject({ reason: 'jobId must be well-formed UTF-16' })
 
     expect(queues).toHaveLength(0)
   })
@@ -159,6 +168,7 @@ describe('QueueService.retryJob', () => {
     const failure = await service.retryJob('email', '7').catch((err: unknown) => err)
 
     expect(codeOf(failure)).toBe('queue.connection_timeout')
+    expect(detailsOf(failure)).toMatchObject({ operation: 'retryJob' })
   })
 })
 
@@ -239,11 +249,25 @@ describe('QueueService.removeJob', () => {
     expect(queues[0]?.getJob).not.toHaveBeenCalled()
   })
 
+  it('reports a Redis that does not answer as the connection timeout, naming the call', async () => {
+    const service = makeService(20)
+    service.getOrCreateQueue('email')
+    queues[0]?.getJob.mockReturnValue(new Promise(() => undefined))
+
+    const failure = await service.removeJob('email', '7').catch((err: unknown) => err)
+
+    expect(codeOf(failure)).toBe('queue.connection_timeout')
+    expect(detailsOf(failure)).toMatchObject({ operation: 'removeJob' })
+  })
+
   it('refuses a name or an id that is not well-formed before it opens a queue', async () => {
     const service = makeService()
 
     await expect(service.removeJob('bad\ud800', '7')).rejects.toBeDefined()
     await expect(service.removeJob('email', 'bad\ud800')).rejects.toBeDefined()
+    expect(
+      detailsOf(await service.removeJob('email', 'bad\ud800').catch((err: unknown) => err))
+    ).toMatchObject({ reason: 'jobId must be well-formed UTF-16' })
 
     expect(queues).toHaveLength(0)
   })

@@ -47,6 +47,19 @@ async function failure(run: Promise<unknown>): Promise<{ code: string; status: n
   throw new Error('no failure')
 }
 
+/** The details a rejected call carries. */
+async function detailsOf(run: Promise<unknown>): Promise<Record<string, unknown>> {
+  try {
+    await run
+  } catch (err) {
+    const { error } = (err as QueueException).getResponse() as {
+      error: { details: Record<string, unknown> }
+    }
+    return error.details
+  }
+  throw new Error('no failure')
+}
+
 describe('pauseQueue and resumeQueue', () => {
   it('pause a declared actionable queue and report the state they left it in', async () => {
     const { service, queues } = build()
@@ -186,6 +199,19 @@ describe('retryJob', () => {
     expect(queues.retryJob).not.toHaveBeenCalled()
   })
 
+  it('names the id parameter for an id that was refused', async () => {
+    const { service } = build()
+
+    expect(await detailsOf(service.retryJob('email', '', ACTOR))).toStrictEqual({ reason: 'jobId' })
+  })
+
+  it('accepts an id of exactly 255 characters', async () => {
+    const { service, queues } = build()
+
+    await expect(service.retryJob('email', 'x'.repeat(255), ACTOR)).resolves.toBeDefined()
+    expect(queues.retryJob).toHaveBeenCalledTimes(1)
+  })
+
   it('checks the actor before the job id', async () => {
     const { service } = build()
 
@@ -246,6 +272,24 @@ describe('the deadline', () => {
     expect(await failure(service.pauseQueue('email', ACTOR))).toStrictEqual({
       code: 'queue.connection_timeout',
       status: 503
+    })
+  })
+
+  it('names the call that could not be completed', async () => {
+    const { service, queues } = build()
+    for (const mock of Object.values(queues)) mock.mockRejectedValue(new Error('down'))
+
+    expect(await detailsOf(service.pauseQueue('email', ACTOR))).toMatchObject({
+      operation: 'pauseQueue'
+    })
+    expect(await detailsOf(service.resumeQueue('email', ACTOR))).toMatchObject({
+      operation: 'resumeQueue'
+    })
+    expect(await detailsOf(service.retryJob('email', '7', ACTOR))).toMatchObject({
+      operation: 'retryJob'
+    })
+    expect(await detailsOf(service.removeJob('email', '7', ACTOR))).toMatchObject({
+      operation: 'removeJob'
     })
   })
 

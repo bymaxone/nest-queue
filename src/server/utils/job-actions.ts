@@ -11,14 +11,14 @@ import type { Job } from 'bullmq'
 const REMOVABLE_STATES: readonly string[] = ['failed', 'completed', 'delayed', 'waiting']
 
 /**
- * Whether `job` is now in a state outside `states`. A read that fails answers `false`, so the
- * caller rethrows the failure it was handling instead of this one.
+ * Whether `job` may still be in one of `states`. A read that fails answers `true`, so the caller
+ * rethrows the failure it was handling instead of this one.
  */
-async function hasLeft(job: Job, states: readonly string[]): Promise<boolean> {
+async function mayStillBe(job: Job, states: readonly string[]): Promise<boolean> {
   try {
-    return !states.includes(await job.getState())
+    return states.includes(await job.getState())
   } catch {
-    return false
+    return true
   }
 }
 
@@ -35,7 +35,7 @@ export async function retryFailedJob(job: Job): Promise<'retried' | 'not-failed'
     await job.retry('failed')
   } catch (err) {
     // A job that moved on between the check and the retry is an answer, not a fault.
-    if (await hasLeft(job, ['failed'])) return 'not-failed'
+    if (!(await mayStillBe(job, ['failed']))) return 'not-failed'
     throw err
   }
   return 'retried'
@@ -54,7 +54,7 @@ export async function removeSingleJob(job: Job): Promise<'removed' | 'not-remova
     await job.remove({ removeChildren: false })
   } catch (err) {
     // A job a worker picked up in the meantime holds a lock and is refused: an answer, not a fault.
-    if (!(await hasLeft(job, REMOVABLE_STATES))) throw err
+    if (await mayStillBe(job, REMOVABLE_STATES)) throw err
     return 'not-removable'
   }
   return 'removed'
