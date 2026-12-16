@@ -15,7 +15,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [1.5.1] — 2026-12-16
 
-Against 1.5.0 the public surface is unchanged. One option is now ignored where it used to be honoured, and one more key-material option is refused when ill-formed.
+Against 1.5.0 the public surface is unchanged. `getOrCreateQueue` now ignores `connection` and `prefix` in its overrides, and ill-formed key-material options are refused in more places.
 
 ### Fixed
 
