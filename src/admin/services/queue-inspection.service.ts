@@ -128,7 +128,7 @@ export class QueueInspectionService {
     const lane = async (): Promise<void> => {
       for (const [index, queue] of pending) {
         if (isExpired) return
-        slots[index] = await this.#overview(queue).catch(() => undefined)
+        slots[index] = await this.#overview(queue, () => isExpired).catch(() => undefined)
       }
     }
     const lanes = Array.from({ length: Math.min(QUEUE_READ_CONCURRENCY, declared.length) }, lane)
@@ -254,9 +254,17 @@ export class QueueInspectionService {
     return found
   }
 
-  /** The overview of a queue that could be read, with the workers this process runs for it. */
-  async #overview(queue: QueueAdminDeclaration): Promise<QueueOverview> {
+  /**
+   * The overview of a queue that could be read, with the workers this process runs for it. When
+   * `isExpired` reports the overall deadline passed after the counts answered, the second read is
+   * never started and the queue is reported as unavailable.
+   */
+  async #overview(
+    queue: QueueAdminDeclaration,
+    isExpired: () => boolean = () => false
+  ): Promise<QueueOverview> {
     const counts = await this.queues.getJobCounts(queue.name)
+    if (isExpired()) return this.#unavailableOverview(queue)
     const isPaused = await this.queues.isPaused(queue.name)
     const worker = this.workers.getAll().get(queue.name)
     const held = this.queues.getCachedQueues().get(queue.name)

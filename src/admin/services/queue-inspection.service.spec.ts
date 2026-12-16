@@ -272,7 +272,7 @@ describe('getQueue and listQueues', () => {
     expect(list.map((queue) => queue.status)).toStrictEqual(['ok', 'unavailable'])
   })
 
-  it('starts no read after the deadline passed', async () => {
+  it('starts no read of a queue it had not begun once the deadline passed', async () => {
     const names = ['a', 'b', 'c', 'd', 'e']
     const { service, queues } = build({
       timeoutMs: 20,
@@ -289,6 +289,23 @@ describe('getQueue and listQueues', () => {
 
     expect(list.map((queue) => queue.status)).toStrictEqual(Array(5).fill('unavailable'))
     expect(queues.getJobCounts).not.toHaveBeenCalledWith('e')
+  })
+
+  it('does not start the pause read of a queue whose count answered after the deadline', async () => {
+    const { service, queues } = build({
+      timeoutMs: 20,
+      queues: [{ name: 'a', label: 'a' }]
+    })
+    queues.getJobCounts.mockImplementation(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 60))
+      return COUNTS
+    })
+
+    const list = await service.listQueues()
+    await new Promise<void>((resolve) => setTimeout(resolve, 100))
+
+    expect(list.map((queue) => queue.status)).toStrictEqual(['unavailable'])
+    expect(queues.isPaused).not.toHaveBeenCalled()
   })
 
   it('reads at most four queues at once', async () => {
