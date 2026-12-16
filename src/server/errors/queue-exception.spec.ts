@@ -49,4 +49,21 @@ describe('QueueException', () => {
     const exception = new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS)
     expect(exception.getStatus()).toBe(HttpStatus.INTERNAL_SERVER_ERROR)
   })
+
+  it('keeps a cause attached after construction out of the enumerable keys', () => {
+    // NestJS 12 declares `cause` as a field of `HttpException`. A define that names no
+    // `enumerable` flag keeps the flag of an existing property, so the field must not be there.
+    const exception = new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS)
+    expect(Object.hasOwn(exception, 'cause')).toBe(false)
+
+    const hostError = new Error('host detail')
+    Object.defineProperty(exception, 'cause', {
+      value: hostError,
+      configurable: true,
+      writable: true
+    })
+
+    expect(exception.cause).toBe(hostError)
+    expect(Object.keys(exception)).not.toContain('cause')
+  })
 })

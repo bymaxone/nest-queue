@@ -2,12 +2,12 @@
  * @fileoverview Unit tests for the queue's Prometheus metrics: the registry is scraped after the
  * actions, so a counter, a histogram and a gauge are read as a consumer's Prometheus would read
  * them, and the labels are checked to come from closed sets. The observer registry and the metrics
- * service are real or stubbed at their edges; prom-client is real.
+ * service are real or stubbed at their edges; @prometheus-io/client is real.
  * @layer observability
  */
 
 import 'reflect-metadata'
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import { QueueObserverRegistry, type MetricsService } from '@bymax-one/nest-queue'
 import type { QueueMetrics } from '@bymax-one/nest-queue/shared'
 import { BYMAX_METRICS_CONTRIBUTOR_METADATA } from '@bymax-one/nest-core/metrics'
@@ -125,17 +125,19 @@ describe('QueueMetricsContributor', () => {
     })
     await registry.metrics()
     const gauge = registry.getSingleMetric('bymax_queue_depth') as unknown as {
-      hashMap: Record<string, unknown>
+      store: { values: () => Iterable<unknown> }
     }
+    // Read from the client's store: `get()` would run the collector and start a third read.
+    const series = (): unknown[] => Array.from(gauge.store.values())
 
     const second = registry.metrics()
     // Heard now, so an assertion that fails before the await cannot leave a rejection unhandled.
     void second.catch(() => undefined)
 
-    expect(Object.keys(gauge.hashMap)).toHaveLength(4)
+    expect(series()).toHaveLength(4)
     answer([])
     await second
-    expect(Object.keys(gauge.hashMap)).toHaveLength(0)
+    expect(series()).toHaveLength(0)
   })
 
   it('reports no depth while metrics are off or Redis does not answer, and the scrape still works', async () => {

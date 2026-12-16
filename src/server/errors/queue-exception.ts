@@ -42,5 +42,9 @@ export class QueueException extends HttpException {
       },
       statusCode
     )
+    // `HttpException` declares `cause` as a class field, so every instance starts with an own,
+    // enumerable one. Without this delete, a cause defined later would stay enumerable and show
+    // the host's error to anything that walks the exception's keys.
+    delete this.cause
   }
 }

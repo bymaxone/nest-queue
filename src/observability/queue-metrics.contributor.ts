@@ -9,7 +9,7 @@
 import { BymaxMetricsContributor } from '@bymax-one/nest-core/metrics'
 import type { IMetricsContributor, MetricsRegistry } from '@bymax-one/nest-core/metrics'
 import { Inject, Injectable } from '@nestjs/common'
-import { Counter, Gauge, Histogram } from 'prom-client'
+import { Counter, Gauge, Histogram } from '@prometheus-io/client'
 import { MetricsService, QueueObserverRegistry } from '@bymax-one/nest-queue'
 
 /** The job states the depth gauge reports. */

@@ -27,10 +27,13 @@ jobs:
   ci:
     uses: bymaxone/.github/.github/workflows/node-lib-ci.yml@v1
     with:
+      node-version: '26' # the floor `engines.node` declares
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov:all
       run-mutation: true
       mutation-inventory: enforce
+      # NestJS 12 is ESM-only, so every Jest run needs this flag, the inventory's included.
+      mutation-inventory-node-options: --experimental-vm-modules
       mutation-dispatch: true
       mutation-source-globs: '^(src/)'
       # The per-push run is incremental, and a run that tests few mutants still waits on the
@@ -43,7 +46,7 @@ jobs:
       # infrastructure blip instead of a budget.
       mutation-timeout-minutes: 90
       # pnpm overrides pin bullmq, bullmq-otel and ioredis, which this input refuses: see `peer-floor` below.
-      peer-floor: '@bymax-one/nest-core @opentelemetry/api prom-client'
+      peer-floor: '@bymax-one/nest-core @nestjs/common @nestjs/core @opentelemetry/api @prometheus-io/client'
 
   # On the default branch a run that would be cold is left to mutation-full, which this job starts.
   full-mutation:
@@ -75,6 +78,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Type-level API tests
         # Compiles test/types/ against src/, pinning the published signatures so
         # a refactor that widens or loosens one fails here rather than silently.
@@ -122,25 +127,29 @@ jobs:
       - name: Build all subpaths
         run: pnpm build
       - name: Verify build output integrity
-        # Confirms every declared subpath produced both ESM and CJS bundles plus
-        # declarations in both formats. A missing artifact indicates a tsup
-        # misconfiguration that would ship a broken package to npm — and the
-        # `.d.cts` files in particular are what the `exports` map hands to a
-        # CommonJS consumer.
+        # Confirms every declared subpath produced its ESM bundle and declarations, and that no
+        # CommonJS file came back: the package is ESM-only. A missing artifact indicates a tsup
+        # misconfiguration that would ship a broken package to npm.
         run: |
-          for subpath in server shared; do
-            for ext in mjs cjs d.ts d.cts; do
+          for subpath in server shared observability; do
+            for ext in mjs d.ts; do
               if [ ! -f "dist/$subpath/index.$ext" ]; then
                 echo "Missing dist/$subpath/index.$ext"
                 exit 1
               fi
             done
+            for ext in cjs d.cts; do
+              if [ -f "dist/$subpath/index.$ext" ]; then
+                echo "Unexpected CommonJS artifact dist/$subpath/index.$ext"
+                exit 1
+              fi
+            done
           done
-          echo "Both subpaths produced ESM + CJS + .d.ts + .d.cts"
+          echo "Every subpath produced ESM + .d.ts"
       - name: Verify published type resolution
         # The type-level API tests compile `src`, so they cannot catch a broken
         # `exports` map: a consumer resolving the package through the packed
-        # tarball may still land on declarations for the wrong module format.
+        # tarball may still land on missing or wrong declarations.
         # `attw` packs the tarball and resolves every entrypoint the way each
         # module resolution mode would.
         run: pnpm check:exports
@@ -168,6 +177,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Pre-pull pinned Redis image (cache for Testcontainers)
         run: docker pull redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
       # Several e2e specs build `dist` when it is missing, and the build starts by removing it, so
@@ -189,6 +200,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Build library
         run: pnpm build
       - name: Typecheck the consumer app
@@ -217,6 +230,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Install the oldest supported peers
         run: |
           node scripts/use-peer-floor.mjs

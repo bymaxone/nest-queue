@@ -97,8 +97,8 @@ The lib resolves each of these frictions with sensible defaults and a typed API.
 | Registry  | Public npm (`@bymax-one/nest-queue`)      |
 | Cost      | Zero — open source package                |
 | License   | MIT                                       |
-| Runtime   | Node.js 24+                               |
-| Framework | NestJS 11+ (server)                       |
+| Runtime   | Node.js 26+                               |
+| Framework | NestJS 12+ (server)                       |
 | Engine    | BullMQ `^6.0.0` (Job Schedulers API)      |
 | Subpaths  | `.` (server), `./shared`                  |
 | Size      | ≤ 18 KiB brotli (`check-size.mjs` target) |
@@ -435,23 +435,21 @@ The package is organized in 2 subpaths with distinct responsibilities:
 
 The package uses the `exports` field of `package.json` to expose two entry points with automatic tree-shaking:
 
-| Subpath      | Entry point            | Description                                            | Dependencies               |
-| ------------ | ---------------------- | ------------------------------------------------------ | -------------------------- |
-| `.` (server) | `dist/server/index.js` | NestJS module, services, decorators, FlowProducer      | NestJS 11, bullmq, ioredis |
-| `./shared`   | `dist/shared/index.js` | Types and constants (job status, error codes, metrics) | Zero                       |
+| Subpath      | Entry point             | Description                                            | Dependencies               |
+| ------------ | ----------------------- | ------------------------------------------------------ | -------------------------- |
+| `.` (server) | `dist/server/index.mjs` | NestJS module, services, decorators, FlowProducer      | NestJS 12, bullmq, ioredis |
+| `./shared`   | `dist/shared/index.mjs` | Types and constants (job status, error codes, metrics) | Zero                       |
 
 ```json
 {
   "exports": {
     ".": {
       "types": "./dist/server/index.d.ts",
-      "import": "./dist/server/index.mjs",
-      "require": "./dist/server/index.cjs"
+      "default": "./dist/server/index.mjs"
     },
     "./shared": {
       "types": "./dist/shared/index.d.ts",
-      "import": "./dist/shared/index.mjs",
-      "require": "./dist/shared/index.cjs"
+      "default": "./dist/shared/index.mjs"
     }
   }
 }
@@ -1825,13 +1823,13 @@ The lib was designed with clear boundaries. The items below are the **responsibi
 
 These dependencies must be installed in the host application that uses the server subpath. The package does not include them — it expects them to already exist.
 
-| Package            | Version    | Reason                                                                          |
-| ------------------ | ---------- | ------------------------------------------------------------------------------- |
-| `@nestjs/common`   | `^11.0.16` | Core framework — decorators, exceptions, providers, `ConfigurableModuleBuilder` |
-| `@nestjs/core`     | `^11.1.18` | Core framework — module system, DI container, `DiscoveryService`                |
-| `bullmq`           | `^6.0.0`   | Queue engine. See §14.5                                                         |
-| `ioredis`          | `^6.1.1`   | Redis client (always present, even in mode A where the consumer passes)         |
-| `reflect-metadata` | `^0.2.0`   | Metadata reflection for the decorators                                          |
+| Package            | Version   | Reason                                                                          |
+| ------------------ | --------- | ------------------------------------------------------------------------------- |
+| `@nestjs/common`   | `^12.6.0` | Core framework — decorators, exceptions, providers, `ConfigurableModuleBuilder` |
+| `@nestjs/core`     | `^12.6.0` | Core framework — module system, DI container, `DiscoveryService`                |
+| `bullmq`           | `^6.0.0`  | Queue engine. See §14.5                                                         |
+| `ioredis`          | `^6.1.1`  | Redis client (always present, even in mode A where the consumer passes)         |
+| `reflect-metadata` | `^0.2.0`  | Metadata reflection for the decorators                                          |
 
 ### 14.2 Direct dependencies
 
@@ -1847,10 +1845,10 @@ The package has **no** direct dependencies (`"dependencies": {}`). All functiona
 
 ### 14.4 Peer Dependencies per Subpath
 
-| Subpath      | Peer Dependencies                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server) | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional `bullmq-otel ^2` |
-| `./shared`   | None                                                                                                                                    |
+| Subpath      | Peer Dependencies                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server) | `@nestjs/common ^12.6.0`, `@nestjs/core ^12.6.0`, `bullmq ^6.0`, `ioredis ^6.1.1`, `reflect-metadata ^0.2`; optional `bullmq-otel ^2` |
+| `./shared`   | None                                                                                                                                  |
 
 ### 14.5 Decision on BullMQ version (v6)
 
@@ -1891,23 +1889,21 @@ This decision is reviewed in every minor release of the lib.
   "exports": {
     ".": {
       "types": "./dist/server/index.d.ts",
-      "import": "./dist/server/index.mjs",
-      "require": "./dist/server/index.cjs"
+      "default": "./dist/server/index.mjs"
     },
     "./shared": {
       "types": "./dist/shared/index.d.ts",
-      "import": "./dist/shared/index.mjs",
-      "require": "./dist/shared/index.cjs"
+      "default": "./dist/shared/index.mjs"
     }
   },
   "scripts": {
     "build": "pnpm clean && tsup",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
-    "test": "jest",
-    "test:cov": "jest --coverage",
-    "test:e2e": "jest --config jest.e2e.config.ts",
-    "test:cov:all": "jest --config jest.coverage.config.ts --coverage",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.e2e.config.ts",
+    "test:cov:all": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.coverage.config.ts --coverage",
     "mutation": "stryker run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "size": "node scripts/check-size.mjs",
@@ -1916,8 +1912,8 @@ This decision is reviewed in every minor release of the lib.
     "release": "pnpm publish --provenance"
   },
   "peerDependencies": {
-    "@nestjs/common": "^11.0.16",
-    "@nestjs/core": "^11.1.18",
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/core": "^12.6.0",
     "bullmq": "^6.0.0",
     "ioredis": "^6.1.1",
     "reflect-metadata": "^0.2.0",
@@ -1946,8 +1942,8 @@ This decision is reviewed in every minor release of the lib.
     "graceful-shutdown",
     "job"
   ],
-  "packageManager": "pnpm@11.20.0",
-  "engines": { "node": ">=24.0.0" },
+  "packageManager": "pnpm@12.28.0",
+  "engines": { "node": ">=26.0.0" },
   "publishConfig": {
     "access": "public",
     "provenance": true,
@@ -1956,7 +1952,7 @@ This decision is reviewed in every minor release of the lib.
 }
 ```
 
-> `packageManager` must match the repo's pinned pnpm (the portfolio is on pnpm 11); `devDependencies` versions are illustrative — pin exact resolved versions in the real `package.json`.
+> `packageManager` must match the repo's pinned pnpm (the portfolio is on pnpm 12); `devDependencies` versions are illustrative — pin exact resolved versions in the real `package.json`.
 
 ---
 
@@ -1984,7 +1980,7 @@ This decision is reviewed in every minor release of the lib.
 **Deliverables:**
 
 1. **Project scaffold**
-   - `package.json` with peer deps (NestJS 11, bullmq `^6.0`, ioredis `^6.1.1`; optional `bullmq-otel ^2`)
+   - `package.json` with peer deps (NestJS 12, bullmq `^6.0`, ioredis `^6.1.1`; optional `bullmq-otel ^2`)
    - `tsconfig.json`, `tsconfig.build.json`, `tsconfig.server.json`, `tsconfig.e2e.json`, `tsconfig.jest.json`
    - `tsup.config.ts` with 2 entries (`server`, `shared`)
    - Directory structure in `src/`

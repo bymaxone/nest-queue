@@ -10,7 +10,7 @@ import { NestFactory } from '@nestjs/core'
 import { Module } from '@nestjs/common'
 import type { INestApplicationContext } from '@nestjs/common'
 import { DelayedError, Worker } from 'bullmq'
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import {
   BymaxQueueModule,
   FlowService,

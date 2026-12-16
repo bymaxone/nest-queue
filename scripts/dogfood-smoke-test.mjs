@@ -3,14 +3,14 @@
  * Dogfood smoke test — validates the published package shape before tagging.
  *
  * Validates:
- *   1. Build artifacts exist for both subpaths (ESM, CJS, .d.ts, .d.cts)
+ *   1. Build artifacts exist for every subpath (ESM bundle and .d.ts), and no CommonJS file does
  *   2. ESM import resolves the expected named exports (server + shared)
- *   3. CJS require resolves the expected named exports (server + shared)
+ *   3. `require()` of the same ESM bundles resolves the expected named exports
  *   4. Tarball contents (npm pack --dry-run) contain only dist/ + meta files
  *   5. The manifest still declares an explicit empty `dependencies`
  *   6. A minimal consumer (file: link in an OS temp dir), installed on the declared peer ranges
- *      with strict peer checking, resolves both subpaths through the published `exports` map, in
- *      ESM *and* CJS
+ *      with strict peer checking, resolves the root and `./shared` through the published `exports`
+ *      map, with `import` *and* with `require()`
  *   7. Behavioral smoke against the built artifact: forRoot wires a DynamicModule
  *      and the fail-fast validation path still throws
  *
@@ -57,11 +57,10 @@ if (TARBALL !== undefined) {
   symlinkSync(join(REPO_ROOT, 'node_modules'), join(ROOT, 'node_modules'), 'dir')
 }
 
-const SUBPATHS = ['server', 'shared']
-// `.d.cts` is not decoration: it is the declaration file the `exports` map hands
-// to a CommonJS consumer. Without it, `require()` resolves to the ESM `.d.ts` and
-// TypeScript reports the package as masquerading as ESM.
-const ARTIFACT_EXTENSIONS = ['mjs', 'cjs', 'd.ts', 'd.cts']
+const SUBPATHS = ['server', 'shared', 'observability']
+const ARTIFACT_EXTENSIONS = ['mjs', 'd.ts']
+// The package is ESM-only: one of these in `dist/` means a CommonJS build came back.
+const FORBIDDEN_EXTENSIONS = ['cjs', 'd.cts']
 
 const EXPECTED_SERVER_EXPORTS = [
   'BymaxQueueModule',
@@ -136,6 +135,10 @@ for (const subpath of SUBPATHS) {
     }
     pass(file)
   }
+  for (const ext of FORBIDDEN_EXTENSIONS) {
+    const file = `dist/${subpath}/index.${ext}`
+    if (existsSync(resolve(ROOT, file))) fail(`CommonJS artifact in an ESM-only build: ${file}`)
+  }
 }
 
 // -- 2. ESM named exports ----------------------------------------------------
@@ -159,23 +162,45 @@ for (const name of EXPECTED_SHARED_EXPORTS) {
   }
 }
 
-// -- 4. CJS exports ----------------------------------------------------------
-section('4. CJS exports')
+// -- 4. require() of the ESM bundles ------------------------------------------
+section('4. require() exports')
 const req = createRequire(import.meta.url)
-const serverCjs = req(resolve(ROOT, 'dist/server/index.cjs'))
+const serverRequired = req(resolve(ROOT, 'dist/server/index.mjs'))
 for (const name of EXPECTED_SERVER_EXPORTS) {
-  if (name in serverCjs) {
-    pass(`cjs server ${name}`)
+  if (name in serverRequired) {
+    pass(`require server ${name}`)
   } else {
-    fail(`Missing CJS export: ${name}`)
+    fail(`Missing require() export: ${name}`)
   }
 }
-const sharedCjs = req(resolve(ROOT, 'dist/shared/index.cjs'))
+const sharedRequired = req(resolve(ROOT, 'dist/shared/index.mjs'))
 for (const name of EXPECTED_SHARED_EXPORTS) {
-  if (name in sharedCjs) {
-    pass(`cjs shared ${name}`)
+  if (name in sharedRequired) {
+    pass(`require shared ${name}`)
   } else {
-    fail(`Missing CJS export (shared): ${name}`)
+    fail(`Missing require() export (shared): ${name}`)
+  }
+}
+
+// -- 4b. Every subpath through the exports map --------------------------------
+// The consumer in step 6 installs the required peers only, so it cannot load the observability
+// entry. The package's own name resolves through the same `exports` map from inside its directory,
+// where the optional peers are installed.
+section('4b. Every subpath through the exports map, with import and require()')
+for (const subpath of ['', '/shared', '/observability']) {
+  const specifier = `@bymax-one/nest-queue${subpath}`
+  const probes = [
+    ['module', `import 'reflect-metadata';await import('${specifier}');`],
+    ['commonjs', `require('reflect-metadata');require('${specifier}');`]
+  ]
+  for (const [inputType, probe] of probes) {
+    const result = spawnSync('node', [`--input-type=${inputType}`, '-e', probe], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 60_000
+    })
+    if (result.status === 0) pass(`${inputType}: ${specifier}`)
+    else fail(`${inputType}: ${specifier}\n${describeFailure(result)}`)
   }
 }
 
@@ -249,7 +274,7 @@ if (declared === undefined) {
 }
 
 // -- 6. Consumer file: link smoke --------------------------------------------
-section('6. Consumer file: link smoke (resolution check, ESM + CJS)')
+section('6. Consumer file: link smoke (resolution check, import + require)')
 try {
   consumerDir = mkdtempSync(join(tmpdir(), 'dogfood-consumer-'))
   // The ranges come from the manifest under test, so this consumer cannot drift from them.
@@ -318,8 +343,9 @@ try {
       fail(`ESM consumer import failed (code ${esmResult.status}): ${esmResult.stderr}`)
     }
 
-    // The CJS half is the one the `exports` map gets wrong most easily: `require`
-    // must land on the `.cjs` bundle, not on the ESM one.
+    // A CommonJS consumer loads the same ESM bundle through `require(esm)`. An `exports` entry
+    // with an `import` condition and no `default` one would make this throw
+    // `ERR_PACKAGE_PATH_NOT_EXPORTED`.
     const cjsProbe = [
       "require('reflect-metadata');",
       "const m = require('@bymax-one/nest-queue');",
@@ -333,9 +359,9 @@ try {
       timeout: 60_000
     })
     if (cjsResult.status === 0) {
-      pass('CJS: both subpaths resolve via the exports map with require()')
+      pass('require(): both subpaths resolve via the exports map from a CommonJS consumer')
     } else {
-      fail(`CJS consumer require failed (code ${cjsResult.status}): ${cjsResult.stderr}`)
+      fail(`CommonJS consumer require() failed (code ${cjsResult.status}): ${cjsResult.stderr}`)
     }
   }
 } catch (err) {

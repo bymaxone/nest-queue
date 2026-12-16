@@ -38,7 +38,7 @@ updates:
 
       # The NestJS runtime packages are one release train, not independent packages.
       # `@nestjs/core` deep-imports internals of `@nestjs/common` while declaring a
-      # peer range of `^11.0.0` on it, so the range does not describe the real
+      # peer range of `^12.0.0` on it, so the range does not describe the real
       # coupling and nothing rejects a mismatched pair at install time. Bumped one
       # at a time, the lockfile resolves a tree where core is ahead of common and
       # every suite that builds a Nest testing module dies at require time:
@@ -78,7 +78,7 @@ updates:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       # `@types/node` majors track the Node release line. `engines` declares
-      # `>=24`, so typechecking against a newer major would let code compile
+      # `>=26`, so typechecking against a newer major would let code compile
       # against APIs absent from the oldest runtime this package claims to
       # support. Raise the floor in `engines` first, then lift this hold.
       - dependency-name: '@types/node'
