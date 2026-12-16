@@ -259,12 +259,9 @@ export class QueueInspectionService {
    * `isExpired` reports the overall deadline passed after the counts answered, the second read is
    * never started and the queue is reported as unavailable.
    */
-  async #overview(
-    queue: QueueAdminDeclaration,
-    isExpired: () => boolean = () => false
-  ): Promise<QueueOverview> {
+  async #overview(queue: QueueAdminDeclaration, isExpired?: () => boolean): Promise<QueueOverview> {
     const counts = await this.queues.getJobCounts(queue.name)
-    if (isExpired()) return this.#unavailableOverview(queue)
+    if (isExpired?.() === true) return this.#unavailableOverview(queue)
     const isPaused = await this.queues.isPaused(queue.name)
     const worker = this.workers.getAll().get(queue.name)
     const held = this.queues.getCachedQueues().get(queue.name)
