@@ -118,7 +118,9 @@ function coldQueueCalls(): [string, () => Promise<unknown>][] {
 
 describe('E2E — a Redis that goes away and comes back', () => {
   it('rejects every call with CONNECTION_TIMEOUT, keeps the client listeners bounded, and recovers', async () => {
-    await queues.getMetrics('warm')
+    // A read leaves nothing cached, so the queue this case calls "in use" is opened and used the way
+    // a producer uses it: resuming a queue that is not paused changes nothing.
+    await queues.resumeQueue('warm')
     const baseline = client.listenerCount('ready')
 
     execFileSync('docker', ['stop', container.getId()])
