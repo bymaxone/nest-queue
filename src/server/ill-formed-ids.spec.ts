@@ -138,6 +138,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
 
   it.each([
     ['options.jobId', { jobId: bad }],
+    ['options.repeatJobKey', { repeatJobKey: bad }],
     ['options.parent.id', { parent: { id: bad, queue: 'q' } }],
     ['options.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['options.deduplication.id', { deduplication: { id: bad } }]
@@ -162,6 +163,16 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     expectRefused(
       await refusal(() => service.upsertJobScheduler('q', bad, { every: 1000 })),
       'schedulerId'
+    )
+    expect(built).toEqual([])
+  })
+
+  it.each(['key', 'jobId'])('is refused in repeat.%s of a schedule', async (name) => {
+    const service = new QueueService(connection(), options())
+    const repeat = { every: 1000, [name]: bad }
+    expectRefused(
+      await refusal(() => service.upsertJobScheduler('q', 's', repeat)),
+      `repeat.${name}`
     )
     expect(built).toEqual([])
   })

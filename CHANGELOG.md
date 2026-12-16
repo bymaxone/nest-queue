@@ -13,6 +13,15 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+### Fixed
+
+- `getOrCreateQueue` no longer lets an override replace the module's `connection` or `prefix`. The type omits both, but a JavaScript caller or a cast could send them and put a queue on a keyspace no worker of the module reads.
+- A lone surrogate is refused in `options.repeatJobKey` and in the `key` and `jobId` of a schedule passed to `upsertJobScheduler`, as it already is in every other id: BullMQ writes it as U+FFFD, so two strings differing only there would name one key.
+
+### Documentation
+
+- The JSDoc of `getOrCreateQueue` and `FlowService.getProducer` now says the raw BullMQ handle skips the checks of this service.
+
 ## [1.5.0] — 2026-12-15
 
 The package moves to the current major of its stack: Node.js 26, NestJS 12 and an ESM-only build.

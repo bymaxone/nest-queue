@@ -128,6 +128,20 @@ describe('QueueService — queue cache', () => {
     expect(opts.streams).toEqual({ events: { maxLen: 99 } })
   })
 
+  it('keeps the module prefix and connection when a caller overrides them past the type', () => {
+    // The type omits both, but a JavaScript caller can send them; a queue on another prefix or
+    // connection is one no worker of this module reads.
+    const { service, connection } = makeService()
+    const stray = { prefix: 'other', connection: { stray: true } } as unknown as Parameters<
+      typeof service.getOrCreateQueue
+    >[1]
+    service.getOrCreateQueue('reports', stray)
+
+    const [, opts] = queueConstructorArgs[0] as [string, Record<string, unknown>]
+    expect(opts.prefix).toBe('bull')
+    expect(opts.connection).toBe(connection.getClient())
+  })
+
   it('omits the telemetry key when telemetry is not configured', () => {
     // The default options carry no telemetry, so the Queue options must not set it.
     const { service } = makeService()
