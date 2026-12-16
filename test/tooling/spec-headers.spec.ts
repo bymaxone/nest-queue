@@ -54,7 +54,7 @@ describe('spec file headers', () => {
     expect(trackedSpecs()).toEqual(expect.arrayContaining([...TEMPLATE_COPIES]))
   })
 
-  it('opens every tracked spec with a @fileoverview and a @layer tag', () => {
+  it('opens every tracked spec with @fileoverview and @layer, or Layer: for a template copy', () => {
     const missing = trackedSpecs().flatMap((path) => {
       const header = leadingComment(readFileSync(join(ROOT, path), 'utf8'))
       const tags = TEMPLATE_COPIES.includes(path) ? ['Layer:'] : ['@fileoverview', '@layer']
