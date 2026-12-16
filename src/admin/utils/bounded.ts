@@ -33,8 +33,10 @@ export type Step = <R>(read: () => Promise<R>) => Promise<R>
  * @param isSettled - Reports `true` once the call has been answered.
  */
 export function stepOf(operation: string, isSettled: () => boolean): Step {
-  return (read) =>
-    isSettled() ? Promise.reject(unavailable(operation, { reason: 'expired' })) : read()
+  return async (read) => {
+    if (isSettled()) throw unavailable(operation, { reason: 'expired' })
+    return read()
+  }
 }
 
 /**
