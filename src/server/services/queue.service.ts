@@ -140,8 +140,13 @@ export class QueueService {
    * defaults applied. Subsequent calls with the same name return the same
    * instance.
    *
+   * The returned `Queue` is BullMQ's own and is an escape hatch: calls made on it directly skip every
+   * check this service makes (well-formed ids, option values, the per-call deadline). Prefer the
+   * service methods; a caller that uses the handle is responsible for what it sends.
+   *
    * @param queueName - Unique queue name (used as the Redis key prefix).
-   * @param overrides - Optional per-queue option overrides.
+   * @param overrides - Optional per-queue option overrides. `connection` and `prefix` are never
+   *   taken from here, even by a caller that casts past the type: every queue shares the module's.
    */
   getOrCreateQueue<TData = unknown, TResult = unknown>(
     queueName: string,
@@ -156,12 +161,14 @@ export class QueueService {
     if (existing) return existing as unknown as Queue<TData, TResult>
 
     const queue = new Queue(queueName, {
-      connection: this.connection.getClient(),
-      prefix: this.options.prefix,
       defaultJobOptions: this.options.defaultJobOptions,
       ...this.options.queueOptions,
       ...(this.options.telemetry ? { telemetry: this.options.telemetry } : {}),
-      ...overrides
+      ...overrides,
+      // After the overrides: the type omits these two, but a JavaScript caller or a cast can still
+      // send them, and a queue on another prefix or connection is one no worker of this module reads.
+      connection: this.connection.getClient(),
+      prefix: this.options.prefix
     })
     attachDefaultErrorListener(queue, this.logger, 'Queue', queueName)
     this.#queues.set(queueName, queue)
@@ -435,6 +442,12 @@ export class QueueService {
     assertWellFormed(schedulerId, 'schedulerId')
     assertWellFormed(template?.name, 'template.name')
     validateJobSchedulerOptions(repeat)
+    // BullMQ keys a scheduler by `schedulerId` alone and builds no key from these two. They are
+    // refused when ill-formed all the same, so that reading them later cannot make two strings one key.
+    // The public schedule type does not name these two; a JavaScript caller or a cast can still send them.
+    const untyped: Readonly<Record<string, unknown>> = repeat
+    assertWellFormed(untyped.key, 'repeat.key')
+    assertWellFormed(untyped.jobId, 'repeat.jobId')
     const templateOptions = assertJobInputs(template?.opts, 'template.opts')
     // The cache holds default-generic queues; the caller declares the payload
     // generics, which BullMQ's invariant `ExtractDataType` cannot narrow. The

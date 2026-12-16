@@ -21,6 +21,7 @@ import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { validateOptions } from './config/validate-options'
 import { snapshotJobOptions, snapshotOptions } from './config/snapshot-options'
 import { assertJobInputs, assertFlowTree } from './utils/assert-job-inputs'
+import { KEY_MATERIAL_OPTION_PATHS } from './utils/key-material-options'
 import { QueueException } from './errors/queue-exception'
 import { QUEUE_ERROR_CODES } from './constants/error-codes'
 import type { ConnectionResolver } from './services/connection-resolver.service'
@@ -138,6 +139,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
 
   it.each([
     ['options.jobId', { jobId: bad }],
+    ['options.repeatJobKey', { repeatJobKey: bad }],
     ['options.parent.id', { parent: { id: bad, queue: 'q' } }],
     ['options.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['options.deduplication.id', { deduplication: { id: bad } }]
@@ -166,6 +168,16 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     expect(built).toEqual([])
   })
 
+  it.each(['key', 'jobId'])('is refused in repeat.%s of a schedule', async (name) => {
+    const service = new QueueService(connection(), options())
+    const repeat = { every: 1000, [name]: bad }
+    expectRefused(
+      await refusal(() => service.upsertJobScheduler('q', 's', repeat)),
+      `repeat.${name}`
+    )
+    expect(built).toEqual([])
+  })
+
   it('is refused in the queue name and prefix of every node of a flow, children included', async () => {
     const child = (extra: object): FlowJob => ({ name: 'c', queueName: 'q', ...extra })
     for (const [field, node] of [
@@ -182,6 +194,21 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
     ] as [string, FlowJob][]) {
       expectRefused(await refusal(() => assertFlowTree(node, 'flow')), field)
     }
+  })
+
+  it('is refused in the opts.repeatJobKey of a flow child two levels down', async () => {
+    const node: FlowJob = {
+      name: 'p',
+      queueName: 'q',
+      children: [
+        {
+          name: 'c',
+          queueName: 'q',
+          children: [{ name: 'g', queueName: 'q', opts: { repeatJobKey: bad } }]
+        }
+      ]
+    }
+    expectRefused(await refusal(() => assertFlowTree(node, 'flow')), 'options.repeatJobKey')
   })
 
   it('is refused as a job name, which BullMQ stores as U+FFFD and routes a handler by', async () => {
@@ -232,6 +259,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
 
   it.each([
     ['template.opts.jobId', { jobId: bad }],
+    ['template.opts.repeatJobKey', { repeatJobKey: bad }],
     ['template.opts.parent.id', { parent: { id: bad, queue: 'q' } }],
     ['template.opts.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['template.opts.deduplication.id', { deduplication: { id: bad } }]
@@ -293,6 +321,7 @@ describe.each(ILL_FORMED)('a lone surrogate (%j)', (bad) => {
 
   it.each([
     ['defaultJobOptions.jobId', { jobId: bad }],
+    ['defaultJobOptions.repeatJobKey', { repeatJobKey: bad }],
     ['defaultJobOptions.parent.id', { parent: { id: bad, queue: 'q' } }],
     ['defaultJobOptions.parent.queue', { parent: { id: 'p', queue: bad } }],
     ['defaultJobOptions.deduplication.id', { deduplication: { id: bad } }]
@@ -440,6 +469,32 @@ describe.each(WELL_FORMED)('a well-formed string (%j)', (good) => {
     }).not.toThrow()
   })
 })
+
+/** Job options holding `value` at `path`, such as `{ parent: { id: value } }`. */
+function optionsAt(path: readonly string[], value: string): Record<string, unknown> {
+  const [head, ...rest] = path
+  if (head === undefined) throw new Error('empty path')
+  return { [head]: rest.length === 0 ? value : optionsAt(rest, value) }
+}
+
+describe.each(KEY_MATERIAL_OPTION_PATHS.map((path) => [path.join('.'), path] as const))(
+  'the key-material option %s',
+  (name, path) => {
+    it('is refused in a job and in the module defaults alike', async () => {
+      const options = optionsAt(path, `a${HIGH}`)
+      expectRefused(await refusal(() => assertJobInputs(options, 'options')), `options.${name}`)
+      expectRefused(
+        await refusal(() => {
+          validateOptions({
+            connection: { url: 'redis://localhost:6379' },
+            defaultJobOptions: options
+          })
+        }),
+        `defaultJobOptions.${name}`
+      )
+    })
+  }
+)
 
 describe('what counts as a lone surrogate', () => {
   it('is a string with an unpaired surrogate, and nothing a string conversion would turn into one', () => {

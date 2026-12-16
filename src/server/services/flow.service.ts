@@ -187,7 +187,10 @@ export class FlowService {
 
   /**
    * Escape hatch returning the underlying `FlowProducer` for advanced use cases.
-   * Prefer {@link FlowService.add} / {@link FlowService.addBulk} when possible.
+   * Prefer {@link FlowService.add} / {@link FlowService.addBulk} when possible. Calls made on the
+   * producer directly skip every check this service makes (well-formed ids, option values, the
+   * per-call deadline, the silent drop of a child BullMQ could not store); the caller is responsible
+   * for what it sends.
    *
    * @returns The underlying BullMQ `FlowProducer`.
    * @throws {QueueException} `FLOW_DISABLED` (503) when flows are not enabled.
