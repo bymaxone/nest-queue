@@ -109,7 +109,7 @@
     }
   },
   "devDependencies": {
-    "@apollo/server": "^5.5.4",
+    "@apollo/server": "^6.0.0",
     "@arethetypeswrong/cli": "^0.18.5",
     "@as-integrations/express5": "^1.1.2",
     "@bymax-one/nest-cache": "1.4.0",
