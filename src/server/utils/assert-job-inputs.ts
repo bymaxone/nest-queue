@@ -13,6 +13,7 @@ import { QueueException } from '../errors/queue-exception'
 import { readKeys, snapshotJobOptions } from '../config/snapshot-options'
 import { jobOptionsProblem, received } from './job-defaults-problem'
 import { assertWellFormed } from './assert-well-formed'
+import { assertKeyMaterialWellFormed } from './key-material-options'
 import { assertJobIdAllowed } from './reserved-job-ids'
 
 /** Refuse with `INVALID_OPTIONS` (400), carrying the reason and nothing the caller sent. */
@@ -24,11 +25,7 @@ function invalid(reason: string): never {
 function checkJobInputs(options: JobsOptions | undefined, path: string): void {
   const problem = jobOptionsProblem(options, path)
   if (problem !== undefined) invalid(problem)
-  assertWellFormed(options?.jobId, 'options.jobId')
-  assertWellFormed(options?.repeatJobKey, 'options.repeatJobKey')
-  assertWellFormed(options?.parent?.id, 'options.parent.id')
-  assertWellFormed(options?.parent?.queue, 'options.parent.queue')
-  assertWellFormed(options?.deduplication?.id, 'options.deduplication.id')
+  assertKeyMaterialWellFormed(options, 'options')
   assertJobIdAllowed(options?.jobId)
   assertJobIdAllowed(options?.parent?.id, 'parent.id')
 }

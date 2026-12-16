@@ -17,7 +17,7 @@ import { brotliCompressSync } from 'node:zlib'
  * Measured on 2026-12-16: server 25,540 B; observability 1,732 B; shared 417 B.
  */
 const BUDGETS = {
-  'dist/server/index.mjs': 25_570,
+  'dist/server/index.mjs': 25_626,
   'dist/observability/index.mjs': 1_762,
   'dist/shared/index.mjs': 440
 }

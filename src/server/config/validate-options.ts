@@ -11,6 +11,7 @@ import { snapshotOptions } from './snapshot-options'
 import { jobOptionsProblem, kindOf } from '../utils/job-defaults-problem'
 import { isTimerDelayMs, MAX_TIMER_DELAY_MS } from '../utils/timer-delay'
 import { assertWellFormed } from '../utils/assert-well-formed'
+import { assertKeyMaterialWellFormed } from '../utils/key-material-options'
 
 /** Throw a well-formed INVALID_OPTIONS exception carrying the failing reason. */
 function invalid(reason: string): never {
@@ -78,10 +79,7 @@ function checkDrainTimeout(drainTimeoutMs: number | undefined): void {
 function checkJobDefaults(defaults: BymaxQueueModuleOptions['defaultJobOptions']): void {
   const problem = jobOptionsProblem(defaults, 'defaultJobOptions')
   if (problem !== undefined) invalid(problem)
-  assertWellFormed(defaults?.jobId, 'defaultJobOptions.jobId')
-  assertWellFormed(defaults?.parent?.id, 'defaultJobOptions.parent.id')
-  assertWellFormed(defaults?.parent?.queue, 'defaultJobOptions.parent.queue')
-  assertWellFormed(defaults?.deduplication?.id, 'defaultJobOptions.deduplication.id')
+  assertKeyMaterialWellFormed(defaults, 'defaultJobOptions')
 }
 
 /**

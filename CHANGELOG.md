@@ -17,6 +17,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 - **Behavior change:** `getOrCreateQueue` now ignores a `connection` or `prefix` in its overrides. The type omits both, but a JavaScript caller or a cast could send them, and the queue then sat on a keyspace or connection no worker of the module reads, with nothing thrown. A caller that passed either on purpose now gets the module's own.
 - A lone surrogate is refused in `options.repeatJobKey` and in the `key` and `jobId` of a schedule passed to `upsertJobScheduler`. BullMQ writes a lone surrogate as U+FFFD, so two strings differing only there would name one key; `repeatJobKey` is read as a key part by BullMQ's removal scripts, while `key` and `jobId` are not keys on the BullMQ version tested and are refused so they cannot become one.
+- The same refusal applies to `repeatJobKey` in the module's `defaultJobOptions`, which BullMQ merges into every job. Job options and default job options are now checked over one list of key-material paths, so a path cannot be covered in one place and missed in the other.
 
 ### Documentation
 
