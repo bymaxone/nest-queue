@@ -765,24 +765,24 @@ The states are `waiting`, `active`, `delayed`, `prioritized`, `waiting-children`
 
 ### Options and bounds
 
-| Option            | Default                         | Range / meaning                                                                                        |
-| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `queues`          | required                        | The declared list: unique, non-empty `name` and `label`. Frozen at wiring                              |
-| `maxPageSize`     | `100`                           | 1 to 1 000. A `limit` above it is refused with `queue.limit_exceeded`, never clamped                   |
-| `defaultPageSize` | `25`                            | The page size when no `limit` is given; not above `maxPageSize`                                        |
-| `maxFieldLength`  | `2000`                          | Characters kept of `failedReason` and of a job or scheduler job name; control characters become spaces |
-| `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                                         |
-| `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                                        |
-| `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut                      |
-| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads a few queues at once under it                        |
-| `isGlobal`        | `false`                         | Register the module globally                                                                           |
+| Option            | Default                         | Range / meaning                                                                                 |
+| ----------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `queues`          | required                        | The declared list: `name` unique, `name` and `label` non-empty. Frozen at wiring                |
+| `maxPageSize`     | `100`                           | 1 to 1 000. A `limit` above it is refused with `queue.limit_exceeded`, never clamped            |
+| `defaultPageSize` | `25`                            | The page size when no `limit` is given; not above `maxPageSize`                                 |
+| `maxFieldLength`  | `2000`                          | Characters kept of each text field a job or scheduler carries; control characters become spaces |
+| `maxStackFrames`  | `50`                            | Lines kept of each stack trace                                                                  |
+| `maxStackTraces`  | `3`                             | Stack traces kept, newest first                                                                 |
+| `maxPayloadKeys`  | `50`                            | 0 to 200. Top-level key names listed for a payload; the list says when it was cut               |
+| `timeoutMs`       | the module's `enqueueTimeoutMs` | One overall deadline per call; `listQueues` reads a few queues at once under it                 |
+| `isGlobal`        | `false`                         | Register the module globally                                                                    |
 
 A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A cursor belongs to the queue, state and order that issued it. A name that is not declared is `queue.queue_not_found`, raised before any queue is opened. A malformed parameter is `queue.invalid_query`. `describeConfig()` lists every bound above and never a credential.
 
 ### Security model
 
 - **Operator only.** Nothing here authenticates a caller. Put your own guard in front of every route that reaches the service, and do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
-- **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when the data cannot be serialised. An array or a primitive has a size and no key names. The return value, the logs and the job options other than the retry policy are not returned either.
+- **The payload is never returned.** `getJob` describes it as `{ sizeBytes, keyNames, isKeyListTruncated }`, or `null` when the data cannot be serialised. An array or a primitive has a size and no key names. The return value and the logs are not returned either.
 - **Key names can reveal the shape** of the data, and `failedReason` and the stack traces are the text a handler threw, which may hold personal data. They are cut to the bounds above, not redacted.
 - **A scheduler's `lastRunAt`** comes from a bounded scan of the newest finished jobs of each of `completed` and `failed`, so it is absent for a scheduler that ran earlier than that window or whose jobs were removed by retention. A page of schedulers can be followed by an empty one.
 - **A delayed job's summary does not say when it runs next.** BullMQ writes the time of a delayed job in the delayed set, and rewrites it when a job is delayed again after a failed attempt, when `changeDelay` moves it, when a flow parent is released or when a deduplicated job is rescheduled. None of those leaves a field on the job that holds the time, so the summary carries none rather than a time that can be wrong.
