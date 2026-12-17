@@ -265,7 +265,10 @@ export interface RemoveJobResult {
 export interface RequeueFailedParams {
   /** The most jobs to move, a whole number from 1 to `maxBulkSize`. Default `maxBulkSize`. */
   readonly limit?: number
-  /** Only jobs that failed at or before this instant, an ISO 8601 string. Default: all. */
+  /**
+   * Only jobs that failed at or before this instant: an ISO 8601 date (UTC midnight), or a date and
+   * time with `Z` or a `±hh:mm` offset. Anything else is `INVALID_QUERY`. Default: all.
+   */
   readonly olderThan?: string
   /** Count what would move and move nothing. Default `false`. */
   readonly isDryRun?: boolean

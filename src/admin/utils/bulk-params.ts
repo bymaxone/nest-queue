@@ -16,12 +16,51 @@ export interface BulkParams {
   readonly isDryRun: boolean
 }
 
-/** The ISO 8601 instant of `value` in epoch milliseconds, or `INVALID_QUERY`. */
+/**
+ * A date, or a date and a time with its offset: the only forms of an instant that are read. The
+ * hour, minute and second are bounded here; the calendar day is checked against a rebuilt date.
+ */
+const INSTANT =
+  /^((?!0000)\d{4}-\d\d-\d\d)(?:T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,3}))?)?(?:Z|([+-])([01]\d):([0-5]\d)))?$/u
+
+/** The greatest offset from UTC in use, in minutes. */
+const MAX_OFFSET_MINUTES = 14 * 60
+
+/**
+ * The ISO 8601 instant of `value` in epoch milliseconds, or `INVALID_QUERY`.
+ *
+ * A date alone is UTC midnight; a time must carry `Z` or `±hh:mm`, so the cutoff never depends on
+ * the server's zone. `2026-02-30` is refused, not moved to March.
+ */
 function readInstant(value: unknown): number {
-  if (typeof value !== 'string' || value.length > 64) throw invalidQuery('olderThan')
-  const instant = Date.parse(value)
-  if (Number.isNaN(instant)) throw invalidQuery('olderThan')
-  return instant
+  const match = typeof value === 'string' ? INSTANT.exec(value) : null
+  const [
+    ,
+    date = '',
+    hour = '00',
+    minute = '00',
+    second = '00',
+    fraction = '',
+    sign,
+    oh = '0',
+    om = '0'
+  ] = match ?? []
+  const wall = Date.parse(`${date}T${hour}:${minute}:${second}.${fraction.padEnd(3, '0')}Z`)
+  const offset = (sign === '-' ? -1 : 1) * (Number(oh) * 60 + Number(om))
+  if (
+    match === null ||
+    Number.isNaN(wall) ||
+    !sameDay(wall, date) ||
+    Math.abs(offset) > MAX_OFFSET_MINUTES
+  ) {
+    throw invalidQuery('olderThan')
+  }
+  return wall - offset * 60_000
+}
+
+/** Whether the UTC day of `ms` is `date`, as `YYYY-MM-DD`. */
+function sameDay(ms: number, date: string): boolean {
+  return new Date(ms).toISOString().startsWith(date)
 }
 
 /** The age in milliseconds of `value`, or `INVALID_QUERY`. */

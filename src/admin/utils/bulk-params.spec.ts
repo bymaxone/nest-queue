@@ -51,12 +51,57 @@ describe('readBulkParams', () => {
     expect(readBulkParams({ olderThanMs: 0 }, 500, NOW, 'olderThanMs').before).toBe(NOW)
   })
 
-  it('accepts an instant of exactly 64 characters', () => {
-    const value = '2026-01-01'.padEnd(64, ' ')
+  it.each([
+    ['a date alone is UTC midnight', '2026-12-17', '2026-12-17T00:00:00.000Z'],
+    ['a time in UTC', '2026-12-17T10:00:00Z', '2026-12-17T10:00:00.000Z'],
+    ['minutes without seconds', '2026-12-17T10:30Z', '2026-12-17T10:30:00.000Z'],
+    ['one fraction digit is tenths', '2026-12-17T10:00:00.5Z', '2026-12-17T10:00:00.500Z'],
+    ['three fraction digits', '2026-12-17T10:00:00.123Z', '2026-12-17T10:00:00.123Z'],
+    ['a positive offset', '2026-12-17T10:00:00+03:00', '2026-12-17T07:00:00.000Z'],
+    ['a negative offset', '2026-12-17T10:00:00-03:30', '2026-12-17T13:30:00.000Z'],
+    ['the greatest positive offset', '2026-12-17T10:00:00+14:00', '2026-12-16T20:00:00.000Z'],
+    ['the greatest negative offset', '2026-12-17T10:00:00-14:00', '2026-12-18T00:00:00.000Z'],
+    ['the last minute of a day', '2026-12-17T23:59:59.999Z', '2026-12-17T23:59:59.999Z'],
+    ['a leap day', '2028-02-29', '2028-02-29T00:00:00.000Z']
+  ])('reads %s', (_name, value, iso) => {
+    expect(readBulkParams({ olderThan: value }, 500, NOW, 'olderThan').before).toBe(Date.parse(iso))
+  })
 
-    expect(readBulkParams({ olderThan: value }, 500, NOW, 'olderThan').before).toBe(
-      Date.parse(value)
-    )
+  it.each([
+    ['a day that does not exist', '2026-02-30T00:00:00.000Z'],
+    ['a day that does not exist, as a date', '2026-02-31'],
+    ['a leap day in a common year', '2027-02-29'],
+    ['a month that does not exist', '2026-13-01'],
+    ['month zero', '2026-00-10'],
+    ['day zero', '2026-12-00'],
+    ['year zero', '0000-01-01'],
+    ['an hour of 24', '2026-12-17T24:00:00Z'],
+    ['a minute of 60', '2026-12-17T10:60:00Z'],
+    ['a second of 60', '2026-12-17T10:00:60Z'],
+    ['a time without an offset', '2026-12-17T10:00:00'],
+    ['a time with an offset and no colon', '2026-12-17T10:00:00+0300'],
+    ['an offset beyond 14 hours', '2026-12-17T10:00:00+14:01'],
+    ['an offset of 15 hours', '2026-12-17T10:00:00-15:00'],
+    ['an offset minute of 60', '2026-12-17T10:00:00+01:60'],
+    ['four fraction digits', '2026-12-17T10:00:00.1234Z'],
+    ['an empty fraction', '2026-12-17T10:00:00.Z'],
+    ['a lower-case separator', '2026-12-17t10:00:00Z'],
+    ['a space as the separator', '2026-12-17 10:00:00Z'],
+    ['a month-first date', '12/17/2026'],
+    ['a written date', 'Dec 17 2026'],
+    ['a year alone', '2026'],
+    ['a padded date', ' 2026-12-17 '],
+    ['a date with a trailing newline', '2026-12-17\n'],
+    ['an empty string', ''],
+    ['text', 'not a date'],
+    ['a very long value', '2026-01-01'.padEnd(65, ' ')]
+  ])('refuses %s', (_name, value) => {
+    expect(
+      refusal(() => readBulkParams({ olderThan: value }, 500, NOW, 'olderThan'))
+    ).toStrictEqual({
+      code: 'queue.invalid_query',
+      reason: 'olderThan'
+    })
   })
 
   it('ignores the cutoff the other action takes', () => {
@@ -65,8 +110,6 @@ describe('readBulkParams', () => {
 
   it.each([
     ['olderThan', 'olderThan', 5],
-    ['olderThan', 'olderThan', 'not a date'],
-    ['olderThan', 'olderThan', '2026-01-01'.padEnd(65, ' ')],
     ['olderThanMs', 'olderThanMs', '5'],
     ['olderThanMs', 'olderThanMs', -1],
     ['olderThanMs', 'olderThanMs', 1.5],
