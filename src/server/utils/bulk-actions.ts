@@ -62,11 +62,6 @@ async function matching(
 /** Marks a step that did not answer within the time the call has left. */
 const TIMED_OUT = Symbol('timed out')
 
-/** Time left for one more step once the margin is kept back; at most zero means none. */
-function budgetOf(clock: BulkClock): number {
-  return clock.live() ? clock.left() - RESERVE_MS : 0
-}
-
 /** The answer of `work`, or {@link TIMED_OUT} when it takes longer than `ms`. */
 async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
   const slow = new Error('timed out')
@@ -78,12 +73,24 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED
   }
 }
 
+/**
+ * Run one step that follows a write, inside the time the call has left minus a margin.
+ *
+ * Every step after the first write goes through here, so none can outlast the call and lose what
+ * the writes already did. The step is not started when no time is left.
+ */
+async function bounded<T>(
+  clock: BulkClock,
+  start: () => Promise<T>
+): Promise<T | typeof TIMED_OUT> {
+  const budget = clock.live() ? clock.left() - RESERVE_MS : 0
+  return budget > 0 ? within(start(), budget) : TIMED_OUT
+}
+
 /** The failed count after a write, or `fallback` when the read fails or is too slow for the time left. */
 async function countAfter(queue: Queue, clock: BulkClock, fallback: number): Promise<number> {
-  const budget = budgetOf(clock)
-  if (budget <= 0) return fallback
   try {
-    const count = await within(queue.getFailedCount(), budget)
+    const count = await bounded(clock, () => queue.getFailedCount())
     return count === TIMED_OUT ? fallback : count
   } catch {
     return fallback
@@ -97,10 +104,8 @@ async function retryBatch(
 ): Promise<{ affected: number; isCut: boolean }> {
   let affected = 0
   for (const job of batch) {
-    const budget = budgetOf(clock)
-    if (affected > 0 && budget <= 0) return { affected, isCut: true }
-    const step = retryFailedJob(job, clock.live)
-    const result = affected > 0 ? await within(step, budget) : await step
+    const start = (): ReturnType<typeof retryFailedJob> => retryFailedJob(job, clock.live)
+    const result = affected > 0 ? await bounded(clock, start) : await start()
     if (result === TIMED_OUT) return { affected, isCut: true }
     if (result === 'retried') affected += 1
   }
@@ -141,26 +146,21 @@ async function cleanChunks(
 ): Promise<{ done: number; isCut: boolean }> {
   let done = 0
   while (done < limit) {
-    const budget = budgetOf(clock)
-    if (done === 0) assertLive(clock.live)
-    else if (budget <= 0) return { done, isCut: true }
     const asked = Math.min(CLEAN_CHUNK, limit - done)
-    const step = queue.clean(grace, asked, 'failed')
-    const ids = done === 0 ? await step : await within(step, budget)
+    const start = (): Promise<string[]> => queue.clean(grace, asked, 'failed')
+    if (done === 0) assertLive(clock.live)
+    const ids = done === 0 ? await start() : await bounded(clock, start)
     if (ids === TIMED_OUT) return { done, isCut: true }
-    const removed = ids.length
-    done += removed
-    if (removed < asked) break
+    done += ids.length
+    if (ids.length < asked) break
   }
   return { done, isCut: false }
 }
 
 /** Whether no failed job matches the cutoff any more; a read that fails or is too slow says no. */
 async function noneLeft(queue: Queue, clock: BulkClock, request: BulkRequest): Promise<boolean> {
-  const budget = budgetOf(clock)
-  if (budget <= 0) return false
   try {
-    const left = await within(matching(queue, 0, request.before), budget)
+    const left = await bounded(clock, () => matching(queue, 0, request.before))
     return left !== TIMED_OUT && left.length === 0
   } catch {
     return false
