@@ -38,7 +38,7 @@ import type {
 } from '../types/admin.types'
 import { deliver } from '../utils/audit-trail'
 import { bounded } from '../utils/bounded'
-import { readBulkParams } from '../utils/bulk-params'
+import { readBulkParams, requestedDryRun } from '../utils/bulk-params'
 import { callTimeout } from '../utils/call-timeout'
 import { invalidQuery } from '../utils/params'
 
@@ -65,13 +65,13 @@ function isBoundedText(value: unknown): value is string {
   return isText(value) && value.length <= MAX_JOB_ID_LENGTH && !hasLoneSurrogate(value)
 }
 
-/** What an action tells the audit before it runs; the bulk actions fill `isDryRun` once read. */
+/** What an action tells the audit before it runs; `isDryRun` is what the caller asked for. */
 interface AuditedCall {
   readonly action: QueueAdminAuditAction
   readonly queueName: unknown
   readonly jobId?: unknown
   readonly context: QueueActionContext
-  isDryRun: boolean
+  readonly isDryRun: boolean
 }
 
 /** The library error code of a failure, or `null` for anything else. */
@@ -305,7 +305,7 @@ export class QueueActionsService {
       action: kind === 'requeue' ? 'requeue_failed' : 'discard_failed',
       queueName,
       context,
-      isDryRun: false
+      isDryRun: requestedDryRun(params)
     }
     return this.#act(
       call,
@@ -316,7 +316,6 @@ export class QueueActionsService {
           Date.now(),
           kind === 'requeue' ? 'olderThan' : 'olderThanMs'
         )
-        call.isDryRun = request.isDryRun
         const outcome = await bounded(`${kind}Failed`, this.#bulkBackstopMs, (step) =>
           step(() =>
             this.queues.bulkFailed(queue.name, kind, {

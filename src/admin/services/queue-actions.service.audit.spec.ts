@@ -274,11 +274,25 @@ describe('the event of an action that ended in an error', () => {
     expect(events[0]).toMatchObject({ phase: 'failed', errorCode: null })
   })
 
-  it('records the bounded dry-run flag of a refused bulk call that had parsed it', async () => {
+  it.each([
+    ['an undeclared queue', 'nowhere', { isDryRun: true }],
+    ['an invalid limit', 'email', { isDryRun: true, limit: 99_999 }],
+    ['an invalid cutoff', 'email', { isDryRun: true, olderThan: 'not a date' }]
+  ])('records the dry run a call asked for when it is refused for %s', async (_n, name, params) => {
     const { sink, events } = recorder()
     const { service } = build(sink)
 
-    await codeOf(service.requeueFailed('email', { isDryRun: true, limit: 99_999 }, ACTOR))
+    await codeOf(service.requeueFailed(name, params, ACTOR))
+
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({ phase: 'failed', isDryRun: true })
+  })
+
+  it('records a refused real run as not a dry run', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    await codeOf(service.discardFailed('email', { limit: 99_999 }, ACTOR))
 
     expect(events[0]).toMatchObject({ isDryRun: false })
   })

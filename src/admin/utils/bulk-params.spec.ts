@@ -5,7 +5,7 @@
  */
 
 import type { QueueException } from '@bymax-one/nest-queue'
-import { readBulkParams } from './bulk-params'
+import { readBulkParams, requestedDryRun } from './bulk-params'
 
 /** The parameter a refusal names, or its code when it names none. */
 function refusal(run: () => unknown): { code: string; reason: unknown } {
@@ -143,5 +143,39 @@ describe('readBulkParams', () => {
     expect(refusal(() => readBulkParams({ limit: 501 }, 500, NOW, 'olderThan')).code).toBe(
       'queue.limit_exceeded'
     )
+  })
+})
+
+describe('requestedDryRun', () => {
+  it('is true only for an own isDryRun of true', () => {
+    expect(requestedDryRun({ isDryRun: true })).toBe(true)
+    expect(requestedDryRun({ isDryRun: false })).toBe(false)
+    expect(requestedDryRun({})).toBe(false)
+  })
+
+  it.each([
+    ['truthy text', { isDryRun: 'true' }],
+    ['one', { isDryRun: 1 }]
+  ])('is false for %s, which the parameters would refuse', (_name, params) => {
+    expect(requestedDryRun(params)).toBe(false)
+  })
+
+  it.each([
+    ['nothing', undefined],
+    ['null', null],
+    ['text', 'isDryRun'],
+    ['an inherited flag', Object.create({ isDryRun: true })]
+  ])('is false for %s', (_name, params) => {
+    expect(requestedDryRun(params)).toBe(false)
+  })
+
+  it('is false for a flag that cannot be read, and never throws', () => {
+    const params = {
+      get isDryRun(): boolean {
+        throw new Error('host getter')
+      }
+    }
+
+    expect(requestedDryRun(params)).toBe(false)
   })
 })

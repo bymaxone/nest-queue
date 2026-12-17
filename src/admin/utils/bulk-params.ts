@@ -17,6 +17,23 @@ export interface BulkParams {
   readonly isDryRun: boolean
 }
 
+/**
+ * Whether the caller asked for a dry run, read without validating anything else, so that a call
+ * refused before its parameters are read still says what it asked for. Anything that is not an own
+ * `isDryRun` of `true`, including a value that cannot be read and a `params` that is not an
+ * object, is `false`.
+ */
+export function requestedDryRun(params: unknown): boolean {
+  try {
+    return (
+      Object.hasOwn(params as object, 'isDryRun') &&
+      (params as Record<string, unknown>).isDryRun === true
+    )
+  } catch {
+    return false
+  }
+}
+
 /** The ISO 8601 instant of `value` in epoch milliseconds, or `INVALID_QUERY`. */
 function requireInstant(value: unknown): number {
   const instant = readInstant(value)
