@@ -77,14 +77,25 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED
  * Run one step that follows a write, inside the time the call has left minus a margin.
  *
  * Every step after the first write goes through here, so none can outlast the call and lose what
- * the writes already did. The step is not started when no time is left.
+ * the writes already did. The step is not started when no time is left. The step is handed a
+ * liveness that turns false the moment its bound ends, so a step that is still running then
+ * cannot start a write once the result has been returned.
  */
 async function bounded<T>(
   clock: BulkClock,
-  start: () => Promise<T>
+  start: (live: () => boolean) => Promise<T>
 ): Promise<T | typeof TIMED_OUT> {
   const budget = clock.live() ? clock.left() - RESERVE_MS : 0
-  return budget > 0 ? within(start(), budget) : TIMED_OUT
+  if (budget <= 0) return TIMED_OUT
+  const step = { isOpen: true }
+  try {
+    return await within(
+      start(() => step.isOpen && clock.live()),
+      budget
+    )
+  } finally {
+    step.isOpen = false
+  }
 }
 
 /** The failed count after a write, or `fallback` when the read fails or is too slow for the time left. */
@@ -104,8 +115,9 @@ async function retryBatch(
 ): Promise<{ affected: number; isCut: boolean }> {
   let affected = 0
   for (const job of batch) {
-    const start = (): ReturnType<typeof retryFailedJob> => retryFailedJob(job, clock.live)
-    const result = affected > 0 ? await bounded(clock, start) : await start()
+    const start = (live: () => boolean): ReturnType<typeof retryFailedJob> =>
+      retryFailedJob(job, live)
+    const result = affected > 0 ? await bounded(clock, start) : await start(clock.live)
     if (result === TIMED_OUT) return { affected, isCut: true }
     if (result === 'retried') affected += 1
   }

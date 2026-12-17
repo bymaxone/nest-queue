@@ -8,7 +8,7 @@
 
 import type { Queue } from 'bullmq'
 import { discardFailedJobs, requeueFailedJobs } from './bulk-actions'
-import type { BulkClock } from './bulk-actions'
+import type { BulkClock, BulkOutcome } from './bulk-actions'
 
 /** A failed job that finished at `finishedOn`, whose retry is `retry`. */
 function failed(
@@ -394,4 +394,130 @@ describe('discardFailedJobs in chunks', () => {
 
     expect(outcome.isComplete).toBe(done)
   })
+})
+
+/** A promise the test settles by hand. */
+function gate<T>(): { promise: Promise<T>; open: (value: T) => void } {
+  let open: (value: T) => void = () => undefined
+  const promise = new Promise<T>((resolve) => {
+    open = resolve
+  })
+  return { promise, open }
+}
+
+/** A clock that runs out `ms` from now and whose caller keeps waiting, as a returned call's does. */
+function clockFor(ms: number): BulkClock {
+  const end = Date.now() + ms
+  return { live: () => true, left: () => end - Date.now() }
+}
+
+/** One step run under the time the call has left, which is still pending when that time ends. */
+interface LateStep {
+  readonly run: () => Promise<BulkOutcome>
+  /** Lets the pending step finish, after the result was returned. */
+  readonly finish: () => void
+  /** The writes started so far. */
+  readonly writes: () => number
+  readonly expected: BulkOutcome
+}
+
+const LATE_STEPS: readonly [string, () => LateStep][] = [
+  [
+    'the next retry',
+    (): LateStep => {
+      const [first, second] = [failed(1), failed(2)] as const
+      const lookup = gate<string>()
+      second.getState.mockReturnValue(lookup.promise)
+      const { queue } = queueOf([first, second], { counts: [2, 1] })
+      return {
+        run: (): Promise<BulkOutcome> =>
+          requeueFailedJobs(queue, { limit: 2, isDryRun: false }, clockFor(70)),
+        finish: (): void => {
+          lookup.open('failed')
+        },
+        writes: () => first.retry.mock.calls.length + second.retry.mock.calls.length,
+        expected: { affected: 1, remaining: 1, isComplete: false }
+      }
+    }
+  ],
+  [
+    'the next clean chunk, which is a write already in flight',
+    (): LateStep => {
+      const chunk = gate<string[]>()
+      const full = Array.from({ length: 500 }, (_, index) => String(index))
+      const { queue, clean } = queueOf([], { counts: [1200, 700] })
+      clean.mockResolvedValueOnce(full).mockReturnValueOnce(chunk.promise)
+      return {
+        run: (): Promise<BulkOutcome> =>
+          discardFailedJobs(queue, { limit: 1000, isDryRun: false }, clockFor(70)),
+        finish: (): void => {
+          chunk.open(full)
+        },
+        writes: () => clean.mock.calls.length,
+        expected: { affected: 500, remaining: 700, isComplete: false }
+      }
+    }
+  ],
+  [
+    'the read for a leftover job',
+    (): LateStep => {
+      const probe = gate<never[]>()
+      const { queue, clean, getJobs } = queueOf([], { cleaned: ['1'], counts: [3, 2] })
+      getJobs.mockReturnValue(probe.promise)
+      return {
+        run: (): Promise<BulkOutcome> =>
+          discardFailedJobs(queue, { limit: 1, isDryRun: false }, clockFor(70)),
+        finish: (): void => {
+          probe.open([])
+        },
+        writes: () => clean.mock.calls.length,
+        expected: { affected: 1, remaining: 2, isComplete: false }
+      }
+    }
+  ],
+  [
+    'the count after the writes',
+    (): LateStep => {
+      const total = gate<number>()
+      const only = failed(1)
+      const { queue, count } = queueOf([only])
+      count.mockResolvedValueOnce(2).mockReturnValueOnce(total.promise)
+      return {
+        run: (): Promise<BulkOutcome> =>
+          requeueFailedJobs(queue, { limit: 1, isDryRun: false }, clockFor(70)),
+        finish: (): void => {
+          total.open(0)
+        },
+        writes: () => only.retry.mock.calls.length,
+        expected: { affected: 1, remaining: 1, isComplete: true }
+      }
+    }
+  ]
+]
+
+describe('a bulk write whose result has been returned', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it.each(LATE_STEPS)(
+    'starts no write when %s finishes late, and counts only what had resolved',
+    async (_name, build) => {
+      const step = build()
+      const run = step.run()
+      await jest.advanceTimersByTimeAsync(60)
+      const outcome = await run
+      const atResult = step.writes()
+
+      step.finish()
+      await jest.advanceTimersByTimeAsync(100)
+
+      expect(outcome).toStrictEqual(step.expected)
+      expect(step.writes()).toBe(atResult)
+    }
+  )
 })
