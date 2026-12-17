@@ -21,7 +21,7 @@ export interface BulkParams {
  * hour, minute and second are bounded here; the calendar day is checked against a rebuilt date.
  */
 const INSTANT =
-  /^((?!0000)\d{4}-\d\d-\d\d)(?:T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,3}))?)?(?:Z|([+-])([01]\d):([0-5]\d)))?$/u
+  /^((?!0000)\d{4}-\d\d-\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?)(?:Z|([+-])([01]\d):([0-5]\d)))?$/u
 
 /** The greatest offset from UTC in use, in minutes. */
 const MAX_OFFSET_MINUTES = 14 * 60
@@ -33,34 +33,18 @@ const MAX_OFFSET_MINUTES = 14 * 60
  * the server's zone. `2026-02-30` is refused, not moved to March.
  */
 function readInstant(value: unknown): number {
-  const match = typeof value === 'string' ? INSTANT.exec(value) : null
-  const [
-    ,
-    date = '',
-    hour = '00',
-    minute = '00',
-    second = '00',
-    fraction = '',
-    sign,
-    oh = '0',
-    om = '0'
-  ] = match ?? []
-  const wall = Date.parse(`${date}T${hour}:${minute}:${second}.${fraction.padEnd(3, '0')}Z`)
-  const offset = (sign === '-' ? -1 : 1) * (Number(oh) * 60 + Number(om))
-  if (
-    match === null ||
-    Number.isNaN(wall) ||
-    !sameDay(wall, date) ||
-    Math.abs(offset) > MAX_OFFSET_MINUTES
-  ) {
+  if (typeof value !== 'string') throw invalidQuery('olderThan')
+  const match = INSTANT.exec(value) as [string, string, string?, string?, string?, string?] | null
+  if (match === null) throw invalidQuery('olderThan')
+  const [, date, time = '00:00', sign, hours, minutes] = match
+  const wall = Date.parse(`${date}T${time}Z`)
+  const offset =
+    sign === undefined ? 0 : Number(`${sign}1`) * (Number(hours) * 60 + Number(minutes))
+  const isDay = !Number.isNaN(wall) && new Date(wall).toISOString().startsWith(date)
+  if (!isDay || Math.abs(offset) > MAX_OFFSET_MINUTES) {
     throw invalidQuery('olderThan')
   }
   return wall - offset * 60_000
-}
-
-/** Whether the UTC day of `ms` is `date`, as `YYYY-MM-DD`. */
-function sameDay(ms: number, date: string): boolean {
-  return new Date(ms).toISOString().startsWith(date)
 }
 
 /** The age in milliseconds of `value`, or `INVALID_QUERY`. */

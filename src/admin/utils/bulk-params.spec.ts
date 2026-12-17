@@ -92,9 +92,25 @@ describe('readBulkParams', () => {
     ['a year alone', '2026'],
     ['a padded date', ' 2026-12-17 '],
     ['a date with a trailing newline', '2026-12-17\n'],
+    ['text before the date', 'on 2026-12-17'],
+    ['text before the time', 'x2026-12-17T10:00:00Z'],
+    ['text after the offset', '2026-12-17T10:00:00Zx'],
     ['an empty string', ''],
     ['text', 'not a date'],
     ['a very long value', '2026-01-01'.padEnd(65, ' ')]
+  ])('refuses %s', (_name, value) => {
+    expect(
+      refusal(() => readBulkParams({ olderThan: value }, 500, NOW, 'olderThan'))
+    ).toStrictEqual({
+      code: 'queue.invalid_query',
+      reason: 'olderThan'
+    })
+  })
+
+  it.each([
+    ['a number', 5],
+    ['an array holding a date', ['2026-12-17']],
+    ['an object', { toString: (): string => '2026-12-17' }]
   ])('refuses %s', (_name, value) => {
     expect(
       refusal(() => readBulkParams({ olderThan: value }, 500, NOW, 'olderThan'))
