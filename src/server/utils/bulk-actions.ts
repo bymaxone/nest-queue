@@ -150,17 +150,26 @@ export async function requeueFailedJobs(
   return { affected, remaining, isComplete: isComplete && !isCut }
 }
 
-/** Remove up to `limit` failed jobs older than `grace`, in chunks, stopping when time runs short. */
+/**
+ * Remove up to `limit` failed jobs that finished at or before `before`, in chunks, stopping when
+ * time runs short.
+ *
+ * `clean` reads its argument as an age and subtracts it from the clock when it is called, so the
+ * age is worked out again for every chunk, in the same turn that calls it, with no await between.
+ * The cutoff each chunk applies is then `before`, give or take the clock ticking between those two
+ * reads; an age worked out once would move the cutoff forward by the time the earlier chunks took.
+ */
 async function cleanChunks(
   queue: Queue,
-  grace: number,
+  before: number | undefined,
   limit: number,
   clock: BulkClock
 ): Promise<{ done: number; isCut: boolean }> {
   let done = 0
   while (done < limit) {
     const asked = Math.min(CLEAN_CHUNK, limit - done)
-    const start = (): Promise<string[]> => queue.clean(grace, asked, 'failed')
+    const start = (): Promise<string[]> =>
+      queue.clean(before === undefined ? 0 : Math.max(0, Date.now() - before), asked, 'failed')
     if (done === 0) assertLive(clock.live)
     const ids = done === 0 ? await start() : await bounded(clock, start)
     if (ids === TIMED_OUT) return { done, isCut: true }
@@ -203,8 +212,7 @@ export async function discardFailedJobs(
     const affected = Math.min(found.length, request.limit)
     return { affected, remaining: before - affected, isComplete: found.length <= request.limit }
   }
-  const grace = request.before === undefined ? 0 : Math.max(0, Date.now() - request.before)
-  const { done: affected, isCut } = await cleanChunks(queue, grace, request.limit, clock)
+  const { done: affected, isCut } = await cleanChunks(queue, request.before, request.limit, clock)
   const isComplete = !isCut && (affected < request.limit || (await noneLeft(queue, clock, request)))
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
   return { affected, remaining, isComplete }

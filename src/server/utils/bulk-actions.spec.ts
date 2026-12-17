@@ -272,6 +272,42 @@ describe('discardFailedJobs', () => {
 })
 
 describe('discardFailedJobs in chunks', () => {
+  it.each([
+    { title: 'a cutoff in the past', before: 7_000, now: 10_000 },
+    { title: 'a cutoff the clock has not reached', before: 20_000, now: 10_000 },
+    { title: 'a cutoff equal to the clock', before: 10_000, now: 10_000 }
+  ])(
+    'judges every chunk against the same cutoff for $title, however long chunks take',
+    async ({ before, now }) => {
+      jest.useFakeTimers().setSystemTime(now)
+      const { queue, clean } = queueOf([], { counts: [0, 0] })
+      const cutoffs: number[] = []
+      clean.mockImplementation((grace: number, asked: number) => {
+        cutoffs.push(Date.now() - grace)
+        jest.setSystemTime(Date.now() + 100)
+        return Promise.resolve(Array.from({ length: asked }, (_, index) => String(index)))
+      })
+
+      await discardFailedJobs(queue, { limit: 1200, before, isDryRun: false }, OPEN)
+      jest.useRealTimers()
+
+      expect(cutoffs).toHaveLength(3)
+      for (const cutoff of cutoffs) expect(cutoff).toBeLessThanOrEqual(before)
+      if (before <= now) expect(cutoffs).toStrictEqual([before, before, before])
+    }
+  )
+
+  it('asks for no grace in any chunk when there is no cutoff', async () => {
+    const { queue, clean } = queueOf([], { counts: [0, 0] })
+    clean.mockImplementation((_grace: number, asked: number) =>
+      Promise.resolve(Array.from({ length: asked }, (_, index) => String(index)))
+    )
+
+    await discardFailedJobs(queue, { limit: 1200, isDryRun: false }, OPEN)
+
+    expect((clean.mock.calls as number[][]).map((call) => call[0])).toStrictEqual([0, 0, 0])
+  })
+
   it('asks for no more than one chunk at a time and keeps going while chunks come back full', async () => {
     const { queue, clean } = queueOf([], { counts: [0, 0] })
     clean.mockImplementation((_grace: number, asked: number) =>
