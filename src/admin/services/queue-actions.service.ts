@@ -172,8 +172,9 @@ export class QueueActionsService {
 
   /**
    * Move the oldest failed jobs back to waiting, at most `limit` of them. A call that runs out of
-   * time after the first job moved returns what was done with `isComplete: false`; one that runs out
-   * before it is a `CONNECTION_TIMEOUT`.
+   * time after the first job moved returns what was done with `isComplete: false`, and with
+   * `isOutcomeKnown: false` when a later write was still in flight; one that runs out before it is a
+   * `CONNECTION_TIMEOUT`.
    *
    * @param queueName - A declared, actionable queue name.
    * @param params - `limit`, `olderThan` (an ISO 8601 instant) and `isDryRun`.
@@ -237,6 +238,7 @@ export class QueueActionsService {
       affectedCount: outcome.affected,
       remainingCount: outcome.remaining,
       isComplete: outcome.isComplete,
+      isOutcomeKnown: outcome.isOutcomeKnown,
       isDryRun: request.isDryRun
     }
   }

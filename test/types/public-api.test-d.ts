@@ -507,6 +507,7 @@ export type _AdminBulkResult = Expect<
       readonly affectedCount: number
       readonly remainingCount: number
       readonly isComplete: boolean
+      readonly isOutcomeKnown: boolean
       readonly isDryRun: boolean
     }
   >

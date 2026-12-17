@@ -42,6 +42,13 @@ export interface BulkOutcome {
   readonly remaining: number
   /** Whether no matching job was left behind by the limit or the deadline. */
   readonly isComplete: boolean
+  /**
+   * Whether every write the call started is known to have finished. `false` when the deadline ended
+   * while a later write was still in flight: that write may have applied, so `affected` counts only
+   * the writes known to have finished (a lower bound) and `remaining` is an upper bound. The part
+   * left unknown is one job for a requeue and at most one chunk of 500 for a discard.
+   */
+  readonly isOutcomeKnown: boolean
 }
 
 /** Time kept back for the read that follows the last write, and so the margin of one more write. */
@@ -63,8 +70,14 @@ async function matching(
   return end === -1 ? jobs : jobs.slice(0, end)
 }
 
-/** Marks a step that did not answer within the time the call has left. */
+/** Marks a step that did not answer within the time the call has left, so it may still apply. */
 const TIMED_OUT = Symbol('timed out')
+
+/** Marks a step that was never started because no time was left, so it changed nothing. */
+const NOT_STARTED = Symbol('not started')
+
+/** How a step after the first write was ended by the bound. */
+type Cut = typeof TIMED_OUT | typeof NOT_STARTED
 
 /** The answer of `work`, or {@link TIMED_OUT} when it takes longer than `ms`. */
 async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
@@ -88,9 +101,9 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED
 async function bounded<T>(
   clock: BulkClock,
   start: (live: () => boolean) => Promise<T>
-): Promise<T | typeof TIMED_OUT> {
+): Promise<T | typeof TIMED_OUT | typeof NOT_STARTED> {
   const budget = clock.live() ? clock.left() - RESERVE_MS : 0
-  if (budget <= 0) return TIMED_OUT
+  if (budget <= 0) return NOT_STARTED
   const step = { isOpen: true }
   try {
     return await within(
@@ -106,7 +119,7 @@ async function bounded<T>(
 async function countAfter(queue: Queue, clock: BulkClock, fallback: number): Promise<number> {
   try {
     const count = await bounded(clock, () => queue.getFailedCount())
-    return count === TIMED_OUT ? fallback : count
+    return count === TIMED_OUT || count === NOT_STARTED ? fallback : count
   } catch {
     return fallback
   }
@@ -116,16 +129,16 @@ async function countAfter(queue: Queue, clock: BulkClock, fallback: number): Pro
 async function retryBatch(
   batch: Awaited<ReturnType<Queue['getJobs']>>,
   clock: BulkClock
-): Promise<{ affected: number; isCut: boolean }> {
+): Promise<{ affected: number; cut?: Cut }> {
   let affected = 0
   for (const job of batch) {
     const start = (live: () => boolean): ReturnType<typeof retryFailedJob> =>
       retryFailedJob(job, live)
     const result = affected > 0 ? await bounded(clock, start) : await start(clock.live)
-    if (result === TIMED_OUT) return { affected, isCut: true }
+    if (result === TIMED_OUT || result === NOT_STARTED) return { affected, cut: result }
     if (result === 'retried') affected += 1
   }
-  return { affected, isCut: false }
+  return { affected }
 }
 
 /**
@@ -147,11 +160,21 @@ export async function requeueFailedJobs(
   const batch = found.slice(0, request.limit)
   const isComplete = found.length <= request.limit
   if (request.isDryRun) {
-    return { affected: batch.length, remaining: Math.max(0, before - batch.length), isComplete }
+    return {
+      affected: batch.length,
+      remaining: Math.max(0, before - batch.length),
+      isComplete,
+      isOutcomeKnown: true
+    }
   }
-  const { affected, isCut } = await retryBatch(batch, clock)
+  const { affected, cut } = await retryBatch(batch, clock)
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
-  return { affected, remaining, isComplete: isComplete && !isCut }
+  return {
+    affected,
+    remaining,
+    isComplete: isComplete && cut === undefined,
+    isOutcomeKnown: cut !== TIMED_OUT
+  }
 }
 
 /**
@@ -168,7 +191,7 @@ async function cleanChunks(
   before: number | undefined,
   limit: number,
   clock: BulkClock
-): Promise<{ done: number; isCut: boolean }> {
+): Promise<{ done: number; cut?: Cut }> {
   let done = 0
   while (done < limit) {
     const asked = Math.min(CLEAN_CHUNK, limit - done)
@@ -176,11 +199,11 @@ async function cleanChunks(
       queue.clean(before === undefined ? 0 : Math.max(0, Date.now() - before), asked, 'failed')
     if (done === 0) assertLive(clock.live)
     const ids = done === 0 ? await start() : await bounded(clock, start)
-    if (ids === TIMED_OUT) return { done, isCut: true }
+    if (ids === TIMED_OUT || ids === NOT_STARTED) return { done, cut: ids }
     done += ids.length
     if (ids.length < asked) break
   }
-  return { done, isCut: false }
+  return { done }
 }
 
 /** Whether no failed job matches the cutoff any more; a read that fails or is too slow says no. */
@@ -217,13 +240,15 @@ export async function discardFailedJobs(
     return {
       affected,
       remaining: Math.max(0, before - affected),
-      isComplete: found.length <= request.limit
+      isComplete: found.length <= request.limit,
+      isOutcomeKnown: true
     }
   }
-  const { done: affected, isCut } = await cleanChunks(queue, request.before, request.limit, clock)
-  const isComplete = !isCut && (affected < request.limit || (await noneLeft(queue, clock, request)))
+  const { done: affected, cut } = await cleanChunks(queue, request.before, request.limit, clock)
+  const isComplete =
+    cut === undefined && (affected < request.limit || (await noneLeft(queue, clock, request)))
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
-  return { affected, remaining, isComplete }
+  return { affected, remaining, isComplete, isOutcomeKnown: cut !== TIMED_OUT }
 }
 
 /** Refuse a bulk request with `INVALID_OPTIONS`, naming the field and never echoing its value. */

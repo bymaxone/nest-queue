@@ -24,7 +24,12 @@ function build(
     resumeQueue: jest.fn().mockResolvedValue(undefined),
     retryJob: jest.fn().mockResolvedValue('retried'),
     removeJob: jest.fn().mockResolvedValue('removed'),
-    bulkFailed: jest.fn().mockResolvedValue({ affected: 3, remaining: 2, isComplete: false })
+    bulkFailed: jest.fn().mockResolvedValue({
+      affected: 3,
+      remaining: 2,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   }
   const resolved = resolveAdminOptions({
     queues: [
@@ -336,9 +341,31 @@ describe.each([
       affectedCount: 3,
       remainingCount: 2,
       isComplete: false,
+      isOutcomeKnown: true,
       isDryRun: true
     })
     expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, { limit: 10, isDryRun: true })
+  })
+
+  it('says in the serialized result that a write was still in flight at the deadline', async () => {
+    const { service, queues } = build()
+    queues.bulkFailed.mockResolvedValue({
+      affected: 500,
+      remaining: 700,
+      isComplete: false,
+      isOutcomeKnown: false
+    })
+
+    const result = await service[method]('email', { limit: 1000, isDryRun: false }, ACTOR)
+
+    expect(JSON.parse(JSON.stringify(result))).toStrictEqual({
+      name: 'email',
+      affectedCount: 500,
+      remainingCount: 700,
+      isComplete: false,
+      isOutcomeKnown: false,
+      isDryRun: false
+    })
   })
 
   it('defaults the limit to maxBulkSize and a real run', async () => {
@@ -435,7 +462,7 @@ describe.each([
       () =>
         new Promise((resolve) => {
           setTimeout(() => {
-            resolve({ affected: 1, remaining: 0, isComplete: false })
+            resolve({ affected: 1, remaining: 0, isComplete: false, isOutcomeKnown: true })
           }, 50)
         })
     )

@@ -264,6 +264,7 @@ describe('E2E — requeueFailed', () => {
       affectedCount: 3,
       remainingCount: 2,
       isComplete: false,
+      isOutcomeKnown: true,
       isDryRun: true
     })
     expect(real).toStrictEqual({ ...dry, isDryRun: false })

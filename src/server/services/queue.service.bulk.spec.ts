@@ -112,7 +112,12 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 0, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 0,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
   })
 
   it('ends a batch whose next retry outlasts the deadline once a job has moved', async () => {
@@ -124,7 +129,12 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
 
-    expect(outcome).toStrictEqual({ affected: 1, remaining: 1, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 1,
+      remaining: 1,
+      isComplete: false,
+      isOutcomeKnown: false
+    })
   })
 
   it('answers a discard whose completeness read outlasts the deadline as not complete', async () => {
@@ -137,7 +147,12 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
 
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   })
 
   it('answers a discard whose completeness read fails as not complete', async () => {
@@ -150,7 +165,12 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
 
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   })
 
   it('ends a discard whose next chunk outlasts the deadline once a chunk has gone', async () => {
@@ -162,7 +182,12 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'discard', { limit: 900, isDryRun: false })
 
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: false
+    })
   })
 
   it('answers a deadline that passes before the first write as the connection timeout, with no write', async () => {

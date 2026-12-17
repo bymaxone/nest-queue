@@ -294,6 +294,13 @@ export interface BulkActionResult {
   readonly remainingCount: number
   /** `false` when matching jobs were left by the limit or by the deadline: call again. */
   readonly isComplete: boolean
+  /**
+   * `false` when the deadline ended while a later write was still in flight: that write may have
+   * applied, so `affectedCount` counts only writes known to have finished (a lower bound) and
+   * `remainingCount` is an upper bound. The unknown part is one job for a requeue and at most one
+   * chunk of 500 for a discard. Re-read the failed set before you decide what to do next.
+   */
+  readonly isOutcomeKnown: boolean
   /** Whether nothing was written. */
   readonly isDryRun: boolean
 }
