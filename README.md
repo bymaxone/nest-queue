@@ -420,7 +420,7 @@ const schedulers = await this.queue.getJobSchedulers('notifications')
 
 Cron-with-seconds (6-field patterns) is supported. Patterns are validated by BullMQ's
 own `cron-parser`, not a hand-rolled regex.
-A pattern the parser rejects is `INVALID_REPEAT_OPTIONS` (400) before Redis is asked. No other failure of the upsert, such as a read-only replica or a lost connection, is relabelled as one.
+`endDate` is a number of epoch milliseconds, or an ISO 8601 string: a date, or a date and time ending in `Z` or a `±hh:mm` offset (`2099-01-01T00:00:00Z`). A string with no offset, a lenient form such as `Jan 1 2099`, a `Date` object and a non-finite number are `INVALID_REPEAT_OPTIONS` (400); pass `date.toISOString()` for a `Date`. A pattern the parser rejects is `INVALID_REPEAT_OPTIONS` (400) before Redis is asked. No other failure of the upsert, such as a read-only replica or a lost connection, is relabelled as one.
 
 ---
 
