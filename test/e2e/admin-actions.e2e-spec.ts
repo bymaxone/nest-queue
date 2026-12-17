@@ -138,6 +138,7 @@ describe('E2E — removeJob', () => {
   it('removes a waiting job, then reports the same removal as missing', async () => {
     const job = await queues.enqueue('act-remove', 'task', {})
     const id = String(job.id)
+    expect(await stateOf('act-remove', id)).toBe('waiting')
 
     await expect(actions.removeJob('act-remove', id, ACTOR)).resolves.toStrictEqual({
       id,
