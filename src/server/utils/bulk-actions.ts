@@ -155,6 +155,18 @@ async function cleanChunks(
   return { done, isCut: false }
 }
 
+/** Whether no failed job matches the cutoff any more; a read that fails or is too slow says no. */
+async function noneLeft(queue: Queue, clock: BulkClock, request: BulkRequest): Promise<boolean> {
+  const budget = budgetOf(clock)
+  if (budget <= 0) return false
+  try {
+    const left = await within(matching(queue, 0, request.before), budget)
+    return left !== TIMED_OUT && left.length === 0
+  } catch {
+    return false
+  }
+}
+
 /**
  * Remove the oldest failed jobs.
  *
@@ -176,8 +188,7 @@ export async function discardFailedJobs(
   }
   const grace = request.before === undefined ? 0 : Math.max(0, Date.now() - request.before)
   const { done: affected, isCut } = await cleanChunks(queue, grace, request.limit, clock)
-  const isComplete =
-    !isCut && (affected < request.limit || (await matching(queue, 0, request.before)).length === 0)
+  const isComplete = !isCut && (affected < request.limit || (await noneLeft(queue, clock, request)))
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
   return { affected, remaining, isComplete }
 }

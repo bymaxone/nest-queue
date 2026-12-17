@@ -127,6 +127,32 @@ describe('QueueService.bulkFailed', () => {
     expect(outcome).toStrictEqual({ affected: 1, remaining: 1, isComplete: false })
   })
 
+  it('answers a discard whose completeness read outlasts the deadline as not complete', async () => {
+    const service = makeService(80)
+    service.getOrCreateQueue('email')
+    const ids = Array.from({ length: 500 }, (_, index) => String(index))
+    queues[0]?.getFailedCount.mockResolvedValueOnce(900).mockResolvedValueOnce(400)
+    queues[0]?.clean.mockResolvedValueOnce(ids)
+    queues[0]?.getJobs.mockImplementation(() => later(300, []))
+
+    const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+
+    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+  })
+
+  it('answers a discard whose completeness read fails as not complete', async () => {
+    const service = makeService(80)
+    service.getOrCreateQueue('email')
+    const ids = Array.from({ length: 500 }, (_, index) => String(index))
+    queues[0]?.getFailedCount.mockResolvedValueOnce(900).mockResolvedValueOnce(400)
+    queues[0]?.clean.mockResolvedValueOnce(ids)
+    queues[0]?.getJobs.mockRejectedValue(new Error('redis down'))
+
+    const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+
+    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+  })
+
   it('ends a discard whose next chunk outlasts the deadline once a chunk has gone', async () => {
     const service = makeService(80)
     service.getOrCreateQueue('email')

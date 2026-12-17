@@ -247,6 +247,23 @@ describe('discardFailedJobs in chunks', () => {
     expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
   })
 
+  it('does not probe for leftovers once the time is spent, and says it is not complete', async () => {
+    const { queue, clean } = queueOf([failed(1)], { counts: [900, 400] })
+    let left = 100
+    clean.mockImplementation((_grace: number, asked: number) => {
+      left = 10
+      return Promise.resolve(Array.from({ length: asked }, (_, index) => String(index)))
+    })
+
+    const outcome = await discardFailedJobs(
+      queue,
+      { limit: 500, isDryRun: false },
+      { live: () => true, left: () => left }
+    )
+
+    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+  })
+
   it('starts nothing for a caller that is no longer waiting', async () => {
     const { queue, clean } = queueOf([])
 
