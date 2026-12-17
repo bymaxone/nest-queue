@@ -122,6 +122,25 @@ describe('requeueFailedJobs', () => {
     expect(jobs.filter((job) => job.retry.mock.calls.length > 0)).toHaveLength(3)
   })
 
+  it('stops after a write once the caller has stopped waiting', async () => {
+    const jobs = [failed(1), failed(2)]
+    const { queue } = queueOf(jobs, { counts: [5, 4] })
+    let isLive = true
+    jobs[0]?.retry.mockImplementation(() => {
+      isLive = false
+      return Promise.resolve(undefined)
+    })
+
+    const outcome = await requeueFailedJobs(
+      queue,
+      { limit: 2, isDryRun: false },
+      { live: () => isLive, left: () => 10_000 }
+    )
+
+    expect(outcome).toStrictEqual({ affected: 1, remaining: 4, isComplete: false })
+    expect(jobs[1]?.retry).not.toHaveBeenCalled()
+  })
+
   it('estimates what remains when the count after the writes fails', async () => {
     const jobs = [failed(1), failed(2)]
     const { queue, count } = queueOf(jobs, { counts: [5] })
