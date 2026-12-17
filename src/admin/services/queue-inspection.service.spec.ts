@@ -541,6 +541,7 @@ describe('getJob', () => {
       code: 'queue.job_not_found',
       status: 404
     })
+    expect(await detailsOf(service.getJob('email', '1'))).toStrictEqual({ queueName: 'email' })
   })
 
   it('reports a job that does not exist as not found', async () => {
