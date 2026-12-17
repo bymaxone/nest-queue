@@ -17,7 +17,7 @@ describe('mutation scope data', () => {
         'src/observability/index.ts',
         'src/admin/index.ts'
       ],
-      shipped: 94
+      shipped: 96
     })
   })
 })

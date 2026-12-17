@@ -65,6 +65,9 @@ import type {
   QueueOverview,
   QueuePauseResult,
   RemoveJobResult,
+  RequeueFailedParams,
+  DiscardFailedParams,
+  BulkActionResult,
   RetryJobResult
 } from '@bymax-one/nest-queue/admin'
 
@@ -468,4 +471,46 @@ export type _AdminRemove = Expect<
 >
 export type _AdminRemoveResult = Expect<
   Equal<RemoveJobResult, { readonly id: string; readonly status: 'removed' | 'missing' }>
+>
+
+export type _AdminRequeue = Expect<
+  Equal<ReturnType<QueueActionsService['requeueFailed']>, Promise<BulkActionResult>>
+>
+export type _AdminDiscard = Expect<
+  Equal<ReturnType<QueueActionsService['discardFailed']>, Promise<BulkActionResult>>
+>
+export type _AdminRequeueParams = Expect<
+  Equal<
+    RequeueFailedParams,
+    {
+      readonly limit?: number
+      readonly olderThan?: string
+      readonly isDryRun?: boolean
+    }
+  >
+>
+export type _AdminDiscardParams = Expect<
+  Equal<
+    DiscardFailedParams,
+    {
+      readonly limit?: number
+      readonly olderThanMs?: number
+      readonly isDryRun?: boolean
+    }
+  >
+>
+export type _AdminBulkResult = Expect<
+  Equal<
+    BulkActionResult,
+    {
+      readonly name: string
+      readonly affectedCount: number
+      readonly remainingCount: number
+      readonly isComplete: boolean
+      readonly isDryRun: boolean
+    }
+  >
+>
+export type _QueueBulkFailed = Expect<
+  Equal<Parameters<QueueService['bulkFailed']>[1], 'requeue' | 'discard'>
 >

@@ -33,6 +33,8 @@ import { assertWellFormed } from '../utils/assert-well-formed'
 import { readBulkJobs } from '../utils/read-bulk-jobs'
 import { guarded, invalidRepeat } from '../config/guarded-read'
 import { readKeysOf } from '../config/snapshot-options'
+import type { BulkOutcome, BulkRequest } from '../utils/bulk-actions'
+import { discardFailedJobs, requeueFailedJobs } from '../utils/bulk-actions'
 import { removeSingleJob, retryFailedJob } from '../utils/job-actions'
 import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
@@ -228,9 +230,11 @@ export class QueueService {
   private call<T>(
     operation: string,
     queueName: string,
-    run: (live: () => boolean) => Promise<T>
+    run: (live: () => boolean, left: () => number) => Promise<T>
   ): Promise<T> {
     assertWellFormed(queueName, 'queueName')
+    const due = Date.now() + this.options.enqueueTimeoutMs
+    const left = (): number => due - Date.now()
     let expired = false
     const attempt = async (): Promise<T> => {
       await own(this.afterReady(queueName))
@@ -239,7 +243,7 @@ export class QueueService {
       // Once more, in the turn that makes the call: the awaits before it (the wait for the client,
       // the observer hooks) leave room for a key to be planted after the guard at the entry.
       assertPrototypeClean()
-      const value = await own(run(() => !expired))
+      const value = await own(run(() => !expired, left))
       // What Redis answered is returned only after the guard: the return reads a `then` planted while
       // the call was in flight.
       assertPrototypeClean()
@@ -683,14 +687,9 @@ export class QueueService {
    * Move a failed job back to waiting. The lookup, the state check and the retry run as one call
    * under the per-call deadline, so a caller never retries a job it did not see fail.
    *
-   * @param queueName - Target queue.
-   * @param jobId - The job identifier.
    * @returns `retried`; `missing` when there is no such job; `not-failed` when the job is in another
-   *   state, including one that left `failed` between the check and the retry. The job is untouched
-   *   in the last two cases.
-   * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised. A timeout reported once the retry has started means the
-   *   outcome is unknown: read the job's state before retrying again.
+   *   state, including one that left `failed` meanwhile. The job is untouched in the last two cases.
+   * @throws {QueueException} `CONNECTION_TIMEOUT`; after the retry started its outcome is unknown.
    */
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
     assertWellFormed(jobId, 'jobId')
@@ -705,14 +704,9 @@ export class QueueService {
    * Remove one job that has finished, is waiting or is delayed, leaving its flow children alone.
    * The lookup, the state check and the removal run as one call under the per-call deadline.
    *
-   * @param queueName - Target queue.
-   * @param jobId - The job identifier.
    * @returns `removed`; `missing` when there is no such job; `not-removable` when the job is being
-   *   processed or waits on children, including one that became so between the check and the
-   *   removal. The job is untouched in the last two cases.
-   * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised. A timeout reported once the removal has started means the
-   *   outcome is unknown: read the job's state before removing again.
+   *   processed or waits on children, including one that became so meanwhile (left untouched).
+   * @throws {QueueException} `CONNECTION_TIMEOUT`; after the removal started its outcome is unknown.
    */
   async removeJob(
     queueName: string,
@@ -744,6 +738,21 @@ export class QueueService {
   ): Promise<string[]> {
     return this.call('cleanQueue', queueName, () =>
       this.queueFor(queueName).clean(gracePeriodMs, limit, status)
+    )
+  }
+
+  /**
+   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. The deadline
+   * ending it after the first write returns what was done; before it, `CONNECTION_TIMEOUT`.
+   */
+  async bulkFailed(
+    queueName: string,
+    kind: 'requeue' | 'discard',
+    request: BulkRequest
+  ): Promise<BulkOutcome> {
+    const act = kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
+    return this.call(`${kind}Failed`, queueName, (live, left) =>
+      act(this.queueFor(queueName), request, { live, left })
     )
   }
 

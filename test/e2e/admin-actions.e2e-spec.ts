@@ -25,7 +25,15 @@ import { startRedisContainer, type RedisContainer } from './setup/testcontainers
 class RootModule {}
 
 const ACTOR = { actor: { id: 'ops-1' } }
-const QUEUES = ['act-retry', 'act-remove', 'act-active', 'act-pause', 'act-exhausted']
+const QUEUES = [
+  'act-retry',
+  'act-remove',
+  'act-active',
+  'act-pause',
+  'act-exhausted',
+  'act-bulk',
+  'act-discard'
+]
 
 let redis: RedisContainer
 let app: INestApplicationContext
@@ -222,5 +230,84 @@ describe('E2E — what the failed state means', () => {
     expect(detail.attemptsMax).toBe(3)
     expect((await inspection.listJobs('act-exhausted', { state: 'failed' })).items).toHaveLength(1)
     expect((await inspection.listJobs('act-exhausted', { state: 'delayed' })).items).toHaveLength(0)
+  })
+})
+
+/** Fail `count` jobs on `queueName` one after another, so their finish times differ; returns the ids oldest first. */
+async function seedFailed(queueName: string, count: number): Promise<string[]> {
+  const ids: string[] = []
+  for (let index = 0; index < count; index += 1) {
+    const job = await queues.enqueue(queueName, 'task', { index }, { attempts: 1 })
+    ids.push(String(job.id))
+    await waitFor(async () => (await stateOf(queueName, String(job.id))) === 'failed')
+    await new Promise<void>((resolve) => setTimeout(resolve, 5))
+  }
+  return ids
+}
+
+describe('E2E — requeueFailed', () => {
+  it('counts a dry run the way a real run then counts it, moving the oldest jobs first', async () => {
+    let isBroken = true
+    app.get(WorkerRegistry).register({
+      queueName: 'act-bulk',
+      handler: () => (isBroken ? Promise.reject(new Error('boom')) : Promise.resolve('ok'))
+    })
+    const ids = await seedFailed('act-bulk', 5)
+    isBroken = false
+
+    const dry = await actions.requeueFailed('act-bulk', { limit: 3, isDryRun: true }, ACTOR)
+    expect(await stateOf('act-bulk', ids[0] ?? '')).toBe('failed')
+    const real = await actions.requeueFailed('act-bulk', { limit: 3 }, ACTOR)
+
+    expect(dry).toStrictEqual({
+      name: 'act-bulk',
+      affectedCount: 3,
+      remainingCount: 2,
+      isComplete: false,
+      isDryRun: true
+    })
+    expect(real).toStrictEqual({ ...dry, isDryRun: false })
+    await waitFor(async () => (await stateOf('act-bulk', ids[2] ?? '')) === 'completed')
+    expect(await stateOf('act-bulk', ids[3] ?? '')).toBe('failed')
+    expect(await stateOf('act-bulk', ids[4] ?? '')).toBe('failed')
+  })
+
+  it('takes only the jobs older than the cutoff and finishes the set when it fits the limit', async () => {
+    const cutoff = new Date(Date.now() + 60_000).toISOString()
+    const none = await actions.requeueFailed('act-bulk', { olderThan: '2000-01-01' }, ACTOR)
+    const rest = await actions.requeueFailed('act-bulk', { olderThan: cutoff }, ACTOR)
+
+    expect(none).toMatchObject({ affectedCount: 0, remainingCount: 2, isComplete: true })
+    expect(rest).toMatchObject({ affectedCount: 2, remainingCount: 0, isComplete: true })
+  })
+
+  it('refuses a limit above maxBulkSize and touches nothing', async () => {
+    expect(await codeOf(actions.requeueFailed('act-bulk', { limit: 1001 }, ACTOR))).toBe(
+      'queue.limit_exceeded'
+    )
+  })
+})
+
+describe('E2E — discardFailed', () => {
+  it('removes the oldest failed jobs first and reports the rest', async () => {
+    app.get(WorkerRegistry).register({
+      queueName: 'act-discard',
+      handler: () => Promise.reject(new Error('boom'))
+    })
+    const ids = await seedFailed('act-discard', 4)
+
+    const dry = await actions.discardFailed('act-discard', { limit: 3, isDryRun: true }, ACTOR)
+    const real = await actions.discardFailed('act-discard', { limit: 3 }, ACTOR)
+
+    expect(dry).toMatchObject({ affectedCount: 3, remainingCount: 1, isComplete: false })
+    expect(real).toMatchObject({ affectedCount: 3, remainingCount: 1, isComplete: false })
+    expect((await inspection.getJob('act-discard', ids[3] ?? '')).state).toBe('failed')
+    expect(await codeOf(inspection.getJob('act-discard', ids[0] ?? ''))).toBe('queue.job_not_found')
+  })
+
+  it('leaves jobs younger than the age alone', async () => {
+    const result = await actions.discardFailed('act-discard', { olderThanMs: 3_600_000 }, ACTOR)
+
+    expect(result).toMatchObject({ affectedCount: 0, remainingCount: 1, isComplete: true })
   })
 })

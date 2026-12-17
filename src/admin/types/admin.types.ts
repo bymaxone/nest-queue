@@ -260,3 +260,37 @@ export interface RemoveJobResult {
   /** `removed`, or `missing` when there was no such job: removing a job twice is not an error. */
   readonly status: 'removed' | 'missing'
 }
+
+/** The parameters of `requeueFailed`. */
+export interface RequeueFailedParams {
+  /** The most jobs to move, a whole number from 1 to `maxBulkSize`. Default `maxBulkSize`. */
+  readonly limit?: number
+  /** Only jobs that failed at or before this instant, an ISO 8601 string. Default: all. */
+  readonly olderThan?: string
+  /** Count what would move and move nothing. Default `false`. */
+  readonly isDryRun?: boolean
+}
+
+/** The parameters of `discardFailed`. */
+export interface DiscardFailedParams {
+  /** The most jobs to remove, a whole number from 1 to `maxBulkSize`. Default `maxBulkSize`. */
+  readonly limit?: number
+  /** Only jobs that failed at least this many milliseconds ago, a non-negative whole number. */
+  readonly olderThanMs?: number
+  /** Count what would be removed and remove nothing. Default `false`. */
+  readonly isDryRun?: boolean
+}
+
+/** What `requeueFailed` and `discardFailed` report. */
+export interface BulkActionResult {
+  /** The queue name, exactly as declared. */
+  readonly name: string
+  /** Jobs written, or that a real run would write when `isDryRun` is true. */
+  readonly affectedCount: number
+  /** Failed jobs left after the call, or that would be left. */
+  readonly remainingCount: number
+  /** `false` when matching jobs were left by the limit or by the deadline: call again. */
+  readonly isComplete: boolean
+  /** Whether nothing was written. */
+  readonly isDryRun: boolean
+}
