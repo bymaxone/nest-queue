@@ -39,7 +39,7 @@ function makeService(enqueueTimeoutMs = 10000): QueueService {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client', options: {} }),
     awaitReady: jest.fn().mockResolvedValue(undefined)
-  } as ConnectionResolver
+  } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
     defaultJobOptions: {},

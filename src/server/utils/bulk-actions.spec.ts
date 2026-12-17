@@ -35,7 +35,7 @@ function queueOf(
     )
   const clean = jest.fn().mockResolvedValue(options.cleaned ?? [])
   const count = jest.fn().mockImplementation(() => Promise.resolve(counts.shift() ?? 0))
-  const queue = { getJobs, clean, getFailedCount: count } as Queue
+  const queue = { getJobs, clean, getFailedCount: count } as unknown as Queue
   return { queue, getJobs, clean, count }
 }
 
