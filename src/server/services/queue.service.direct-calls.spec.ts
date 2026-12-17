@@ -16,6 +16,8 @@ import { MAX_BULK_FAILED_LIMIT, MAX_JOBS_PAGE_SIZE } from '../constants/default-
 import { MAX_BULK_SIZE_CEILING } from '../../admin/constants/admin-defaults'
 
 const opened: string[] = []
+const mockClean = jest.fn()
+const mockZscore = jest.fn()
 
 jest.mock('bullmq', () => ({
   QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
@@ -26,24 +28,27 @@ jest.mock('bullmq', () => ({
     return Object.assign(new EventEmitter(), {
       getJobs: jest.fn().mockResolvedValue([]),
       getFailedCount: jest.fn().mockResolvedValue(0),
-      clean: jest.fn().mockResolvedValue([]),
+      clean: mockClean.mockResolvedValue([]),
       isPaused: jest.fn().mockResolvedValue(false),
       getJobCounts: jest.fn().mockResolvedValue({}),
       getJob: jest.fn().mockResolvedValue(undefined),
       pause: jest.fn().mockResolvedValue(undefined),
       resume: jest.fn().mockResolvedValue(undefined),
       toKey: (key: string) => key,
-      getBackend: () => ({ client: Promise.resolve({ zscore: jest.fn() }) }),
+      getBackend: () => ({ client: Promise.resolve({ zscore: mockZscore }) }),
       close: jest.fn().mockResolvedValue(undefined)
     })
   })
 }))
 
 /** A service over a stub connection. */
-function makeService(): QueueService {
+function makeService(onReady?: () => void): QueueService {
   const connection = {
     getClient: jest.fn().mockReturnValue({ id: 'client', options: {} }),
-    awaitReady: jest.fn().mockResolvedValue(undefined)
+    awaitReady: jest.fn().mockImplementation(() => {
+      onReady?.()
+      return Promise.resolve()
+    })
   } as unknown as ConnectionResolver
   const options: ResolvedQueueOptions = {
     connection: { url: 'redis://localhost:6379' },
@@ -113,6 +118,8 @@ async function reasonOf(run: Promise<unknown>): Promise<unknown> {
 
 beforeEach(() => {
   opened.length = 0
+  mockClean.mockClear()
+  mockZscore.mockReset().mockResolvedValue(null)
 })
 
 describe.each(NAME_CALLS)('%s given a queue name that is not a string', (_name, call) => {
@@ -254,5 +261,59 @@ describe('bulkFailed given a request a plain JavaScript caller got wrong', () =>
 describe('the ceiling of one bulk call', () => {
   it('is the highest maxBulkSize the admin accepts, so the admin never asks for more than the service takes', () => {
     expect(MAX_BULK_FAILED_LIMIT).toBe(MAX_BULK_SIZE_CEILING)
+  })
+})
+
+describe('a request changed after it was checked', () => {
+  it('writes only what the checked request asked for: a dry run stays a dry run', async () => {
+    let reads = 0
+    const request = {
+      limit: 5,
+      get isDryRun(): boolean {
+        reads += 1
+        return reads === 1
+      }
+    }
+
+    await makeService().bulkFailed('q', 'discard', request)
+
+    expect(mockClean).not.toHaveBeenCalled()
+  })
+
+  it('reads each field of the request once', async () => {
+    const reads: string[] = []
+    const request = new Proxy(
+      { limit: 5, before: 1_000, isDryRun: true },
+      {
+        get(target, key): unknown {
+          reads.push(String(key))
+          return Reflect.get(target, key) as unknown
+        }
+      }
+    )
+
+    await makeService().bulkFailed('q', 'discard', request)
+
+    expect(reads.sort()).toEqual(['before', 'isDryRun', 'limit'])
+  })
+
+  it('looks up only the ids that were checked, not ones put in the list while it waited', async () => {
+    const ids = ['1', '2']
+    const service = makeService(() => {
+      ids[0] = '99'
+      ids.push('100')
+    })
+
+    await service.getDelayedRunAt('q', ids)
+
+    expect(mockZscore.mock.calls.map((call: unknown[]) => call[1])).toEqual(['1', '2'])
+  })
+
+  it('refuses a list with a hole, which the list check would otherwise skip over', async () => {
+    const ids = new Array<string>(2)
+    ids[1] = '2'
+
+    expect(await refusalOf(makeService().getDelayedRunAt('q', ids))).toBe(REFUSED)
+    expect(opened).toHaveLength(0)
   })
 })

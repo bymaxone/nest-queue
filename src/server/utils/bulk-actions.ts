@@ -236,13 +236,14 @@ function refuse(reason: string): never {
  * @param kind - `requeue` or `discard`.
  * @param request - A whole number `limit` from 1 to `MAX_BULK_FAILED_LIMIT`, an optional finite
  *   `before`, and a boolean `isDryRun`.
- * @returns The function that runs the write.
+ * @returns The function that runs the write on a frozen copy of what was checked, so a request that
+ * changes afterwards, or a getter that answers differently the second time, cannot change it.
  * @throws {QueueException} `INVALID_OPTIONS` (400) for anything else.
  */
 export function bulkRunner(
   kind: unknown,
   request: unknown
-): (queue: Queue, request: BulkRequest, clock: BulkClock) => Promise<BulkOutcome> {
+): (queue: Queue, clock: BulkClock) => Promise<BulkOutcome> {
   const { limit, before, isDryRun } = (
     typeof request === 'object' && request !== null ? request : {}
   ) as Record<string, unknown>
@@ -258,5 +259,11 @@ export function bulkRunner(
     refuse('before must be a finite number of milliseconds')
   }
   if (typeof isDryRun !== 'boolean') refuse('isDryRun must be a boolean')
-  return kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
+  const snapshot: BulkRequest = Object.freeze({
+    limit: limit as number,
+    isDryRun,
+    ...(before === undefined ? {} : { before: before as number })
+  })
+  const run = kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
+  return (queue, clock) => run(queue, snapshot, clock)
 }

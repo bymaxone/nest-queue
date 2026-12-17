@@ -66,17 +66,19 @@ export function assertKeyString(value: unknown, field: string): void {
  * so a direct caller cannot send an unbounded batch of reads or a malformed id.
  *
  * @param jobIds - What the caller gave.
- * @returns The same list, typed.
+ * @returns A dense copy of the list, so the caller works on what was checked: a hole is refused and a
+ *   change made to the original afterwards is not seen.
  * @throws {QueueException} `INVALID_OPTIONS` (400) when the list or one of its ids is refused.
  */
 export function assertJobIds(jobIds: unknown): readonly string[] {
-  if (!Array.isArray(jobIds) || jobIds.length > MAX_JOBS_PAGE_SIZE) {
+  const ids: unknown[] = Array.isArray(jobIds) ? [...(jobIds as unknown[])] : []
+  if (!Array.isArray(jobIds) || ids.length > MAX_JOBS_PAGE_SIZE) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
       reason: `jobIds must be an array of at most ${String(MAX_JOBS_PAGE_SIZE)} ids`
     })
   }
-  jobIds.forEach((id, index) => {
+  ids.forEach((id, index) => {
     assertKeyString(id, `jobIds[${String(index)}]`)
   })
-  return jobIds as readonly string[]
+  return ids as readonly string[]
 }

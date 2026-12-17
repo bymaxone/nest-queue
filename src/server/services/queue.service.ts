@@ -537,12 +537,11 @@ export class QueueService {
 
   /**
    * When each of the given delayed jobs is due, in epoch milliseconds. BullMQ keeps no run-at time
-   * on the job: a delayed job's score in the delayed set is its run-at time times 4096, plus a
-   * sequence number that orders jobs due in the same millisecond. A job that is not in the delayed
-   * set, or whose score is not a finite number, is left out of the answer.
+   * on the job: its score in the delayed set is the run-at time times 4096, plus a sequence number
+   * for jobs due in the same millisecond. A job not in the set, or with a non-finite score, is left out.
    *
    * @param queueName - Target queue.
-   * @param jobIds - Ids to look up: an array of at most 1000 well-formed strings, else `INVALID_OPTIONS`.
+   * @param jobIds - Ids to look up: at most one page of well-formed strings, else `INVALID_OPTIONS`.
    * @returns The run-at time of each id found, by id.
    * @example
    * const due = await queues.getDelayedRunAt('email', ['17'])
@@ -551,19 +550,20 @@ export class QueueService {
     queueName: string,
     jobIds: readonly string[]
   ): Promise<ReadonlyMap<string, number>> {
+    const ids = assertJobIds(jobIds)
     const due = new Map<string, number>()
-    if (assertJobIds(jobIds).length === 0) return due
+    if (ids.length === 0) return due
     const scores = await this.read('getDelayedRunAt', queueName, async (queue) => {
       const client = await queue.getBackend().client
       const key = queue.toKey('delayed')
       // The reads go out together and are joined through owned awaits, never through `Promise.all`.
-      const pending = jobIds.map((id) => client.zscore(key, id))
+      const pending = ids.map((id) => client.zscore(key, id))
       await joinAll(pending)
       const answers: (string | null)[] = []
       for (const read of pending) answers.push(await own(read))
       return answers
     })
-    jobIds.forEach((id, index) => {
+    ids.forEach((id, index) => {
       const score = Number(scores[index])
       // A job that is not in the set answers `null`, which `Number` would read as zero.
       if (scores[index] !== null && Number.isFinite(score)) {
@@ -742,9 +742,9 @@ export class QueueService {
   }
 
   /**
-   * Requeue or discard up to `request.limit` (1 to 10 000) of the oldest failed jobs in one call. A
-   * request that is not well-formed is `INVALID_OPTIONS`; a deadline after the first write returns
-   * what was done, otherwise `CONNECTION_TIMEOUT`, outcome unknown.
+   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. A malformed
+   * request is `INVALID_OPTIONS`; a deadline after the first write returns what was done, else
+   * `CONNECTION_TIMEOUT`, outcome unknown.
    */
   async bulkFailed(
     queueName: string,
@@ -753,7 +753,7 @@ export class QueueService {
   ): Promise<BulkOutcome> {
     const act = bulkRunner(kind, request)
     return this.call(`${kind}Failed`, queueName, (live, left) =>
-      act(this.queueFor(queueName), request, { live, left })
+      act(this.queueFor(queueName), { live, left })
     )
   }
 
