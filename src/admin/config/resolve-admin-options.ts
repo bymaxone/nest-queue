@@ -144,13 +144,16 @@ function readQueues(value: unknown): readonly ResolvedAdminDeclaration[] {
   return Object.freeze(queues)
 }
 
+/** Whether a value is an object carrying a `record` function. */
+function isAuditSink(value: unknown): value is IQueueAdminAuditSink {
+  return isRecord(value) && typeof value.record === 'function'
+}
+
 /** The host's audit sink, or `undefined` when none was given. */
 function readAudit(value: unknown): IQueueAdminAuditSink | undefined {
   if (value === undefined) return undefined
-  if (!isRecord(value) || typeof value.record !== 'function') {
-    refuse('audit must be an object with a record function')
-  }
-  return value as unknown as IQueueAdminAuditSink
+  if (!isAuditSink(value)) refuse('audit must be an object with a record function')
+  return value
 }
 
 /**
