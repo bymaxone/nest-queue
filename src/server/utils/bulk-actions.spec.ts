@@ -89,6 +89,45 @@ describe('requeueFailedJobs', () => {
     expect(jobs[0]?.retry).not.toHaveBeenCalled()
   })
 
+  it('keeps a job with no finish time when there is no cutoff', async () => {
+    const odd = { ...failed(1), finishedOn: undefined }
+    const { queue } = queueOf([odd as unknown as ReturnType<typeof failed>], { counts: [1, 0] })
+
+    const outcome = await requeueFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
+
+    expect(outcome.affected).toBe(1)
+  })
+
+  it('stops a cutoff read at a job with no finish time', async () => {
+    const odd = { ...failed(1), finishedOn: undefined }
+    const { queue } = queueOf([failed(10), odd as unknown as ReturnType<typeof failed>], {
+      counts: [2, 1]
+    })
+
+    const outcome = await requeueFailedJobs(queue, { limit: 5, before: 20, isDryRun: false }, OPEN)
+
+    expect(outcome.affected).toBe(1)
+    expect(odd.retry).not.toHaveBeenCalled()
+  })
+
+  it('reports the failed count read after the writes, not an estimate', async () => {
+    const { queue } = queueOf([failed(1)], { counts: [1, 7] })
+
+    const outcome = await requeueFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
+
+    expect(outcome.remaining).toBe(7)
+  })
+
+  it('lets a failure of a retry after the first write reach the caller', async () => {
+    const jobs = [failed(1), failed(2)]
+    jobs[1]?.retry.mockRejectedValue(new Error('boom'))
+    const { queue } = queueOf(jobs, { counts: [2, 1] })
+
+    await expect(requeueFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)).rejects.toThrow(
+      'boom'
+    )
+  })
+
   describe.each([[false], [true]])('with isDryRun %s', (isDryRun) => {
     it('reports the counts a real run gives on the same failed set', async () => {
       const jobs = [failed(1), failed(2), failed(3), failed(4)]
@@ -291,5 +330,71 @@ describe('discardFailedJobs in chunks', () => {
     ).rejects.toThrow(Error)
 
     expect(clean).not.toHaveBeenCalled()
+  })
+
+  it('writes the first chunk even when only the margin is left, since a first write is never skipped', async () => {
+    const { queue, clean } = queueOf([], { cleaned: ['a'], counts: [1, 0] })
+
+    const outcome = await discardFailedJobs(
+      queue,
+      { limit: 5, isDryRun: false },
+      { live: () => true, left: () => 5 }
+    )
+
+    expect(clean).toHaveBeenCalledTimes(1)
+    expect(outcome.affected).toBe(1)
+  })
+
+  it('returns what was done when the caller stops waiting after the first chunk', async () => {
+    const { queue, clean } = queueOf([], { counts: [900, 400] })
+    let live = true
+    clean.mockImplementation((_grace: number, asked: number) => {
+      live = false
+      return Promise.resolve(Array.from({ length: asked }, (_, index) => String(index)))
+    })
+
+    const outcome = await discardFailedJobs(
+      queue,
+      { limit: 1000, isDryRun: false },
+      { live: () => live, left: () => 10_000 }
+    )
+
+    expect(clean).toHaveBeenCalledTimes(1)
+    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+  })
+
+  it('lets a failure of a later chunk reach the caller', async () => {
+    const { queue, clean } = queueOf([], { counts: [900, 400] })
+    clean
+      .mockImplementationOnce((_grace: number, asked: number) =>
+        Promise.resolve(Array.from({ length: asked }, (_, index) => String(index)))
+      )
+      .mockRejectedValueOnce(new Error('boom'))
+
+    await expect(discardFailedJobs(queue, { limit: 1000, isDryRun: false }, OPEN)).rejects.toThrow(
+      'boom'
+    )
+  })
+
+  it('does not look for leftovers when fewer than `limit` jobs were removed', async () => {
+    const { queue, getJobs } = queueOf([failed(1)], { cleaned: ['a'], counts: [2, 1] })
+
+    const outcome = await discardFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
+
+    expect(outcome.isComplete).toBe(true)
+    expect(getJobs).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [1, 3, true],
+    [3, 3, true],
+    [4, 3, false]
+  ])('a dry run over %i failed jobs with limit %i is complete: %s', async (found, limit, done) => {
+    const jobs = Array.from({ length: found }, (_, index) => failed(index + 1))
+    const { queue } = queueOf(jobs, { counts: [found, found] })
+
+    const outcome = await discardFailedJobs(queue, { limit, isDryRun: true }, OPEN)
+
+    expect(outcome.isComplete).toBe(done)
   })
 })

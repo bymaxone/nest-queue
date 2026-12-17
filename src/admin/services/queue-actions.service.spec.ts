@@ -348,6 +348,42 @@ describe.each([
     expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, { limit: 1000, isDryRun: false })
   })
 
+  it('sends no cutoff key at all when the caller gave none', async () => {
+    const { service, queues } = build()
+
+    await service[method]('email', undefined, ACTOR)
+
+    const [sent] = queues.bulkFailed.mock.calls as unknown[][]
+    expect(sent?.[2]).toStrictEqual({ limit: 1000, isDryRun: false })
+  })
+
+  it('names the call in the error of a Redis that fails', async () => {
+    const { service, queues } = build()
+    queues.bulkFailed.mockRejectedValue(new Error('down'))
+
+    expect((await detailsOf(service[method]('email', {}, ACTOR))).operation).toBe(method)
+  })
+
+  it('stops waiting at the longer of the two deadlines plus one second, and not before', async () => {
+    jest.useFakeTimers()
+    try {
+      const { service, queues } = build(100, 300)
+      queues.bulkFailed.mockReturnValue(new Promise(() => undefined))
+      let code = ''
+      const run = service[method]('email', {}, ACTOR).catch((err: unknown) => {
+        code = ((err as QueueException).getResponse() as { error: { code: string } }).error.code
+      })
+
+      await jest.advanceTimersByTimeAsync(1299)
+      expect(code).toBe('')
+      await jest.advanceTimersByTimeAsync(1)
+      await run
+      expect(code).toBe('queue.connection_timeout')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('refuses a limit above maxBulkSize before touching the queue', async () => {
     const { service, queues } = build()
 

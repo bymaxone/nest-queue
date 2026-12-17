@@ -64,7 +64,7 @@ const TIMED_OUT = Symbol('timed out')
 
 /** The answer of `work`, or {@link TIMED_OUT} when it takes longer than `ms`. */
 async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
-  const slow = new Error('timed out')
+  const slow = new Error()
   try {
     return await withDeadline(work, ms, () => slow)
   } catch (err) {
@@ -161,8 +161,11 @@ async function cleanChunks(
 /** Whether no failed job matches the cutoff any more; a read that fails or is too slow says no. */
 async function noneLeft(queue: Queue, clock: BulkClock, request: BulkRequest): Promise<boolean> {
   try {
-    const left = await bounded(clock, () => matching(queue, 0, request.before))
-    return left !== TIMED_OUT && left.length === 0
+    const none = await bounded(
+      clock,
+      async () => (await matching(queue, 0, request.before)).length === 0
+    )
+    return none === true
   } catch {
     return false
   }

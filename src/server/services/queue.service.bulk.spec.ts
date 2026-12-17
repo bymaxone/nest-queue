@@ -190,6 +190,24 @@ describe('QueueService.bulkFailed', () => {
     expect(jobs.some((job) => job.retry.mock.calls.length > 0)).toBe(false)
   })
 
+  it.each(['requeue', 'discard'] as const)(
+    'names the %s call in the timeout of a deadline that passes before the first write',
+    async (kind) => {
+      const service = makeService(30)
+      service.getOrCreateQueue('email')
+      queues[0]?.getFailedCount.mockImplementation(() => later(120, 3))
+
+      const failed = await service
+        .bulkFailed('email', kind, { limit: 3, isDryRun: false })
+        .catch((err: unknown) => err)
+
+      const { error } = (failed as QueueException).getResponse() as {
+        error: { details: { operation: string } }
+      }
+      expect(error.details.operation).toBe(`${kind}Failed`)
+    }
+  )
+
   it('raises a failure of Redis before the first write as it was raised', async () => {
     const service = makeService()
     service.getOrCreateQueue('email')

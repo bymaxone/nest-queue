@@ -51,6 +51,14 @@ describe('readBulkParams', () => {
     expect(readBulkParams({ olderThanMs: 0 }, 500, NOW, 'olderThanMs').before).toBe(NOW)
   })
 
+  it('accepts an instant of exactly 64 characters', () => {
+    const value = '2026-01-01'.padEnd(64, ' ')
+
+    expect(readBulkParams({ olderThan: value }, 500, NOW, 'olderThan').before).toBe(
+      Date.parse(value)
+    )
+  })
+
   it('ignores the cutoff the other action takes', () => {
     expect(readBulkParams({ olderThanMs: 'x' }, 500, NOW, 'olderThan').before).toBeUndefined()
   })
