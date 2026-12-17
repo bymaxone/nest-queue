@@ -9,6 +9,7 @@
 
 import { HttpStatus } from '@nestjs/common'
 import type { JobSchedulerRepeatOptions } from '../../shared/types/job-scheduler-options.types'
+import { readInstant } from './read-instant'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 
@@ -24,13 +25,15 @@ function invalid(reason: string): never {
 }
 
 /**
- * Normalize an epoch-ms-or-ISO date to epoch milliseconds.
+ * Normalize an epoch-ms-or-ISO date to epoch milliseconds, reading text only as a strict ISO 8601
+ * instant so the answer never depends on the server's zone.
  *
  * @param date - Epoch milliseconds or an ISO-8601 string.
- * @returns The epoch milliseconds, or `NaN` when the string is unparseable.
+ * @returns The epoch milliseconds, or `undefined` for anything else, including a non-finite number.
  */
-function toEpochMs(date: number | string): number {
-  return typeof date === 'number' ? date : Date.parse(date)
+function toEpochMs(date: unknown): number | undefined {
+  if (typeof date === 'number') return Number.isFinite(date) ? date : undefined
+  return readInstant(date)
 }
 
 /**
@@ -65,7 +68,7 @@ export function validateJobSchedulerOptions(repeat: JobSchedulerRepeatOptions): 
   }
   if (repeat.endDate !== undefined) {
     const endMs = toEpochMs(repeat.endDate)
-    if (Number.isNaN(endMs) || endMs <= Date.now()) {
+    if (endMs === undefined || endMs <= Date.now()) {
       invalid('endDate must be in the future')
     }
   }

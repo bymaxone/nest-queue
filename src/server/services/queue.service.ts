@@ -122,7 +122,7 @@ export class QueueService {
     queueName: string,
     overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
   ): Queue<TData, TResult> {
-    assertWellFormed(queueName, 'queueName')
+    assertKeyString(queueName, 'queueName')
     const existing = this.#queues.get(queueName)
     // The cache is keyed by name and holds default-generic Queues; the caller
     // declares the payload generics, which BullMQ's invariant generics cannot

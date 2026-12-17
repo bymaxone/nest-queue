@@ -89,6 +89,36 @@ describe('validateJobSchedulerOptions — invalid schedules', () => {
     expect(run({ every: 5000, endDate: Date.now() - HOUR_MS })).toThrow(QueueException)
   })
 
+  describe('an endDate read by one rule whatever the server zone', () => {
+    it.each([
+      ['a date and time with no offset', '2099-01-01T00:00:00'],
+      ['a date in a lenient form', 'Jan 1 2099'],
+      ['a day that does not exist', '2099-02-30'],
+      ['a Date object', new Date('2099-01-01T00:00:00Z')],
+      ['an infinite number', Infinity],
+      ['null', null]
+    ])('refuses %s with the repeat-options code', (_label, endDate) => {
+      let code = 'accepted'
+      try {
+        validateJobSchedulerOptions({
+          every: 5000,
+          endDate
+        } as unknown as JobSchedulerRepeatOptions)
+      } catch (err) {
+        code = codeOf(err)
+      }
+      expect(code).toBe(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS)
+    })
+
+    it.each([
+      ['a date alone', '2099-01-01'],
+      ['a date and time with Z', '2099-01-01T00:00:00Z'],
+      ['a date and time with an offset', '2099-01-01T00:00:00+02:00']
+    ])('accepts %s', (_label, endDate) => {
+      expect(run({ every: 5000, endDate })).not.toThrow()
+    })
+  })
+
   it('rejects an unparseable endDate string', () => {
     // A malformed date string cannot be a valid future stop time.
     expect(run({ pattern: '0 3 * * *', endDate: 'not-a-date' })).toThrow(QueueException)
