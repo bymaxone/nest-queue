@@ -12,9 +12,9 @@ import type { BulkClock } from './bulk-actions'
 
 /** A failed job that finished at `finishedOn`, whose retry is `retry`. */
 function failed(
-  finishedOn: number,
+  finishedOn: number | undefined,
   state = 'failed'
-): { finishedOn: number; getState: jest.Mock; retry: jest.Mock } {
+): { finishedOn: number | undefined; getState: jest.Mock; retry: jest.Mock } {
   return {
     finishedOn,
     getState: jest.fn().mockResolvedValue(state),
@@ -35,7 +35,7 @@ function queueOf(
     )
   const clean = jest.fn().mockResolvedValue(options.cleaned ?? [])
   const count = jest.fn().mockImplementation(() => Promise.resolve(counts.shift() ?? 0))
-  const queue = { getJobs, clean, getFailedCount: count } as unknown as Queue
+  const queue = { getJobs, clean, getFailedCount: count } as Queue
   return { queue, getJobs, clean, count }
 }
 
@@ -90,8 +90,7 @@ describe('requeueFailedJobs', () => {
   })
 
   it('keeps a job with no finish time when there is no cutoff', async () => {
-    const odd = { ...failed(1), finishedOn: undefined }
-    const { queue } = queueOf([odd as unknown as ReturnType<typeof failed>], { counts: [1, 0] })
+    const { queue } = queueOf([failed(undefined)], { counts: [1, 0] })
 
     const outcome = await requeueFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
 
@@ -99,10 +98,8 @@ describe('requeueFailedJobs', () => {
   })
 
   it('stops a cutoff read at a job with no finish time', async () => {
-    const odd = { ...failed(1), finishedOn: undefined }
-    const { queue } = queueOf([failed(10), odd as unknown as ReturnType<typeof failed>], {
-      counts: [2, 1]
-    })
+    const odd = failed(undefined)
+    const { queue } = queueOf([failed(10), odd], { counts: [2, 1] })
 
     const outcome = await requeueFailedJobs(queue, { limit: 5, before: 20, isDryRun: false }, OPEN)
 

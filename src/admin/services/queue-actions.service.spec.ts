@@ -401,7 +401,7 @@ describe.each([
     expect((await failure(service[method]('sms', {}, ACTOR))).code).toBe(
       'queue.queue_not_actionable'
     )
-    expect((await failure(service[method]('email', {}, {} as unknown as typeof ACTOR))).code).toBe(
+    expect((await failure(service[method]('email', {}, {} as typeof ACTOR))).code).toBe(
       'queue.audit_actor_required'
     )
     expect(queues.bulkFailed).not.toHaveBeenCalled()
