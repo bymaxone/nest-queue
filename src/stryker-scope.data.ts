@@ -20,7 +20,7 @@ export const EXPECTED = {
     'src/observability/index.ts',
     'src/admin/index.ts'
   ],
-  shipped: 96
+  shipped: 97
 } as const
 
 /** Shipped files that are data rather than code: none, this package ships bundles only. */

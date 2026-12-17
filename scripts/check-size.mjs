@@ -15,10 +15,10 @@ import { brotliCompressSync } from 'node:zlib'
  * bundle keeps about 5% headroom. The package is ESM-only, so each entry has one bundle; `require()`
  * loads that same file.
  *
- * Measured on 2026-12-17: server 27,619 B; admin 10,131 B; observability 1,732 B; shared 480 B.
+ * Measured on 2026-12-17: server 27,609 B; admin 10,131 B; observability 1,732 B; shared 480 B.
  */
 const BUDGETS = {
-  'dist/server/index.mjs': 27_649,
+  'dist/server/index.mjs': 27_639,
   'dist/admin/index.mjs': 10_161,
   'dist/observability/index.mjs': 1_762,
   'dist/shared/index.mjs': 504
