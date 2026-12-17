@@ -1,5 +1,9 @@
 [
   {
+    "file": "src/admin/services/queue-inspection.steps.guard.spec.ts",
+    "reason": "Scans the text of queue-inspection.service.ts and imports nothing from src; it executes no code under src, so it can kill no mutant."
+  },
+  {
     "file": "src/check-file-length.spec.ts",
     "reason": "Runs scripts/check-file-length.mjs against throwaway git repositories; executes no code under src, so it can kill no mutant."
   },
