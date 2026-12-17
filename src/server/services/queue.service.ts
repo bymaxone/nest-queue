@@ -29,10 +29,12 @@ import { MAX_BULK_SIZE } from '../constants/default-options'
 import { assertPageWindow } from '../utils/assert-page-window'
 import { assertPrototypeClean } from '../connection/prototype-guard'
 import { assertJobInputs } from '../utils/assert-job-inputs'
-import { assertWellFormed } from '../utils/assert-well-formed'
+import { assertJobIds, assertKeyString, assertWellFormed } from '../utils/assert-well-formed'
 import { readBulkJobs } from '../utils/read-bulk-jobs'
 import { guarded, invalidRepeat } from '../config/guarded-read'
 import { readKeysOf } from '../config/snapshot-options'
+import type { BulkOutcome, BulkRequest } from '../utils/bulk-actions'
+import { bulkRunner } from '../utils/bulk-actions'
 import { removeSingleJob, retryFailedJob } from '../utils/job-actions'
 import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
@@ -228,9 +230,11 @@ export class QueueService {
   private call<T>(
     operation: string,
     queueName: string,
-    run: (live: () => boolean) => Promise<T>
+    run: (live: () => boolean, left: () => number) => Promise<T>
   ): Promise<T> {
-    assertWellFormed(queueName, 'queueName')
+    assertKeyString(queueName, 'queueName')
+    const due = Date.now() + this.options.enqueueTimeoutMs
+    const left = (): number => due - Date.now()
     let expired = false
     const attempt = async (): Promise<T> => {
       await own(this.afterReady(queueName))
@@ -239,7 +243,7 @@ export class QueueService {
       // Once more, in the turn that makes the call: the awaits before it (the wait for the client,
       // the observer hooks) leave room for a key to be planted after the guard at the entry.
       assertPrototypeClean()
-      const value = await own(run(() => !expired))
+      const value = await own(run(() => !expired, left))
       // What Redis answered is returned only after the guard: the return reads a `then` planted while
       // the call was in flight.
       assertPrototypeClean()
@@ -533,12 +537,11 @@ export class QueueService {
 
   /**
    * When each of the given delayed jobs is due, in epoch milliseconds. BullMQ keeps no run-at time
-   * on the job: a delayed job's score in the delayed set is its run-at time times 4096, plus a
-   * sequence number that orders jobs due in the same millisecond. A job that is not in the delayed
-   * set, or whose score is not a finite number, is left out of the answer.
+   * on the job: its score in the delayed set is the run-at time times 4096, plus a sequence number
+   * for jobs due in the same millisecond. A job not in the set, or with a non-finite score, is left out.
    *
    * @param queueName - Target queue.
-   * @param jobIds - Ids of the jobs to look up.
+   * @param jobIds - Ids to look up: at most one page of well-formed strings, else `INVALID_OPTIONS`.
    * @returns The run-at time of each id found, by id.
    * @example
    * const due = await queues.getDelayedRunAt('email', ['17'])
@@ -547,19 +550,20 @@ export class QueueService {
     queueName: string,
     jobIds: readonly string[]
   ): Promise<ReadonlyMap<string, number>> {
+    const ids = assertJobIds(jobIds)
     const due = new Map<string, number>()
-    if (jobIds.length === 0) return due
+    if (ids.length === 0) return due
     const scores = await this.read('getDelayedRunAt', queueName, async (queue) => {
       const client = await queue.getBackend().client
       const key = queue.toKey('delayed')
       // The reads go out together and are joined through owned awaits, never through `Promise.all`.
-      const pending = jobIds.map((id) => client.zscore(key, id))
+      const pending = ids.map((id) => client.zscore(key, id))
       await joinAll(pending)
       const answers: (string | null)[] = []
       for (const read of pending) answers.push(await own(read))
       return answers
     })
-    jobIds.forEach((id, index) => {
+    ids.forEach((id, index) => {
       const score = Number(scores[index])
       // A job that is not in the set answers `null`, which `Number` would read as zero.
       if (scores[index] !== null && Number.isFinite(score)) {
@@ -683,17 +687,12 @@ export class QueueService {
    * Move a failed job back to waiting. The lookup, the state check and the retry run as one call
    * under the per-call deadline, so a caller never retries a job it did not see fail.
    *
-   * @param queueName - Target queue.
-   * @param jobId - The job identifier.
    * @returns `retried`; `missing` when there is no such job; `not-failed` when the job is in another
-   *   state, including one that left `failed` between the check and the retry. The job is untouched
-   *   in the last two cases.
-   * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised. A timeout reported once the retry has started means the
-   *   outcome is unknown: read the job's state before retrying again.
+   *   state, including one that left `failed` meanwhile. The job is untouched in the last two cases.
+   * @throws {QueueException} `CONNECTION_TIMEOUT`; after the retry started its outcome is unknown.
    */
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
-    assertWellFormed(jobId, 'jobId')
+    assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
     return this.call('retryJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
@@ -705,20 +704,15 @@ export class QueueService {
    * Remove one job that has finished, is waiting or is delayed, leaving its flow children alone.
    * The lookup, the state check and the removal run as one call under the per-call deadline.
    *
-   * @param queueName - Target queue.
-   * @param jobId - The job identifier.
    * @returns `removed`; `missing` when there is no such job; `not-removable` when the job is being
-   *   processed or waits on children, including one that became so between the check and the
-   *   removal. The job is untouched in the last two cases.
-   * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised. A timeout reported once the removal has started means the
-   *   outcome is unknown: read the job's state before removing again.
+   *   processed or waits on children, including one that became so meanwhile (left untouched).
+   * @throws {QueueException} `CONNECTION_TIMEOUT`; after the removal started its outcome is unknown.
    */
   async removeJob(
     queueName: string,
     jobId: string
   ): Promise<'removed' | 'missing' | 'not-removable'> {
-    assertWellFormed(jobId, 'jobId')
+    assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
     return this.call('removeJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
@@ -744,6 +738,22 @@ export class QueueService {
   ): Promise<string[]> {
     return this.call('cleanQueue', queueName, () =>
       this.queueFor(queueName).clean(gracePeriodMs, limit, status)
+    )
+  }
+
+  /**
+   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. A malformed
+   * request is `INVALID_OPTIONS`; a deadline after the first write returns what was done, else
+   * `CONNECTION_TIMEOUT`, outcome unknown.
+   */
+  async bulkFailed(
+    queueName: string,
+    kind: 'requeue' | 'discard',
+    request: BulkRequest
+  ): Promise<BulkOutcome> {
+    const act = bulkRunner(kind, request)
+    return this.call(`${kind}Failed`, queueName, (live, left) =>
+      act(this.queueFor(queueName), { live, left })
     )
   }
 

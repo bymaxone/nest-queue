@@ -23,13 +23,20 @@ import type {
   ResolvedAdminOptions
 } from '../interfaces/admin-module-options.interface'
 import type {
+  BulkActionResult,
+  DiscardFailedParams,
   QueueActionContext,
   QueuePauseResult,
   RemoveJobResult,
+  RequeueFailedParams,
   RetryJobResult
 } from '../types/admin.types'
 import { bounded } from '../utils/bounded'
+import { readBulkParams } from '../utils/bulk-params'
 import { invalidQuery } from '../utils/params'
+
+/** How long after the service's own deadline a bulk call is still waited for. */
+const BULK_BACKSTOP_MS = 1000
 
 /** The part of the module's resolved options this service reads. */
 interface ModuleOptionsView {
@@ -56,6 +63,8 @@ function isText(value: unknown): value is string {
 export class QueueActionsService {
   readonly #declared: ReadonlyMap<string, ResolvedAdminDeclaration>
   readonly #timeoutMs: number
+  readonly #maxBulkSize: number
+  readonly #bulkBackstopMs: number
 
   constructor(
     @Inject(BYMAX_QUEUE_ADMIN_OPTIONS) options: ResolvedAdminOptions,
@@ -64,6 +73,10 @@ export class QueueActionsService {
   ) {
     this.#declared = new Map(options.queues.map((queue) => [queue.name, queue]))
     this.#timeoutMs = options.timeoutMs ?? module.enqueueTimeoutMs
+    this.#maxBulkSize = options.maxBulkSize
+    // The service's own deadline ends a bulk call with what it did; this bound only backstops it and
+    // must pass later, or a batch that stopped in time would still be reported as a timeout.
+    this.#bulkBackstopMs = Math.max(this.#timeoutMs, module.enqueueTimeoutMs) + BULK_BACKSTOP_MS
   }
 
   /**
@@ -155,6 +168,77 @@ export class QueueActionsService {
       throw refusal(QUEUE_ERROR_CODES.INVALID_JOB_STATE, HttpStatus.CONFLICT)
     }
     return { id, status: outcome }
+  }
+
+  /**
+   * Move the oldest failed jobs back to waiting, at most `limit` of them. A call that runs out of
+   * time after the first job moved returns what was done with `isComplete: false`; one that runs out
+   * before it is a `CONNECTION_TIMEOUT`.
+   *
+   * @param queueName - A declared, actionable queue name.
+   * @param params - `limit`, `olderThan` (an ISO 8601 instant) and `isDryRun`.
+   * @param context - Who acts.
+   * @returns The counts, with `isDryRun` echoing the request.
+   * @throws {QueueException} `QUEUE_NOT_FOUND` (404); `QUEUE_NOT_ACTIONABLE` (409);
+   *   `AUDIT_ACTOR_REQUIRED` (400); `INVALID_QUERY` (400); `LIMIT_EXCEEDED` (400) above
+   *   `maxBulkSize`; `CONNECTION_TIMEOUT` (503) when no job had moved yet.
+   */
+  requeueFailed(
+    queueName: string,
+    params: RequeueFailedParams | undefined,
+    context: QueueActionContext
+  ): Promise<BulkActionResult> {
+    return this.#bulk('requeue', queueName, params, context)
+  }
+
+  /**
+   * Remove the oldest failed jobs, at most `limit` of them, with the deadline semantics of
+   * {@link QueueActionsService.requeueFailed}.
+   *
+   * @param queueName - A declared, actionable queue name.
+   * @param params - `limit`, `olderThanMs` (a minimum age) and `isDryRun`.
+   * @param context - Who acts.
+   * @returns The counts, with `isDryRun` echoing the request.
+   * @throws {QueueException} As {@link QueueActionsService.requeueFailed}.
+   */
+  discardFailed(
+    queueName: string,
+    params: DiscardFailedParams | undefined,
+    context: QueueActionContext
+  ): Promise<BulkActionResult> {
+    return this.#bulk('discard', queueName, params, context)
+  }
+
+  /** One bulk action: admitted, its parameters read, then run under the call's own deadline. */
+  async #bulk(
+    kind: 'requeue' | 'discard',
+    queueName: string,
+    params: unknown,
+    context: QueueActionContext
+  ): Promise<BulkActionResult> {
+    const queue = this.#admit(queueName, context)
+    const request = readBulkParams(
+      params,
+      this.#maxBulkSize,
+      Date.now(),
+      kind === 'requeue' ? 'olderThan' : 'olderThanMs'
+    )
+    const outcome = await bounded(`${kind}Failed`, this.#bulkBackstopMs, (step) =>
+      step(() =>
+        this.queues.bulkFailed(queue.name, kind, {
+          limit: request.limit,
+          isDryRun: request.isDryRun,
+          ...(request.before === undefined ? {} : { before: request.before })
+        })
+      )
+    )
+    return {
+      name: queue.name,
+      affectedCount: outcome.affected,
+      remainingCount: outcome.remaining,
+      isComplete: outcome.isComplete,
+      isDryRun: request.isDryRun
+    }
   }
 
   /**

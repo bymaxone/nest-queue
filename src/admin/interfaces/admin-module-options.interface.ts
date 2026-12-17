@@ -37,6 +37,11 @@ export interface BymaxQueueAdminModuleOptions {
   readonly maxPageSize?: number
   /** Page size when `limit` is omitted, 1 to `maxPageSize`. Default 25. */
   readonly defaultPageSize?: number
+  /**
+   * Hard ceiling of `limit` on `requeueFailed` and `discardFailed`, 1 to 10 000; a larger request is
+   * refused, not clamped. Default 1000.
+   */
+  readonly maxBulkSize?: number
   /** Most characters of `failedReason`, 1 to 100 000. Default 2000. */
   readonly maxFieldLength?: number
   /** Most lines of one stack trace, 1 to 1000. Default 50. */
@@ -73,6 +78,8 @@ export interface ResolvedAdminOptions {
   readonly maxPageSize: number
   /** See {@link BymaxQueueAdminModuleOptions.defaultPageSize}. */
   readonly defaultPageSize: number
+  /** See {@link BymaxQueueAdminModuleOptions.maxBulkSize}. */
+  readonly maxBulkSize: number
   /** See {@link BymaxQueueAdminModuleOptions.maxFieldLength}. */
   readonly maxFieldLength: number
   /** See {@link BymaxQueueAdminModuleOptions.maxStackFrames}. */

@@ -15,7 +15,7 @@ const REMOVABLE_STATES: readonly string[] = ['failed', 'completed', 'delayed', '
  * starts the write, with no await between the two, so the deadline cannot pass in between. The
  * rejection is absorbed with the rest of the late work and nothing reads it.
  */
-function assertLive(live: () => boolean): void {
+export function assertLive(live: () => boolean): void {
   if (!live()) throw new Error()
 }
 

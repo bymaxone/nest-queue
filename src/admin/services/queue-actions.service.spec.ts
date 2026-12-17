@@ -12,15 +12,19 @@ import { QueueActionsService } from './queue-actions.service'
 const ACTOR = { actor: { id: 'ops-1', tenantId: 't1' } }
 
 /** The stand-in `QueueService` and the service over it, with `email` actionable and `sms` not. */
-function build(timeoutMs = 5000): {
+function build(
+  timeoutMs = 5000,
+  enqueueTimeoutMs = 5000
+): {
   service: QueueActionsService
-  queues: Record<'pauseQueue' | 'resumeQueue' | 'retryJob' | 'removeJob', jest.Mock>
+  queues: Record<'pauseQueue' | 'resumeQueue' | 'retryJob' | 'removeJob' | 'bulkFailed', jest.Mock>
 } {
   const queues = {
     pauseQueue: jest.fn().mockResolvedValue(undefined),
     resumeQueue: jest.fn().mockResolvedValue(undefined),
     retryJob: jest.fn().mockResolvedValue('retried'),
-    removeJob: jest.fn().mockResolvedValue('removed')
+    removeJob: jest.fn().mockResolvedValue('removed'),
+    bulkFailed: jest.fn().mockResolvedValue({ affected: 3, remaining: 2, isComplete: false })
   }
   const resolved = resolveAdminOptions({
     queues: [
@@ -30,7 +34,7 @@ function build(timeoutMs = 5000): {
     timeoutMs
   })
   const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
-    enqueueTimeoutMs: 5000
+    enqueueTimeoutMs
   })
   return { service, queues }
 }
@@ -315,5 +319,127 @@ describe('the deadline', () => {
     expect((await failure(service.pauseQueue('email', ACTOR))).code).toBe(
       'queue.connection_timeout'
     )
+  })
+})
+
+describe.each([
+  ['requeueFailed', 'requeue', 'olderThan'],
+  ['discardFailed', 'discard', 'olderThanMs']
+] as const)('%s', (method, kind, cutoff) => {
+  it('runs the bulk write and reports the counts under the declared name', async () => {
+    const { service, queues } = build()
+
+    const result = await service[method]('email', { limit: 10, isDryRun: true }, ACTOR)
+
+    expect(result).toStrictEqual({
+      name: 'email',
+      affectedCount: 3,
+      remainingCount: 2,
+      isComplete: false,
+      isDryRun: true
+    })
+    expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, { limit: 10, isDryRun: true })
+  })
+
+  it('defaults the limit to maxBulkSize and a real run', async () => {
+    const { service, queues } = build()
+
+    expect((await service[method]('email', undefined, ACTOR)).isDryRun).toBe(false)
+    expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, { limit: 1000, isDryRun: false })
+  })
+
+  it('sends no cutoff key at all when the caller gave none', async () => {
+    const { service, queues } = build()
+
+    await service[method]('email', undefined, ACTOR)
+
+    const [sent] = queues.bulkFailed.mock.calls as unknown[][]
+    expect(sent?.[2]).toStrictEqual({ limit: 1000, isDryRun: false })
+  })
+
+  it('names the call in the error of a Redis that fails', async () => {
+    const { service, queues } = build()
+    queues.bulkFailed.mockRejectedValue(new Error('down'))
+
+    expect((await detailsOf(service[method]('email', {}, ACTOR))).operation).toBe(method)
+  })
+
+  it('stops waiting at the longer of the two deadlines plus one second, and not before', async () => {
+    jest.useFakeTimers()
+    try {
+      const { service, queues } = build(100, 300)
+      queues.bulkFailed.mockReturnValue(new Promise(() => undefined))
+      let code = ''
+      const run = service[method]('email', {}, ACTOR).catch((err: unknown) => {
+        code = ((err as QueueException).getResponse() as { error: { code: string } }).error.code
+      })
+
+      await jest.advanceTimersByTimeAsync(1299)
+      expect(code).toBe('')
+      await jest.advanceTimersByTimeAsync(1)
+      await run
+      expect(code).toBe('queue.connection_timeout')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('refuses a limit above maxBulkSize before touching the queue', async () => {
+    const { service, queues } = build()
+
+    expect(await failure(service[method]('email', { limit: 1001 }, ACTOR))).toStrictEqual({
+      code: 'queue.limit_exceeded',
+      status: 400
+    })
+    expect(queues.bulkFailed).not.toHaveBeenCalled()
+  })
+
+  it('refuses an undeclared queue, a read-only one and a missing actor, in that order', async () => {
+    const { service, queues } = build()
+
+    expect((await failure(service[method]('nope', {}, ACTOR))).code).toBe('queue.queue_not_found')
+    expect((await failure(service[method]('sms', {}, ACTOR))).code).toBe(
+      'queue.queue_not_actionable'
+    )
+    expect((await failure(service[method]('email', {}, {} as typeof ACTOR))).code).toBe(
+      'queue.audit_actor_required'
+    )
+    expect(queues.bulkFailed).not.toHaveBeenCalled()
+  })
+
+  it('passes a cutoff on as an epoch time', async () => {
+    const { service, queues } = build()
+    const value = cutoff === 'olderThan' ? '2026-01-01T00:00:00.000Z' : 0
+
+    await service[method]('email', { [cutoff]: value }, ACTOR)
+
+    expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, {
+      limit: 1000,
+      isDryRun: false,
+      before: expect.any(Number) as number
+    })
+  })
+
+  it('answers a Redis that does not reply as the connection timeout', async () => {
+    const { service, queues } = build(20, 20)
+    queues.bulkFailed.mockReturnValue(new Promise(() => undefined))
+
+    expect((await failure(service[method]('email', {}, ACTOR))).code).toBe(
+      'queue.connection_timeout'
+    )
+  })
+
+  it('waits past an admin deadline shorter than the call, so a batch that stopped in time is not a timeout', async () => {
+    const { service, queues } = build(5)
+    queues.bulkFailed.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve({ affected: 1, remaining: 0, isComplete: false })
+          }, 50)
+        })
+    )
+
+    expect((await service[method]('email', {}, ACTOR)).affectedCount).toBe(1)
   })
 })

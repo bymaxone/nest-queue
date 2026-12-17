@@ -16,6 +16,12 @@ export const DEFAULT_MAX_PAGE_SIZE = 100
 /** Highest `maxPageSize`; also the widest window BullMQ is asked for in one read. */
 export const MAX_PAGE_SIZE_CEILING = 1000
 
+/** Default of `maxBulkSize`. */
+export const DEFAULT_MAX_BULK_SIZE = 1000
+
+/** Highest `maxBulkSize`. */
+export const MAX_BULK_SIZE_CEILING = 10_000
+
 /** Default of `defaultPageSize`. */
 export const DEFAULT_PAGE_SIZE = 25
 

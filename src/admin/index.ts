@@ -19,6 +19,8 @@ export type {
   JobSummary,
   ListJobsParams,
   ListSchedulersParams,
+  BulkActionResult,
+  DiscardFailedParams,
   QueueActionContext,
   QueueAdminActor,
   QueueAdminConfig,
@@ -31,6 +33,7 @@ export type {
   QueuePauseResult,
   RemoveJobResult,
   RetentionPolicy,
+  RequeueFailedParams,
   RetryJobResult,
   SchedulerSummary
 } from './types/admin.types'

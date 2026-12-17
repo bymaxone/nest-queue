@@ -8,12 +8,14 @@ import { HttpStatus } from '@nestjs/common'
 import { QUEUE_ERROR_CODES, QueueException } from '@bymax-one/nest-queue'
 
 import {
+  DEFAULT_MAX_BULK_SIZE,
   DEFAULT_MAX_FIELD_LENGTH,
   DEFAULT_MAX_PAGE_SIZE,
   DEFAULT_MAX_PAYLOAD_KEYS,
   DEFAULT_MAX_STACK_FRAMES,
   DEFAULT_MAX_STACK_TRACES,
   DEFAULT_PAGE_SIZE,
+  MAX_BULK_SIZE_CEILING,
   MAX_FIELD_LENGTH_CEILING,
   MAX_PAGE_SIZE_CEILING,
   MAX_PAYLOAD_KEYS_CEILING,
@@ -36,6 +38,7 @@ const OPTION_KEYS: ReadonlySet<string> = new Set([
   'maxPayloadKeys',
   'maxPageSize',
   'defaultPageSize',
+  'maxBulkSize',
   'maxFieldLength',
   'maxStackFrames',
   'maxStackTraces',
@@ -165,6 +168,9 @@ export function resolveAdminOptions(options: BymaxQueueAdminModuleOptions): Reso
       DEFAULT_MAX_PAYLOAD_KEYS,
     maxPageSize,
     defaultPageSize,
+    maxBulkSize:
+      readBounded(raw, 'maxBulkSize', { min: 1, max: MAX_BULK_SIZE_CEILING }) ??
+      DEFAULT_MAX_BULK_SIZE,
     maxFieldLength:
       readBounded(raw, 'maxFieldLength', { min: 1, max: MAX_FIELD_LENGTH_CEILING }) ??
       DEFAULT_MAX_FIELD_LENGTH,
