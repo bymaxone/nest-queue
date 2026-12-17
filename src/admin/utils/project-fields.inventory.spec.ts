@@ -70,9 +70,8 @@ describe('the text fields the projections cut', () => {
     ])
   })
 
-  it('returns the lookup keys, the parent and the backoff type as stored', () => {
+  it('returns the lookup keys and the parent as stored, and no backoff type', () => {
     expect(whole(detail(plantedJob(), 'failed', limits)).sort()).toEqual([
-      'backoff.type',
       'id',
       'parent.id',
       'parent.queueName',

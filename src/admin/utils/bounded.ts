@@ -7,7 +7,6 @@
 import { HttpStatus } from '@nestjs/common'
 import { QUEUE_ERROR_CODES, QueueException } from '@bymax-one/nest-queue'
 
-import { assertPrototypeClean } from '../../server/connection/prototype-guard'
 import { startWait } from '../../server/utils/bounded-wait'
 
 /** The error of a read that ended without an answer: Redis did not answer in time, or at all. */
@@ -57,7 +56,6 @@ export async function bounded<T>(
   let isSettled = false
   const wait = startWait(run(stepOf(operation, () => isSettled)), timeoutMs)
   try {
-    assertPrototypeClean()
     const outcome = await wait.result
     if (outcome.state === 'done') return outcome.v
     if (outcome.v instanceof QueueException) throw outcome.v

@@ -127,7 +127,7 @@ export interface JobDetail extends JobSummary {
   /** The parent job of a flow, or `null`. */
   readonly parent: { readonly queueName: string; readonly id: string } | null
   /** The retry delay the job was enqueued with, or `null`. */
-  readonly backoff: { readonly type: string; readonly delayMs: number } | null
+  readonly backoff: { readonly delayMs: number } | null
   /** `null` when the job's data is not a plain object or could not be measured. */
   readonly payload: JobPayloadDescription | null
 }
@@ -205,7 +205,7 @@ export interface QueueAdminConfig {
   readonly defaultPageSize: number
   /** The deepest a cursor may reach into a list. */
   readonly maxOffset: number
-  /** Most characters of `failedReason`. */
+  /** Most characters of `failedReason`, of one stack line and of a job or scheduler job name. */
   readonly maxFieldLength: number
   /** Most lines of one stack trace. */
   readonly maxStackFrames: number
