@@ -100,6 +100,17 @@ async function refusalOf(run: Promise<unknown>): Promise<string> {
   return 'resolved'
 }
 
+/** The reason a refusal carries, which names the field and never the value. */
+async function reasonOf(run: Promise<unknown>): Promise<unknown> {
+  try {
+    await run
+  } catch (err) {
+    return ((err as QueueException).getResponse() as { error: { details: { reason: string } } })
+      .error.details.reason
+  }
+  return 'resolved'
+}
+
 beforeEach(() => {
   opened.length = 0
 })
@@ -109,6 +120,13 @@ describe.each(NAME_CALLS)('%s given a queue name that is not a string', (_name, 
     expect(await refusalOf(call(makeService(), value))).toBe(REFUSED)
     expect(opened).toHaveLength(0)
   })
+
+  it.each(BAD_NAMES.filter(([label]) => label !== 'a lone surrogate'))(
+    'says the queue name must be a string for %s, without echoing it',
+    async (_label, value) => {
+      expect(await reasonOf(call(makeService(), value))).toBe('queueName must be a string')
+    }
+  )
 })
 
 describe.each([
@@ -119,6 +137,13 @@ describe.each([
     expect(await refusalOf(call(makeService(), value))).toBe(REFUSED)
     expect(opened).toHaveLength(0)
   })
+
+  it.each(BAD_IDS.filter(([label]) => label !== 'a lone surrogate'))(
+    'says the job id must be a string for %s, without echoing it',
+    async (_label, value) => {
+      expect(await reasonOf(call(makeService(), value))).toBe('jobId must be a string')
+    }
+  )
 })
 
 describe('getDelayedRunAt given a list of ids that is not one', () => {
@@ -134,6 +159,15 @@ describe('getDelayedRunAt given a list of ids that is not one', () => {
   ])('refuses %s before a queue is opened', async (_label, value) => {
     expect(await refusalOf(makeService().getDelayedRunAt('q', value as string[]))).toBe(REFUSED)
     expect(opened).toHaveLength(0)
+  })
+
+  it.each([
+    ['undefined', undefined, 'jobIds must be an array of at most 1000 ids'],
+    ['a string', 'abc', 'jobIds must be an array of at most 1000 ids'],
+    ['a list holding a number', [1, 42], 'jobIds[0] must be a string'],
+    ['a second id that is an object', ['1', {}], 'jobIds[1] must be a string']
+  ])('names what is wrong for %s, without echoing it', async (_label, value, reason) => {
+    expect(await reasonOf(makeService().getDelayedRunAt('q', value as string[]))).toBe(reason)
   })
 
   it('accepts a full page of ids', async () => {
@@ -171,6 +205,39 @@ describe('bulkFailed given a request a plain JavaScript caller got wrong', () =>
 
     expect(await refusalOf(run)).toBe(REFUSED)
     expect(opened).toHaveLength(0)
+  })
+
+  it.each([
+    ['an unknown kind', 'foo', GOOD, 'kind must be requeue or discard'],
+    [
+      'a limit of -1',
+      'requeue',
+      { ...GOOD, limit: -1 },
+      'limit must be a whole number from 1 to 10000'
+    ],
+    [
+      'a limit given as text',
+      'requeue',
+      { ...GOOD, limit: '5' },
+      'limit must be a whole number from 1 to 10000'
+    ],
+    [
+      'a before given as text',
+      'requeue',
+      { ...GOOD, before: '7' },
+      'before must be a finite number of milliseconds'
+    ],
+    [
+      'an infinite before',
+      'requeue',
+      { ...GOOD, before: Infinity },
+      'before must be a finite number of milliseconds'
+    ],
+    ['no isDryRun', 'requeue', { limit: 5 }, 'isDryRun must be a boolean']
+  ])('names what is wrong for %s, without echoing it', async (_label, kind, request, reason) => {
+    const run = makeService().bulkFailed('q', kind as 'discard', request as typeof GOOD)
+
+    expect(await reasonOf(run)).toBe(reason)
   })
 
   it.each([

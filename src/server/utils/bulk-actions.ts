@@ -248,14 +248,13 @@ export function bulkRunner(
   ) as Record<string, unknown>
   if (kind !== 'requeue' && kind !== 'discard') refuse('kind must be requeue or discard')
   if (
-    typeof limit !== 'number' ||
     !Number.isInteger(limit) ||
-    limit < 1 ||
-    limit > MAX_BULK_FAILED_LIMIT
+    (limit as number) < 1 ||
+    (limit as number) > MAX_BULK_FAILED_LIMIT
   ) {
     refuse(`limit must be a whole number from 1 to ${String(MAX_BULK_FAILED_LIMIT)}`)
   }
-  if (before !== undefined && (typeof before !== 'number' || !Number.isFinite(before))) {
+  if (before !== undefined && !Number.isFinite(before)) {
     refuse('before must be a finite number of milliseconds')
   }
   if (typeof isDryRun !== 'boolean') refuse('isDryRun must be a boolean')
