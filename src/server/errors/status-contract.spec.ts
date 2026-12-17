@@ -14,6 +14,7 @@ import { QUEUE_ERROR_CODES } from '../constants/error-codes'
 const {
   INTERNAL_SERVER_ERROR: SERVER,
   BAD_REQUEST: BAD,
+  CONFLICT,
   SERVICE_UNAVAILABLE: UNAVAILABLE
 } = HttpStatus
 
@@ -32,7 +33,10 @@ const ALLOWED: Readonly<Record<string, readonly number[]>> = {
   INVALID_JOB_ID: [BAD],
   STORAGE_FULL: [UNAVAILABLE],
   INVALID_QUERY: [BAD],
-  LIMIT_EXCEEDED: [BAD]
+  LIMIT_EXCEEDED: [BAD],
+  INVALID_JOB_STATE: [CONFLICT],
+  QUEUE_NOT_ACTIONABLE: [CONFLICT],
+  AUDIT_ACTOR_REQUIRED: [BAD]
 }
 
 /** Sites whose code or status is a variable, each pinned by a behaviour test instead of this scan. */

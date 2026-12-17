@@ -44,7 +44,7 @@ function refusal(options: unknown): { code: string; status: number; reason: stri
 describe('resolveAdminOptions', () => {
   it('applies every default', () => {
     expect(resolveAdminOptions({ queues })).toStrictEqual({
-      queues,
+      queues: [{ name: 'email', label: 'E-mail', isActionable: false }],
       maxPayloadKeys: 50,
       maxPageSize: 100,
       defaultPageSize: 25,
@@ -58,7 +58,7 @@ describe('resolveAdminOptions', () => {
 
   it('keeps every value that was given', () => {
     const given = {
-      queues,
+      queues: [{ name: 'email', label: 'E-mail', isActionable: false }],
       maxPayloadKeys: 0,
       maxPageSize: 1000,
       defaultPageSize: 10,
@@ -84,6 +84,18 @@ describe('resolveAdminOptions', () => {
       true
     ])
     expect(Object.isFrozen(resolved.queues[0])).toBe(true)
+  })
+
+  it('keeps a queue read-only unless it is declared actionable', () => {
+    const resolved = resolveAdminOptions({
+      queues: [
+        { name: 'a', label: 'A' },
+        { name: 'b', label: 'B', isActionable: true },
+        { name: 'c', label: 'C', isActionable: false }
+      ]
+    })
+
+    expect(resolved.queues.map((q) => q.isActionable)).toStrictEqual([false, true, false])
   })
 
   it('does not follow the host array after wiring', () => {
@@ -115,6 +127,22 @@ describe('resolveAdminOptions', () => {
     expect(resolveAdminOptions(inherited as BymaxQueueAdminModuleOptions)).toMatchObject({
       maxPageSize: 100,
       isGlobal: false
+    })
+  })
+
+  it.each([
+    'maxPageSize',
+    'defaultPageSize',
+    'maxPayloadKeys',
+    'maxFieldLength',
+    'maxStackFrames',
+    'maxStackTraces',
+    'timeoutMs'
+  ])('refuses a null %s instead of defaulting it', (key) => {
+    expect(refusal({ queues, [key]: null })).toMatchObject({
+      code: 'queue.invalid_options',
+      status: 500,
+      reason: expect.stringContaining(`${key} must be a whole number from`) as string
     })
   })
 
@@ -159,6 +187,11 @@ describe('resolveAdminOptions', () => {
       'queues[0].name must be a non-empty, well-formed string'
     ],
     [
+      'an isActionable that is not a boolean',
+      { queues: [{ name: 'a', label: 'A', isActionable: 'yes' }] },
+      'queues[0].isActionable must be a boolean'
+    ],
+    [
       'an empty label',
       { queues: [{ name: 'a', label: '' }] },
       'queues[0].label must be a non-empty, well-formed string'
@@ -174,7 +207,12 @@ describe('resolveAdminOptions', () => {
       'queues must not declare a name twice'
     ],
     ['a non-boolean isGlobal', { queues, isGlobal: 'yes' }, 'isGlobal must be a boolean'],
-    ['a null isGlobal', { queues, isGlobal: null }, 'isGlobal must be a boolean']
+    ['a null isGlobal', { queues, isGlobal: null }, 'isGlobal must be a boolean'],
+    [
+      'a null isActionable',
+      { queues: [{ name: 'a', label: 'A', isActionable: null }] },
+      'queues[0].isActionable must be a boolean'
+    ]
   ])('refuses %s at wiring', (_name, options, reason) => {
     expect(refusal(options)).toStrictEqual({
       code: 'queue.invalid_options',

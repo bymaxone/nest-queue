@@ -7,7 +7,7 @@ import { brotliCompressSync } from 'node:zlib'
  * Brotli-compressed bundle budgets in bytes, measured on the bundles after
  * `scripts/strip-bundle-comments.mjs`. The server entry carries the full NestJS module surface; the
  * observability entry is the optional metrics, readiness and tracing adapters, which import the main
- * entry and bundle none of it; the admin entry is the read-only inspection service, which imports the
+ * entry and bundle none of it; the admin entry is the inspection and action services, which imports the
  * main entry for its services and errors; the shared entry is types and constants only.
  *
  * Every budget except the shared ESM one is the measured brotli size plus a margin of 30 B. It is set
@@ -15,13 +15,13 @@ import { brotliCompressSync } from 'node:zlib'
  * bundle keeps about 5% headroom. The package is ESM-only, so each entry has one bundle; `require()`
  * loads that same file.
  *
- * Measured on 2026-12-16: server 26,097 B; admin 9,105 B; observability 1,732 B; shared 437 B.
+ * Measured on 2026-12-16: server 26,430 B; admin 9,367 B; observability 1,732 B; shared 480 B.
  */
 const BUDGETS = {
-  'dist/server/index.mjs': 26_127,
-  'dist/admin/index.mjs': 9_135,
+  'dist/server/index.mjs': 26_460,
+  'dist/admin/index.mjs': 9_397,
   'dist/observability/index.mjs': 1_762,
-  'dist/shared/index.mjs': 440
+  'dist/shared/index.mjs': 504
 }
 
 let failed = false

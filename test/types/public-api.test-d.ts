@@ -51,14 +51,21 @@ import type {
 
 import type {
   BymaxQueueAdminModule,
+  QueueActionContext,
+  QueueActionsService,
+  QueueAdminActor,
   QueueAdminConfig,
+  QueueAdminDeclaration,
   QueueAdminDefaultJobPolicy,
   QueueAdminJobState,
   QueueAdminPage,
   QueueInspectionService,
   JobSummary,
   JobDetail,
-  QueueOverview
+  QueueOverview,
+  QueuePauseResult,
+  RemoveJobResult,
+  RetryJobResult
 } from '@bymax-one/nest-queue/admin'
 
 /** Exact (invariant) type equality — stricter than mutual assignability. */
@@ -355,6 +362,14 @@ export type _MaxStalledCountIsAnOptionalNumber = Expect<
 // Inspection reads on the queue service
 // ---------------------------------------------------------------------------
 
+export type _RetryJobAnswer = Expect<
+  Equal<Awaited<ReturnType<QueueService['retryJob']>>, 'retried' | 'missing' | 'not-failed'>
+>
+export type _RetryJobArgs = Expect<Equal<Parameters<QueueService['retryJob']>, [string, string]>>
+export type _RemoveJobAnswer = Expect<
+  Equal<Awaited<ReturnType<QueueService['removeJob']>>, 'removed' | 'missing' | 'not-removable'>
+>
+export type _RemoveJobArgs = Expect<Equal<Parameters<QueueService['removeJob']>, [string, string]>>
 export type _IsPausedAnswer = Expect<Equal<ReturnType<QueueService['isPaused']>, Promise<boolean>>>
 export type _DelayedRunAtAnswer = Expect<
   Equal<Awaited<ReturnType<QueueService['getDelayedRunAt']>>, ReadonlyMap<string, number>>
@@ -418,4 +433,39 @@ export type _AdminGetJob = Expect<
 >
 export type _AdminDescribeConfigIsSync = Expect<
   Equal<ReturnType<QueueInspectionService['describeConfig']>, QueueAdminConfig>
+>
+
+export type _AdminDeclarationIsActionable = Expect<
+  Equal<QueueAdminDeclaration['isActionable'], boolean | undefined>
+>
+export type _AdminConfigQueueIsActionable = Expect<
+  Equal<QueueAdminConfig['queues'][number]['isActionable'], boolean>
+>
+export type _AdminOverviewIsActionable = Expect<Equal<QueueOverview['isActionable'], boolean>>
+export type _AdminActorShape = Expect<
+  Equal<QueueAdminActor, { readonly id: string; readonly tenantId?: string }>
+>
+export type _AdminContextShape = Expect<
+  Equal<QueueActionContext, { readonly actor: QueueAdminActor }>
+>
+export type _AdminPause = Expect<
+  Equal<ReturnType<QueueActionsService['pauseQueue']>, Promise<QueuePauseResult>>
+>
+export type _AdminResume = Expect<
+  Equal<ReturnType<QueueActionsService['resumeQueue']>, Promise<QueuePauseResult>>
+>
+export type _AdminPauseResult = Expect<
+  Equal<QueuePauseResult, { readonly name: string; readonly isPaused: boolean }>
+>
+export type _AdminRetry = Expect<
+  Equal<ReturnType<QueueActionsService['retryJob']>, Promise<RetryJobResult>>
+>
+export type _AdminRetryResult = Expect<
+  Equal<RetryJobResult, { readonly id: string; readonly state: 'waiting' }>
+>
+export type _AdminRemove = Expect<
+  Equal<ReturnType<QueueActionsService['removeJob']>, Promise<RemoveJobResult>>
+>
+export type _AdminRemoveResult = Expect<
+  Equal<RemoveJobResult, { readonly id: string; readonly status: 'removed' | 'missing' }>
 >
