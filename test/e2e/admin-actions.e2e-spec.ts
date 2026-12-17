@@ -11,7 +11,7 @@ import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { Module } from '@nestjs/common'
 import type { INestApplicationContext } from '@nestjs/common'
-import { UnrecoverableError } from 'bullmq'
+import { Queue, UnrecoverableError } from 'bullmq'
 import type { QueueException } from '@bymax-one/nest-queue'
 import { BymaxQueueModule, QueueService, WorkerRegistry } from '@bymax-one/nest-queue'
 import {
@@ -33,7 +33,8 @@ const QUEUES = [
   'act-pause',
   'act-exhausted',
   'act-bulk',
-  'act-discard'
+  'act-discard',
+  'act-transient'
 ]
 
 let redis: RedisContainer
@@ -226,6 +227,30 @@ describe('E2E — pauseQueue and resumeQueue', () => {
 
     expect(queues.getCachedQueues().size).toBe(before)
     expect(queues.getCachedQueues().has('act-typo')).toBe(false)
+  })
+
+  it('acts on a declared queue this process never opened, through a queue it closes again', async () => {
+    const outside = new Queue('act-transient', { connection: { url: redis.url } })
+    try {
+      const job = await outside.add('task', {}, { priority: 5 })
+      const id = String(job.id)
+      const before = queues.getCachedQueues().size
+      expect(await outside.getJobState(id)).toBe('prioritized')
+
+      await actions.pauseQueue('act-transient', ACTOR)
+      expect(await outside.isPaused()).toBe(true)
+      await actions.resumeQueue('act-transient', ACTOR)
+      expect(await outside.isPaused()).toBe(false)
+      await expect(actions.removeJob('act-transient', id, ACTOR)).resolves.toMatchObject({
+        status: 'removed'
+      })
+
+      expect(await outside.getJob(id)).toBeUndefined()
+      expect(queues.getCachedQueues().size).toBe(before)
+      expect(queues.getCachedQueues().has('act-transient')).toBe(false)
+    } finally {
+      await outside.close()
+    }
   })
 
   it('refuses a queue declared without isActionable, and touches nothing', async () => {
