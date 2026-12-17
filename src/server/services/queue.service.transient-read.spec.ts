@@ -27,6 +27,9 @@ jest.mock('bullmq', () => ({
     const instance = Object.assign(new EventEmitter(), {
       isPaused: jest.fn().mockResolvedValue(false),
       getJobCounts: jest.fn().mockResolvedValue({}),
+      pause: jest.fn().mockResolvedValue(undefined),
+      resume: jest.fn().mockResolvedValue(undefined),
+      getFailedCount: jest.fn().mockResolvedValue(0),
       getJob: jest.fn().mockResolvedValue(undefined),
       getJobs: jest.fn().mockResolvedValue([]),
       getJobSchedulers: jest.fn().mockResolvedValue([]),
@@ -73,6 +76,24 @@ const READS: readonly (readonly [string, (service: QueueService) => Promise<unkn
   ['getJobs', (service): Promise<unknown> => service.getJobs('email', 'waiting')],
   ['getMetrics', (service): Promise<unknown> => service.getMetrics('email')],
   ['getJobSchedulers', (service): Promise<unknown> => service.getJobSchedulers('email')]
+]
+
+/** The writes an operator makes, none of which may leave a queue behind for a name nobody holds. */
+const WRITES: readonly (readonly [string, (service: QueueService) => Promise<unknown>])[] = [
+  ['pauseQueue', (service): Promise<unknown> => service.pauseQueue('email')],
+  ['resumeQueue', (service): Promise<unknown> => service.resumeQueue('email')],
+  ['retryJob', (service): Promise<unknown> => service.retryJob('email', '1')],
+  ['removeJob', (service): Promise<unknown> => service.removeJob('email', '1')],
+  [
+    'requeueFailed',
+    (service): Promise<unknown> =>
+      service.bulkFailed('email', 'requeue', { limit: 1, isDryRun: true })
+  ],
+  [
+    'discardFailed',
+    (service): Promise<unknown> =>
+      service.bulkFailed('email', 'discard', { limit: 1, isDryRun: true })
+  ]
 ]
 
 beforeEach(() => {
@@ -152,6 +173,38 @@ describe('a read of a queue this process does not hold', () => {
     })
 
     await expect(service.isPaused('email')).resolves.toBe(true)
+  })
+})
+
+describe('a write on a queue this process does not hold', () => {
+  it.each(WRITES)('%s leaves the later override of the caller in force', async (_name, write) => {
+    const service = makeService()
+
+    await write(service)
+    service.getOrCreateQueue('email', { defaultJobOptions: { attempts: 8 } })
+
+    expect(service.getCachedQueues().size).toBe(1)
+    expect(built.at(-1)?.options.defaultJobOptions?.attempts).toBe(8)
+  })
+
+  it.each(WRITES)('%s caches nothing and closes the queue it opened', async (_name, write) => {
+    const service = makeService()
+
+    await write(service)
+
+    expect(service.getCachedQueues().size).toBe(0)
+    expect(built).toHaveLength(1)
+    expect(built[0]?.instance.close).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(WRITES)('%s on a held queue uses it and opens no other', async (_name, write) => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+
+    await write(service)
+
+    expect(built).toHaveLength(1)
+    expect(built[0]?.instance.close).not.toHaveBeenCalled()
   })
 })
 

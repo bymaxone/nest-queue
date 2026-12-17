@@ -533,6 +533,16 @@ describe('getJob', () => {
     expect((await service.getJob('email', '1')).state).toBe('unknown')
   })
 
+  it('reports a job that left between the lookup and the state read as not found', async () => {
+    const { service, queues } = build()
+    queues.getJob.mockResolvedValue(job(1, { getState: jest.fn().mockResolvedValue('unknown') }))
+
+    expect(await failure(service.getJob('email', '1'))).toStrictEqual({
+      code: 'queue.job_not_found',
+      status: 404
+    })
+  })
+
   it('reports a job that does not exist as not found', async () => {
     const { service, queues } = build()
     queues.getJob.mockResolvedValue(null)

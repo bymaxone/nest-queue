@@ -7,8 +7,14 @@
 
 import type { Job } from 'bullmq'
 
-/** The states a job can be removed from. A job being processed holds a lock and waits on children. */
-const REMOVABLE_STATES: readonly string[] = ['failed', 'completed', 'delayed', 'waiting']
+/** The states a job can be removed from; a prioritized job is a waiting one. A job being processed holds a lock and waits on children. */
+const REMOVABLE_STATES: readonly string[] = [
+  'failed',
+  'completed',
+  'delayed',
+  'waiting',
+  'prioritized'
+]
 
 /**
  * Refuse to start a write for a caller that was already told it timed out. Called in the turn that
@@ -36,14 +42,16 @@ async function mayStillBe(job: Job, states: readonly string[]): Promise<boolean>
  *
  * @param job - The job as read.
  * @param live - Reports whether the caller is still waiting; the write does not start once it is not.
- * @returns `retried`, or `not-failed` when the job is in another state, including one that left
- *   `failed` between the check and the retry.
+ * @returns `retried`; `missing` when BullMQ no longer knows the job; `not-failed` when the job is in
+ *   another state, including one that left `failed` between the check and the retry.
  */
 export async function retryFailedJob(
   job: Job,
   live: () => boolean
-): Promise<'retried' | 'not-failed'> {
-  if ((await job.getState()) !== 'failed') return 'not-failed'
+): Promise<'retried' | 'missing' | 'not-failed'> {
+  const state = await job.getState()
+  if (state === 'unknown') return 'missing'
+  if (state !== 'failed') return 'not-failed'
   assertLive(live)
   try {
     await job.retry('failed')
@@ -60,14 +68,16 @@ export async function retryFailedJob(
  *
  * @param job - The job as read.
  * @param live - Reports whether the caller is still waiting; the write does not start once it is not.
- * @returns `removed`, or `not-removable` when the job is being processed or waits on children,
+ * @returns `removed`; `missing` when BullMQ no longer knows the job; `not-removable` when the job is being processed or waits on children,
  *   including one that became so between the check and the removal.
  */
 export async function removeSingleJob(
   job: Job,
   live: () => boolean
-): Promise<'removed' | 'not-removable'> {
-  if (!REMOVABLE_STATES.includes(await job.getState())) return 'not-removable'
+): Promise<'removed' | 'missing' | 'not-removable'> {
+  const state = await job.getState()
+  if (state === 'unknown') return 'missing'
+  if (!REMOVABLE_STATES.includes(state)) return 'not-removable'
   assertLive(live)
   try {
     await job.remove({ removeChildren: false })

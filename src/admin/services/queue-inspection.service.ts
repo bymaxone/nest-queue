@@ -211,7 +211,13 @@ export class QueueInspectionService {
           queueName: queue.name
         })
       }
-      const state = stateOf(await step(() => job.getState()))
+      const raw = await step(() => job.getState())
+      if (raw === 'unknown') {
+        throw new QueueException(QUEUE_ERROR_CODES.JOB_NOT_FOUND, HttpStatus.NOT_FOUND, {
+          queueName: queue.name
+        })
+      }
+      const state = stateOf(raw)
       const read = detail(job, state, this.#limits)
       if (state !== 'delayed') return read
       const due = await step(() => this.queues.getDelayedRunAt(queue.name, [read.id]))

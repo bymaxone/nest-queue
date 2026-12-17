@@ -51,3 +51,26 @@ describe.each([
     expect(job[write as 'retry']).not.toHaveBeenCalled()
   })
 })
+
+describe('a job the state read cannot find, and a job waiting by priority', () => {
+  it('removes a prioritized job, which is a waiting one', async () => {
+    const seen = { turnPassed: false, passedAtWrite: undefined as boolean | undefined }
+    const job = jobIn('prioritized', 'remove', seen)
+
+    await expect(removeSingleJob(job, () => true)).resolves.toBe('removed')
+  })
+
+  it.each([
+    ['removeSingleJob', removeSingleJob, 'remove'],
+    ['retryFailedJob', retryFailedJob, 'retry']
+  ] as const)(
+    '%s reports a job whose state is unknown as missing and writes nothing',
+    async (_n, action, write) => {
+      const seen = { turnPassed: false, passedAtWrite: undefined as boolean | undefined }
+      const job = jobIn('unknown', write, seen)
+
+      await expect(action(job, () => true)).resolves.toBe('missing')
+      expect(job[write as 'retry']).not.toHaveBeenCalled()
+    }
+  )
+})

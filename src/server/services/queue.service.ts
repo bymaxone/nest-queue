@@ -233,6 +233,22 @@ export class QueueService {
   }
 
   /**
+   * Run one write on `queueName` under the per-call deadline, on the queue this process holds or, for
+   * any other name, on one opened for this call and closed after it, never cached, as a read is
+   * (a cached one would pin the module defaults). A write that started is awaited before that queue closes.
+   */
+  private async write<T>(
+    operation: string,
+    queueName: string,
+    run: (queue: Queue, live: () => boolean, left: () => number) => Promise<T>
+  ): Promise<T> {
+    const answered = await this.call(operation, queueName, (live, left) =>
+      this.readOn(queueName, (queue) => run(queue, live, left))
+    )
+    return answered.value
+  }
+
+  /**
    * The read itself, answered in a holder with no prototype. The value crosses an async return, which
    * looks up `then` on an object it resolves with, and a `then` planted on `Object.prototype` while
    * Redis answered would decide the result before the guard that follows the call could refuse it.
@@ -619,12 +635,12 @@ export class QueueService {
 
   /** Pause a queue, halting the processing of new jobs. */
   async pauseQueue(queueName: string): Promise<void> {
-    await this.call('pauseQueue', queueName, () => this.queueFor(queueName).pause())
+    await this.write('pauseQueue', queueName, (queue) => queue.pause())
   }
 
   /** Resume a previously paused queue. */
   async resumeQueue(queueName: string): Promise<void> {
-    await this.call('resumeQueue', queueName, () => this.queueFor(queueName).resume())
+    await this.write('resumeQueue', queueName, (queue) => queue.resume())
   }
 
   /**
@@ -638,8 +654,8 @@ export class QueueService {
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
     assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('retryJob', queueName, async (live) => {
-      const job = await this.queueFor(queueName).getJob(jobId)
+    return this.write('retryJob', queueName, async (queue, live) => {
+      const job = await queue.getJob(jobId)
       return job === undefined ? 'missing' : retryFailedJob(job, live)
     })
   }
@@ -658,8 +674,8 @@ export class QueueService {
   ): Promise<'removed' | 'missing' | 'not-removable'> {
     assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('removeJob', queueName, async (live) => {
-      const job = await this.queueFor(queueName).getJob(jobId)
+    return this.write('removeJob', queueName, async (queue, live) => {
+      const job = await queue.getJob(jobId)
       return job === undefined ? 'missing' : removeSingleJob(job, live)
     })
   }
@@ -696,9 +712,7 @@ export class QueueService {
     request: BulkRequest
   ): Promise<BulkOutcome> {
     const act = bulkRunner(kind, request)
-    return this.call(`${kind}Failed`, queueName, (live, left) =>
-      act(this.queueFor(queueName), { live, left })
-    )
+    return this.write(`${kind}Failed`, queueName, (queue, live, left) => act(queue, { live, left }))
   }
 
   /** Return a read-only view of the cached queues. */
