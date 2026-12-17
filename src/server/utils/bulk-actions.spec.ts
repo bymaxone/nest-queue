@@ -557,3 +557,18 @@ describe('a bulk write whose result has been returned', () => {
     }
   )
 })
+
+describe('a dry run over a failed set that grew after it was counted', () => {
+  /** A job failing between the count and the read must not make the estimate negative. */
+  it.each([
+    ['requeueFailedJobs', requeueFailedJobs],
+    ['discardFailedJobs', discardFailedJobs]
+  ])('%s never reports a negative remaining count', async (_name, run) => {
+    const { queue } = queueOf([failed(1)], { counts: [0] })
+
+    const outcome = await run(queue, { limit: 5, isDryRun: true }, OPEN)
+
+    expect(outcome.remaining).toBe(0)
+    expect(outcome.affected).toBe(1)
+  })
+})

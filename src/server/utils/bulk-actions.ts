@@ -147,7 +147,7 @@ export async function requeueFailedJobs(
   const batch = found.slice(0, request.limit)
   const isComplete = found.length <= request.limit
   if (request.isDryRun) {
-    return { affected: batch.length, remaining: before - batch.length, isComplete }
+    return { affected: batch.length, remaining: Math.max(0, before - batch.length), isComplete }
   }
   const { affected, isCut } = await retryBatch(batch, clock)
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
@@ -214,7 +214,11 @@ export async function discardFailedJobs(
   if (request.isDryRun) {
     const found = await matching(queue, request.limit, request.before)
     const affected = Math.min(found.length, request.limit)
-    return { affected, remaining: before - affected, isComplete: found.length <= request.limit }
+    return {
+      affected,
+      remaining: Math.max(0, before - affected),
+      isComplete: found.length <= request.limit
+    }
   }
   const { done: affected, isCut } = await cleanChunks(queue, request.before, request.limit, clock)
   const isComplete = !isCut && (affected < request.limit || (await noneLeft(queue, clock, request)))
