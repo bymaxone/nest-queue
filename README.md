@@ -792,6 +792,8 @@ class RetryFromConsole {
 
 The checks run in a fixed order and each refusal touches nothing: a name that is not declared is `queue.queue_not_found` (and no queue is opened), a queue without `isActionable` is `queue.queue_not_actionable`, a call without a valid `actor` is `queue.audit_actor_required`, and a malformed job id is `queue.invalid_query`. The `failed` state already means "will not run again": BullMQ puts a job there only once it will not be retried, and an `UnrecoverableError` ends there before its attempts run out.
 
+**A timeout is not a verdict on a write.** A `retryJob` or `removeJob` looks the job up, checks its state and then writes, all under one deadline, `enqueueTimeoutMs`, and the write is never started once that deadline has passed. A write that had started is not cancelled, so a `queue.connection_timeout` from `retryJob`, `removeJob`, `pauseQueue` or `resumeQueue` means the outcome is unknown: read the queue's or the job's state before you act again. The call of this module has its own deadline, `timeoutMs`. When it is shorter than `enqueueTimeoutMs`, the caller is answered while the underlying call can still run to its write, so keep `timeoutMs` at `enqueueTimeoutMs` or above for the actions.
+
 ### Options and bounds
 
 | Option            | Default                         | Range / meaning                                                                                                                         |

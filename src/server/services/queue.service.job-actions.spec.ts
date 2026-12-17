@@ -272,3 +272,44 @@ describe('QueueService.removeJob', () => {
     expect(queues).toHaveLength(0)
   })
 })
+
+/** Resolves `value` after `ms` milliseconds. */
+function after<T>(ms: number, value: T): Promise<T> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(value)
+    }, ms)
+  })
+}
+
+describe.each([
+  ['retryJob', 'failed', 'retry'],
+  ['removeJob', 'completed', 'remove']
+] as const)('QueueService.%s after its deadline', (method, state, write) => {
+  it('starts no write when the job lookup answers after the deadline', async () => {
+    const service = makeService(20)
+    service.getOrCreateQueue('email')
+    const job = jobIn(state)
+    queues[0]?.getJob.mockReturnValue(after(60, job))
+
+    const failure = await service[method]('email', '7').catch((err: unknown) => err)
+    await after(100, undefined)
+
+    expect(codeOf(failure)).toBe('queue.connection_timeout')
+    expect(job[write]).not.toHaveBeenCalled()
+  })
+
+  it('starts no write when the state read answers after the deadline', async () => {
+    const service = makeService(20)
+    service.getOrCreateQueue('email')
+    const job = jobIn(state)
+    job.getState.mockReturnValue(after(60, state))
+    queues[0]?.getJob.mockResolvedValue(job)
+
+    const failure = await service[method]('email', '7').catch((err: unknown) => err)
+    await after(100, undefined)
+
+    expect(codeOf(failure)).toBe('queue.connection_timeout')
+    expect(job[write]).not.toHaveBeenCalled()
+  })
+})

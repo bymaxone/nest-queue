@@ -218,8 +218,18 @@ export class QueueService {
    * polls through an outage does not pile up listeners. The call runs only if it is still within
    * its deadline when the client is ready; a caller that was told it timed out never has its call
    * run later, which would turn its retry into a duplicate.
+   *
+   * A call of several steps is handed `live`, which reports whether the caller is still waiting. It
+   * checks `live` in the turn that starts each write, with no await between the check and the
+   * write, so a read that answers after the deadline cannot start one. A write already in flight
+   * when the deadline passes is not cancelled: the caller then holds a timeout for an outcome it
+   * does not know.
    */
-  private call<T>(operation: string, queueName: string, run: () => Promise<T>): Promise<T> {
+  private call<T>(
+    operation: string,
+    queueName: string,
+    run: (live: () => boolean) => Promise<T>
+  ): Promise<T> {
     assertWellFormed(queueName, 'queueName')
     let expired = false
     const attempt = async (): Promise<T> => {
@@ -229,7 +239,7 @@ export class QueueService {
       // Once more, in the turn that makes the call: the awaits before it (the wait for the client,
       // the observer hooks) leave room for a key to be planted after the guard at the entry.
       assertPrototypeClean()
-      const value = await own(run())
+      const value = await own(run(() => !expired))
       // What Redis answered is returned only after the guard: the return reads a `then` planted while
       // the call was in flight.
       assertPrototypeClean()
@@ -679,14 +689,15 @@ export class QueueService {
    *   state, including one that left `failed` between the check and the retry. The job is untouched
    *   in the last two cases.
    * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised.
+   *   failure of Redis as it was raised. A timeout reported once the retry has started means the
+   *   outcome is unknown: read the job's state before retrying again.
    */
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
     assertWellFormed(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('retryJob', queueName, async () => {
+    return this.call('retryJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
-      return job === undefined ? 'missing' : retryFailedJob(job)
+      return job === undefined ? 'missing' : retryFailedJob(job, live)
     })
   }
 
@@ -700,7 +711,8 @@ export class QueueService {
    *   processed or waits on children, including one that became so between the check and the
    *   removal. The job is untouched in the last two cases.
    * @throws {QueueException} `CONNECTION_TIMEOUT` when Redis does not answer in time; any other
-   *   failure of Redis as it was raised.
+   *   failure of Redis as it was raised. A timeout reported once the removal has started means the
+   *   outcome is unknown: read the job's state before removing again.
    */
   async removeJob(
     queueName: string,
@@ -708,9 +720,9 @@ export class QueueService {
   ): Promise<'removed' | 'missing' | 'not-removable'> {
     assertWellFormed(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('removeJob', queueName, async () => {
+    return this.call('removeJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
-      return job === undefined ? 'missing' : removeSingleJob(job)
+      return job === undefined ? 'missing' : removeSingleJob(job, live)
     })
   }
 

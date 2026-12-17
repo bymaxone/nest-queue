@@ -108,7 +108,8 @@ export class QueueActionsService {
    * @returns The id and `state: 'waiting'`.
    * @throws {QueueException} `QUEUE_NOT_FOUND` (404); `QUEUE_NOT_ACTIONABLE` (409);
    *   `AUDIT_ACTOR_REQUIRED` (400); `INVALID_QUERY` (400) for a bad id; `JOB_NOT_FOUND` (404);
-   *   `INVALID_JOB_STATE` (409) when the job is not failed; `CONNECTION_TIMEOUT` (503).
+   *   `INVALID_JOB_STATE` (409) when the job is not failed; `CONNECTION_TIMEOUT` (503), after which the
+   *   outcome is unknown: read the job's state before retrying.
    */
   async retryJob(
     queueName: string,
@@ -137,7 +138,8 @@ export class QueueActionsService {
    * @returns The id and `removed` or `missing`.
    * @throws {QueueException} `QUEUE_NOT_FOUND` (404); `QUEUE_NOT_ACTIONABLE` (409);
    *   `AUDIT_ACTOR_REQUIRED` (400); `INVALID_QUERY` (400) for a bad id; `INVALID_JOB_STATE` (409)
-   *   when the job is being processed; `CONNECTION_TIMEOUT` (503).
+   *   when the job is being processed; `CONNECTION_TIMEOUT` (503), after which the outcome is
+   *   unknown: read the job's state before removing again.
    */
   async removeJob(
     queueName: string,
