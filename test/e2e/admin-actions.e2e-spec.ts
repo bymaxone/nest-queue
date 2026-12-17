@@ -119,8 +119,24 @@ describe('E2E — retryJob', () => {
 })
 
 describe('E2E — removeJob', () => {
-  it('removes a waiting job, then reports the same removal as missing', async () => {
+  it('removes a delayed job, then reports the same removal as missing', async () => {
     const job = await queues.enqueue('act-remove', 'task', {}, { delay: 3_600_000 })
+    const id = String(job.id)
+    expect(await stateOf('act-remove', id)).toBe('delayed')
+
+    await expect(actions.removeJob('act-remove', id, ACTOR)).resolves.toStrictEqual({
+      id,
+      status: 'removed'
+    })
+    await expect(actions.removeJob('act-remove', id, ACTOR)).resolves.toStrictEqual({
+      id,
+      status: 'missing'
+    })
+    expect(await codeOf(inspection.getJob('act-remove', id))).toBe('queue.job_not_found')
+  })
+
+  it('removes a waiting job, then reports the same removal as missing', async () => {
+    const job = await queues.enqueue('act-remove', 'task', {})
     const id = String(job.id)
 
     await expect(actions.removeJob('act-remove', id, ACTOR)).resolves.toStrictEqual({

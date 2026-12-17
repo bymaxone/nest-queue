@@ -131,6 +131,22 @@ describe('resolveAdminOptions', () => {
   })
 
   it.each([
+    'maxPageSize',
+    'defaultPageSize',
+    'maxPayloadKeys',
+    'maxFieldLength',
+    'maxStackFrames',
+    'maxStackTraces',
+    'timeoutMs'
+  ])('refuses a null %s instead of defaulting it', (key) => {
+    expect(refusal({ queues, [key]: null })).toMatchObject({
+      code: 'queue.invalid_options',
+      status: 500,
+      reason: expect.stringContaining(`${key} must be a whole number from`) as string
+    })
+  })
+
+  it.each([
     ['options that are not an object', 'x', 'options must be an object'],
     ['options that are an array', [], 'options must be an object'],
     ['null', null, 'options must be an object'],
@@ -191,7 +207,12 @@ describe('resolveAdminOptions', () => {
       'queues must not declare a name twice'
     ],
     ['a non-boolean isGlobal', { queues, isGlobal: 'yes' }, 'isGlobal must be a boolean'],
-    ['a null isGlobal', { queues, isGlobal: null }, 'isGlobal must be a boolean']
+    ['a null isGlobal', { queues, isGlobal: null }, 'isGlobal must be a boolean'],
+    [
+      'a null isActionable',
+      { queues: [{ name: 'a', label: 'A', isActionable: null }] },
+      'queues[0].isActionable must be a boolean'
+    ]
   ])('refuses %s at wiring', (_name, options, reason) => {
     expect(refusal(options)).toStrictEqual({
       code: 'queue.invalid_options',

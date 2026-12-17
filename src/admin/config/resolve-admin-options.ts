@@ -117,7 +117,8 @@ function readDeclaration(entry: unknown, index: number): ResolvedAdminDeclaratio
   const label = ownValue(entry, 'label')
   if (!isUsableText(name)) return refuse(`${at}.name must be a non-empty, well-formed string`)
   if (!isUsableText(label)) return refuse(`${at}.label must be a non-empty, well-formed string`)
-  const isActionable = ownValue(entry, 'isActionable') ?? false
+  const declared = ownValue(entry, 'isActionable')
+  const isActionable = declared === undefined ? false : declared
   if (typeof isActionable !== 'boolean') return refuse(`${at}.isActionable must be a boolean`)
   return Object.freeze({ name, label, isActionable })
 }
