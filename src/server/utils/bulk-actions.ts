@@ -117,7 +117,8 @@ async function retryBatch(
  *
  * @param queue - The queue holding the failed jobs.
  * @param request - The limit, the cutoff and whether to write.
- * @param clock - The deadline of the call.
+ * @param clock - The deadline of the call; a deadline before the first write has resolved rejects
+ *   with a timeout, and the outcome of a write still in flight then is unknown.
  * @returns What was retried and what is left.
  */
 export async function requeueFailedJobs(
@@ -172,7 +173,8 @@ async function noneLeft(queue: Queue, clock: BulkClock, request: BulkRequest): P
  *
  * @param queue - The queue holding the failed jobs.
  * @param request - The limit, the cutoff and whether to write.
- * @param clock - The deadline of the call.
+ * @param clock - The deadline of the call; a deadline before the first write has resolved rejects
+ *   with a timeout, and the outcome of a write still in flight then is unknown.
  * @returns What was removed and what is left.
  */
 export async function discardFailedJobs(

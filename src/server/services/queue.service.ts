@@ -742,8 +742,8 @@ export class QueueService {
   }
 
   /**
-   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. The deadline
-   * ending it after the first write returns what was done; before it, `CONNECTION_TIMEOUT`.
+   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. A deadline after
+   * the first write resolved returns what was done; otherwise `CONNECTION_TIMEOUT`, outcome unknown.
    */
   async bulkFailed(
     queueName: string,
