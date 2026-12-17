@@ -271,6 +271,26 @@ describe('the event of an action that ended in an error', () => {
     expect(events[1]).toMatchObject({ queueName: 'email', jobId: null })
   })
 
+  it('warns, with no actor data, of a call refused for want of an actor', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const { service } = build(recorder().sink)
+
+    await codeOf(service.retryJob('email', '7', { actor: { id: '' } }))
+
+    expect(warn.mock.calls).toStrictEqual([
+      [
+        {
+          event: 'QUEUE_ADMIN_ACTOR_REFUSED',
+          message: 'An administration action had no usable actor',
+          action: 'retry_job',
+          queue: 'email',
+          code: 'queue.audit_actor_required'
+        }
+      ]
+    ])
+    warn.mockRestore()
+  })
+
   it('records nothing for a call with no usable actor, and still refuses it', async () => {
     const { sink, events } = recorder()
     const { service } = build(sink)

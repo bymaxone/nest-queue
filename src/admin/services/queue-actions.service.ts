@@ -16,6 +16,7 @@ import {
 } from '@bymax-one/nest-queue'
 
 import { hasLoneSurrogate } from '../../server/utils/assert-well-formed'
+import { logEvent, QUEUE_LOG_EVENTS, writeLog } from '../../server/utils/log-event'
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from '../bymax-queue-admin.constants'
 import { MAX_JOB_ID_LENGTH } from '../constants/admin-defaults'
 import type {
@@ -353,7 +354,7 @@ export class QueueActionsService {
     let count: number | null = null
     let failure: { readonly code: string | null } | undefined
     try {
-      const result = await run(this.#admit(call.queueName, call.context))
+      const result = await run(this.#admit(call))
       count = countOf(result)
       return result
     } catch (error) {
@@ -369,15 +370,28 @@ export class QueueActionsService {
    * The declaration an action may run on, checked in the order that leaks least: the name against
    * the declaration (404, nothing opened), then `isActionable` (409), then the actor (400).
    */
-  #admit(queueName: unknown, context: QueueActionContext): ResolvedAdminDeclaration {
-    const queue = this.#declared.get(queueName as string)
+  #admit(call: AuditedCall): ResolvedAdminDeclaration {
+    const queue = this.#declared.get(call.queueName as string)
     if (queue === undefined) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
     }
     if (!queue.isActionable) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE, HttpStatus.CONFLICT)
     }
-    if (actorOf(context) === undefined) {
+    if (actorOf(call.context) === undefined) {
+      writeLog(
+        this.#logger,
+        'warn',
+        logEvent(
+          QUEUE_LOG_EVENTS.ADMIN_ACTOR_REFUSED,
+          'An administration action had no usable actor',
+          {
+            action: call.action,
+            queue: queue.name,
+            code: QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED
+          }
+        )
+      )
       throw refusal(QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED, HttpStatus.BAD_REQUEST)
     }
     return queue
