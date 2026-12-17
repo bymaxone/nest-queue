@@ -29,7 +29,7 @@ export interface BulkRequest {
   /** The most jobs to touch. */
   readonly limit: number
   /** Only jobs that finished at or before this epoch time in milliseconds. */
-  readonly before?: number
+  readonly before?: number | undefined
   /** Read and count, write nothing. */
   readonly isDryRun: boolean
 }
@@ -262,7 +262,7 @@ export function bulkRunner(
   const snapshot: BulkRequest = Object.freeze({
     limit: limit as number,
     isDryRun,
-    ...(before === undefined ? {} : { before: before as number })
+    before: before as number | undefined
   })
   const run = kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
   return (queue, clock) => run(queue, snapshot, clock)

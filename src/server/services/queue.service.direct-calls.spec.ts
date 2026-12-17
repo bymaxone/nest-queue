@@ -317,3 +317,15 @@ describe('a request changed after it was checked', () => {
     expect(opened).toHaveLength(0)
   })
 })
+
+describe('the cutoff of a discard', () => {
+  it.each([
+    ['is applied when the request has one', { before: 1_000 }, true],
+    ['is not applied when the request has none', {}, false]
+  ])('%s', async (_label, cutoff, isApplied) => {
+    await makeService().bulkFailed('q', 'discard', { limit: 5, isDryRun: false, ...cutoff })
+
+    const grace = (mockClean.mock.calls[0] as unknown[])[0] as number
+    expect(grace > 0).toBe(isApplied)
+  })
+})

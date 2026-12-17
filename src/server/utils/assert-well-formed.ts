@@ -71,12 +71,12 @@ export function assertKeyString(value: unknown, field: string): void {
  * @throws {QueueException} `INVALID_OPTIONS` (400) when the list or one of its ids is refused.
  */
 export function assertJobIds(jobIds: unknown): readonly string[] {
-  const ids: unknown[] = Array.isArray(jobIds) ? [...(jobIds as unknown[])] : []
-  if (!Array.isArray(jobIds) || ids.length > MAX_JOBS_PAGE_SIZE) {
+  if (!Array.isArray(jobIds) || jobIds.length > MAX_JOBS_PAGE_SIZE) {
     throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
       reason: `jobIds must be an array of at most ${String(MAX_JOBS_PAGE_SIZE)} ids`
     })
   }
+  const ids: unknown[] = [...(jobIds as unknown[])]
   ids.forEach((id, index) => {
     assertKeyString(id, `jobIds[${String(index)}]`)
   })
