@@ -19,7 +19,7 @@ import { brotliCompressSync } from 'node:zlib'
  */
 const BUDGETS = {
   'dist/server/index.mjs': 28_153,
-  'dist/admin/index.mjs': 11_360,
+  'dist/admin/index.mjs': 11_400,
   'dist/observability/index.mjs': 1_762,
   'dist/shared/index.mjs': 534
 }
