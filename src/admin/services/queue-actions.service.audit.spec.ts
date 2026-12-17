@@ -1,0 +1,394 @@
+/**
+ * @fileoverview Unit tests for the audit trail of the administration actions: that no action runs
+ * without a sink, that one event follows every outcome (refusals included) after the work is done,
+ * that it names only what the host passed, and that a sink that fails or hangs never changes the
+ * answer. `QueueService` is a stand-in.
+ * @layer admin/services
+ */
+
+import { Logger } from '@nestjs/common'
+import type { QueueException, QueueService } from '@bymax-one/nest-queue'
+
+import { resolveAdminOptions } from '../config/resolve-admin-options'
+import type { IQueueAdminAuditSink, QueueAdminAuditEvent } from '../types/admin.types'
+import { QueueActionsService } from './queue-actions.service'
+
+const ACTOR = { actor: { id: 'ops-1', tenantId: 't1' } }
+
+/** One call of the service under test. */
+type Call = (service: QueueActionsService) => Promise<unknown>
+
+/** Types a call, so a table of them needs no return type on each. */
+function call(run: Call): Call {
+  return run
+}
+
+type Mocks = Record<
+  'pauseQueue' | 'resumeQueue' | 'retryJob' | 'removeJob' | 'bulkFailed',
+  jest.Mock
+>
+
+/** The stand-in `QueueService` and a service over it, with `email` actionable and `sms` not. */
+function build(
+  audit: IQueueAdminAuditSink | undefined,
+  timeoutMs = 5000
+): { service: QueueActionsService; queues: Mocks } {
+  const queues = {
+    pauseQueue: jest.fn().mockResolvedValue(undefined),
+    resumeQueue: jest.fn().mockResolvedValue(undefined),
+    retryJob: jest.fn().mockResolvedValue('retried'),
+    removeJob: jest.fn().mockResolvedValue('removed'),
+    bulkFailed: jest
+      .fn()
+      .mockResolvedValue({ affected: 3, remaining: 2, isComplete: false, isOutcomeKnown: true })
+  }
+  const resolved = resolveAdminOptions({
+    queues: [
+      { name: 'email', label: 'E-mail', isActionable: true },
+      { name: 'sms', label: 'SMS' }
+    ],
+    timeoutMs,
+    ...(audit === undefined ? {} : { audit })
+  })
+  const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
+    enqueueTimeoutMs: Math.min(timeoutMs, 5000)
+  })
+  return { service, queues }
+}
+
+/** A sink that keeps what it was handed. */
+function recorder(): { sink: IQueueAdminAuditSink; events: QueueAdminAuditEvent[] } {
+  const events: QueueAdminAuditEvent[] = []
+  return { sink: { record: (event) => void events.push(event) }, events }
+}
+
+/** The code a rejected call carries. */
+async function codeOf(run: Promise<unknown>): Promise<string> {
+  try {
+    await run
+  } catch (err) {
+    return ((err as QueueException).getResponse() as { error: { code: string } }).error.code
+  }
+  throw new Error('no failure')
+}
+
+const CALLS: readonly (readonly [string, Call])[] = [
+  ['pauseQueue', call((s) => s.pauseQueue('email', ACTOR))],
+  ['resumeQueue', call((s) => s.resumeQueue('email', ACTOR))],
+  ['retryJob', call((s) => s.retryJob('email', '7', ACTOR))],
+  ['removeJob', call((s) => s.removeJob('email', '7', ACTOR))],
+  ['requeueFailed', call((s) => s.requeueFailed('email', {}, ACTOR))],
+  ['discardFailed', call((s) => s.discardFailed('email', {}, ACTOR))]
+]
+
+describe('a module with no audit sink', () => {
+  it.each(CALLS)(
+    '%s is refused as admin_actions_disabled and touches nothing',
+    async (_n, call) => {
+      const { service, queues } = build(undefined)
+
+      expect(await codeOf(call(service))).toBe('queue.admin_actions_disabled')
+      for (const mock of Object.values(queues)) expect(mock).not.toHaveBeenCalled()
+    }
+  )
+
+  it('answers 503, even for a name that was not declared', async () => {
+    const { service } = build(undefined)
+
+    try {
+      await service.pauseQueue('nope', ACTOR)
+    } catch (err) {
+      expect((err as QueueException).getStatus()).toBe(503)
+      return
+    }
+    throw new Error('no failure')
+  })
+})
+
+const RAN: readonly (readonly [string, Call, string, string | null, number | null])[] = [
+  ['pauseQueue', call((s) => s.pauseQueue('email', ACTOR)), 'pause', null, null],
+  ['resumeQueue', call((s) => s.resumeQueue('email', ACTOR)), 'resume', null, null],
+  ['retryJob', call((s) => s.retryJob('email', '7', ACTOR)), 'retry_job', '7', 1],
+  ['removeJob', call((s) => s.removeJob('email', '7', ACTOR)), 'remove_job', '7', 1],
+  ['requeueFailed', call((s) => s.requeueFailed('email', {}, ACTOR)), 'requeue_failed', null, 3],
+  ['discardFailed', call((s) => s.discardFailed('email', {}, ACTOR)), 'discard_failed', null, 3]
+]
+
+describe('the event of an action that ran', () => {
+  it.each(RAN)(
+    '%s records one completed event',
+    async (_name, call, action, jobId, affectedCount) => {
+      const { sink, events } = recorder()
+      const { service } = build(sink)
+
+      await call(service)
+
+      expect(events).toHaveLength(1)
+      expect(events[0]).toStrictEqual({
+        action,
+        queueName: 'email',
+        jobId,
+        actor: { id: 'ops-1', tenantId: 't1' },
+        at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) as string,
+        phase: 'completed',
+        affectedCount,
+        isDryRun: false,
+        errorCode: null
+      })
+    }
+  )
+
+  it('records a removal of a job that was already gone as zero jobs changed', async () => {
+    const { sink, events } = recorder()
+    const { service, queues } = build(sink)
+    queues.removeJob.mockResolvedValue('missing')
+
+    await service.removeJob('email', '7', ACTOR)
+
+    expect(events[0]).toMatchObject({ phase: 'completed', affectedCount: 0 })
+  })
+
+  it('records a dry run as one', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    await service.requeueFailed('email', { isDryRun: true }, ACTOR)
+
+    expect(events[0]).toMatchObject({ isDryRun: true, phase: 'completed' })
+  })
+
+  it('records the event after the work, not before', async () => {
+    const order: string[] = []
+    const { service, queues } = build({ record: () => void order.push('record') })
+    queues.pauseQueue.mockImplementation(() => Promise.resolve(void order.push('pause')))
+
+    await service.pauseQueue('email', ACTOR)
+
+    expect(order).toStrictEqual(['pause', 'record'])
+  })
+
+  it('carries the id and the tenant of the actor and nothing else of it', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+    const actor = { id: 'ops-1', token: 'SECRET', roles: ['root'] }
+
+    await service.pauseQueue('email', { actor })
+
+    expect(events[0]?.actor).toStrictEqual({ id: 'ops-1' })
+    expect(JSON.stringify(events[0])).not.toContain('SECRET')
+  })
+
+  it('hands the sink a frozen event of its own', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+    await service.pauseQueue('email', ACTOR)
+    await service.pauseQueue('email', ACTOR)
+
+    expect(events[0]).not.toBe(events[1])
+    expect(Object.isFrozen(events[0])).toBe(true)
+    expect(Object.isFrozen(events[0]?.actor)).toBe(true)
+    expect(events[0]?.actor).not.toBe(ACTOR.actor)
+  })
+})
+
+const REFUSED: readonly (readonly [string, Call, string])[] = [
+  ['an undeclared queue', call((s) => s.pauseQueue('nope', ACTOR)), 'queue.queue_not_found'],
+  [
+    'a queue that is not actionable',
+    call((s) => s.pauseQueue('sms', ACTOR)),
+    'queue.queue_not_actionable'
+  ],
+  ['a bad job id', call((s) => s.retryJob('email', '', ACTOR)), 'queue.invalid_query'],
+  [
+    'a limit above the bound',
+    call((s) => s.requeueFailed('email', { limit: 99_999 }, ACTOR)),
+    'queue.limit_exceeded'
+  ]
+]
+
+describe('the event of an action that ended in an error', () => {
+  it.each(REFUSED)('records a refusal for %s as failed, with its code', async (_n, call, code) => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    expect(await codeOf(call(service))).toBe(code)
+
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({ phase: 'failed', affectedCount: null, errorCode: code })
+  })
+
+  it('records the code of a job that is not there', async () => {
+    const { sink, events } = recorder()
+    const { service, queues } = build(sink)
+    queues.retryJob.mockResolvedValue('missing')
+
+    expect(await codeOf(service.retryJob('email', '9', ACTOR))).toBe('queue.job_not_found')
+
+    expect(events[0]).toMatchObject({
+      phase: 'failed',
+      jobId: '9',
+      errorCode: 'queue.job_not_found'
+    })
+  })
+
+  it('records a Redis that failed with a null code', async () => {
+    const { sink, events } = recorder()
+    const { service, queues } = build(sink)
+    queues.pauseQueue.mockRejectedValue(new Error('boom'))
+
+    expect(await codeOf(service.pauseQueue('email', ACTOR))).toBe('queue.connection_timeout')
+
+    expect(events[0]).toMatchObject({ phase: 'failed', errorCode: 'queue.connection_timeout' })
+  })
+
+  it("records an error that is not the library's own with no code, and passes it on", async () => {
+    const { sink, events } = recorder()
+    const { service, queues } = build(sink)
+    queues.bulkFailed.mockResolvedValue(undefined)
+
+    await expect(service.requeueFailed('email', {}, ACTOR)).rejects.toBeInstanceOf(TypeError)
+
+    expect(events[0]).toMatchObject({ phase: 'failed', errorCode: null })
+  })
+
+  it('records the bounded dry-run flag of a refused bulk call that had parsed it', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    await codeOf(service.requeueFailed('email', { isDryRun: true, limit: 99_999 }, ACTOR))
+
+    expect(events[0]).toMatchObject({ isDryRun: false })
+  })
+
+  it('names no queue or job it cannot vouch for', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    await codeOf(service.pauseQueue('x'.repeat(300), ACTOR))
+    await codeOf(service.retryJob('email', 'y'.repeat(300), ACTOR))
+
+    expect(events[0]).toMatchObject({ queueName: null })
+    expect(events[1]).toMatchObject({ queueName: 'email', jobId: null })
+  })
+
+  it('records nothing for a call with no usable actor, and still refuses it', async () => {
+    const { sink, events } = recorder()
+    const { service } = build(sink)
+
+    expect(await codeOf(service.pauseQueue('email', {} as typeof ACTOR))).toBe(
+      'queue.audit_actor_required'
+    )
+    expect(await codeOf(service.pauseQueue('nope', null as unknown as typeof ACTOR))).toBe(
+      'queue.queue_not_found'
+    )
+
+    expect(await codeOf(service.pauseQueue('nope', { actor: null } as never))).toBe(
+      'queue.queue_not_found'
+    )
+    expect(await codeOf(service.pauseQueue('nope', { actor: 'ops' } as never))).toBe(
+      'queue.queue_not_found'
+    )
+    expect(
+      await codeOf(service.pauseQueue('nope', { actor: { id: 'a', tenantId: 3 } } as never))
+    ).toBe('queue.queue_not_found')
+
+    expect(events).toHaveLength(0)
+  })
+})
+
+describe('a sink that does not do its job', () => {
+  let warn: jest.SpyInstance
+
+  beforeEach(() => {
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    warn.mockRestore()
+  })
+
+  const sinks: readonly (readonly [string, IQueueAdminAuditSink, string])[] = [
+    [
+      'throws',
+      {
+        record: (): void => {
+          throw new Error('SECRET-A')
+        }
+      },
+      'failed'
+    ],
+    ['rejects', { record: () => Promise.reject(new Error('SECRET-A')) }, 'failed'],
+    ['never answers', { record: () => new Promise<void>(() => undefined) }, 'expired']
+  ]
+
+  it.each(sinks)('one that %s changes nothing the caller sees', async (_n, sink, state) => {
+    const { service } = build(sink, 30)
+
+    await expect(service.pauseQueue('email', ACTOR)).resolves.toStrictEqual({
+      name: 'email',
+      isPaused: true
+    })
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect((warn.mock.calls as unknown[][])[0]?.[0]).toStrictEqual({
+      event: 'QUEUE_AUDIT_RECORD_LOST',
+      message: 'An audit record was lost',
+      action: 'pause',
+      state
+    })
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('SECRET-A')
+  })
+
+  it('does not replace the error of a refused action with its own', async () => {
+    const { service } = build({ record: () => Promise.reject(new Error('x')) }, 30)
+
+    expect(await codeOf(service.pauseQueue('sms', ACTOR))).toBe('queue.queue_not_actionable')
+  })
+
+  it('waits for a sink that answers in time before it returns', async () => {
+    let isDone = false
+    const { service } = build({
+      record: async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 20))
+        isDone = true
+      }
+    })
+
+    await service.pauseQueue('email', ACTOR)
+
+    expect(isDone).toBe(true)
+  })
+})
+
+describe('the deadline of a call', () => {
+  /** The error a service built with these two deadlines throws, if any. */
+  function bootError(timeoutMs: number, enqueueTimeoutMs: number): QueueException | undefined {
+    const resolved = resolveAdminOptions({
+      queues: [{ name: 'email', label: 'E' }],
+      timeoutMs,
+      audit: { record: () => undefined }
+    })
+    try {
+      new QueueActionsService(resolved, {} as QueueService, { enqueueTimeoutMs })
+    } catch (err) {
+      return err as QueueException
+    }
+    return undefined
+  }
+
+  it('is refused at boot when it is below the module write bound, and says both', () => {
+    const error = bootError(1999, 2000)
+
+    expect(error?.getStatus()).toBe(500)
+    expect(error?.getResponse()).toMatchObject({
+      error: {
+        code: 'queue.admin_timeout_too_short',
+        details: { timeoutMs: 1999, enqueueTimeoutMs: 2000 }
+      }
+    })
+  })
+
+  it('is accepted when it equals the module write bound', () => {
+    expect(bootError(2000, 2000)).toBeUndefined()
+  })
+})

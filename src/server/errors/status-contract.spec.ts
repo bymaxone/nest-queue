@@ -36,7 +36,9 @@ const ALLOWED: Readonly<Record<string, readonly number[]>> = {
   LIMIT_EXCEEDED: [BAD],
   INVALID_JOB_STATE: [CONFLICT],
   QUEUE_NOT_ACTIONABLE: [CONFLICT],
-  AUDIT_ACTOR_REQUIRED: [BAD]
+  AUDIT_ACTOR_REQUIRED: [BAD],
+  ADMIN_ACTIONS_DISABLED: [UNAVAILABLE],
+  ADMIN_TIMEOUT_TOO_SHORT: [SERVER]
 }
 
 /** Sites whose code or status is a variable, each pinned by a behaviour test instead of this scan. */

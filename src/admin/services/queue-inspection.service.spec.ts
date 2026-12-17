@@ -94,7 +94,7 @@ function build(
     prefix: 'bull',
     flows: { enabled: true },
     metrics: { enabled: false },
-    enqueueTimeoutMs: 5000,
+    enqueueTimeoutMs: Math.min(5000, options.timeoutMs ?? 5000),
     ...module
   }
   const service = new QueueInspectionService(
@@ -137,6 +137,7 @@ describe('describeConfig', () => {
       maxStackFrames: 50,
       maxStackTraces: 3,
       timeoutMs: 5000,
+      isAuditConfigured: false,
       maxPayloadKeys: 50,
       queues: [
         { name: 'email', label: 'E-mail', isActionable: false },
@@ -144,6 +145,25 @@ describe('describeConfig', () => {
       ]
     })
     expect(JSON.stringify(config)).not.toContain('SECRET')
+  })
+
+  it('says whether an audit sink is bound', () => {
+    expect(build({ audit: { record: () => undefined } }).service.describeConfig()).toMatchObject({
+      isAuditConfigured: true
+    })
+  })
+
+  it('is refused at boot with a timeout below the module write bound', () => {
+    let thrown: unknown
+    try {
+      build({ timeoutMs: 100 }, { enqueueTimeoutMs: 5000 })
+    } catch (err) {
+      thrown = err
+    }
+
+    expect((thrown as QueueException).getResponse()).toMatchObject({
+      error: { code: 'queue.admin_timeout_too_short' }
+    })
   })
 
   it('reports the deadline the options gave', () => {

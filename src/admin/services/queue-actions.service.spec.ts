@@ -6,6 +6,7 @@
  */
 
 import type { QueueException, QueueService } from '@bymax-one/nest-queue'
+import type { IQueueAdminAuditSink } from '../types/admin.types'
 import { resolveAdminOptions } from '../config/resolve-admin-options'
 import { QueueActionsService } from './queue-actions.service'
 
@@ -14,7 +15,8 @@ const ACTOR = { actor: { id: 'ops-1', tenantId: 't1' } }
 /** The stand-in `QueueService` and the service over it, with `email` actionable and `sms` not. */
 function build(
   timeoutMs = 5000,
-  enqueueTimeoutMs = 5000
+  enqueueTimeoutMs = Math.min(5000, timeoutMs),
+  audit: IQueueAdminAuditSink = { record: jest.fn() }
 ): {
   service: QueueActionsService
   queues: Record<'pauseQueue' | 'resumeQueue' | 'retryJob' | 'removeJob' | 'bulkFailed', jest.Mock>
@@ -36,7 +38,8 @@ function build(
       { name: 'email', label: 'E-mail', isActionable: true },
       { name: 'sms', label: 'SMS' }
     ],
-    timeoutMs
+    timeoutMs,
+    audit
   })
   const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
     enqueueTimeoutMs
@@ -314,7 +317,8 @@ describe('the deadline', () => {
 
   it('falls back to the module deadline when the options gave none', async () => {
     const resolved = resolveAdminOptions({
-      queues: [{ name: 'email', label: 'E', isActionable: true }]
+      queues: [{ name: 'email', label: 'E', isActionable: true }],
+      audit: { record: jest.fn() }
     })
     const queues = { pauseQueue: jest.fn().mockReturnValue(new Promise(() => undefined)) }
     const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
@@ -391,10 +395,10 @@ describe.each([
     expect((await detailsOf(service[method]('email', {}, ACTOR))).operation).toBe(method)
   })
 
-  it('stops waiting at the longer of the two deadlines plus one second, and not before', async () => {
+  it('stops waiting one second after the admin deadline, and not before', async () => {
     jest.useFakeTimers()
     try {
-      const { service, queues } = build(100, 300)
+      const { service, queues } = build(300, 100)
       queues.bulkFailed.mockReturnValue(new Promise(() => undefined))
       let code = ''
       const run = service[method]('email', {}, ACTOR).catch((err: unknown) => {

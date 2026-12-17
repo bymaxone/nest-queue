@@ -28,6 +28,7 @@ import type {
   ResolvedAdminDeclaration,
   ResolvedAdminOptions
 } from '../interfaces/admin-module-options.interface'
+import type { IQueueAdminAuditSink } from '../types/admin.types'
 
 /** A surrogate that is not half of a pair: with the `u` flag a valid pair reads as one code point. */
 const LONE_SURROGATE = /\p{Surrogate}/u
@@ -43,6 +44,7 @@ const OPTION_KEYS: ReadonlySet<string> = new Set([
   'maxStackFrames',
   'maxStackTraces',
   'timeoutMs',
+  'audit',
   'isGlobal'
 ])
 
@@ -142,6 +144,15 @@ function readQueues(value: unknown): readonly ResolvedAdminDeclaration[] {
   return Object.freeze(queues)
 }
 
+/** The host's audit sink, or `undefined` when none was given. */
+function readAudit(value: unknown): IQueueAdminAuditSink | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value) || typeof value.record !== 'function') {
+    refuse('audit must be an object with a record function')
+  }
+  return value as unknown as IQueueAdminAuditSink
+}
+
 /**
  * Validate the options and return them with every default applied, frozen.
  *
@@ -181,6 +192,7 @@ export function resolveAdminOptions(options: BymaxQueueAdminModuleOptions): Reso
       readBounded(raw, 'maxStackTraces', { min: 0, max: MAX_STACK_TRACES_CEILING }) ??
       DEFAULT_MAX_STACK_TRACES,
     timeoutMs: readBounded(raw, 'timeoutMs', { min: 1, max: MAX_TIMEOUT_MS }),
+    audit: readAudit(ownValue(raw, 'audit')),
     isGlobal
   })
 }

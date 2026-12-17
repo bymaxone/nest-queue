@@ -19,6 +19,7 @@ import {
   QueueActionsService,
   QueueInspectionService
 } from '@bymax-one/nest-queue/admin'
+import type { QueueAdminAuditEvent } from '@bymax-one/nest-queue/admin'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
 @Module({})
@@ -40,6 +41,7 @@ let app: INestApplicationContext
 let queues: QueueService
 let inspection: QueueInspectionService
 let actions: QueueActionsService
+const audited: QueueAdminAuditEvent[] = []
 
 /** Poll `predicate` until it is truthy or the timeout elapses. */
 async function waitFor(predicate: () => Promise<boolean>, timeoutMs = 15_000): Promise<void> {
@@ -74,6 +76,11 @@ beforeAll(async () => {
       imports: [
         BymaxQueueModule.forRoot({ connection: { url: redis.url } }),
         BymaxQueueAdminModule.forRoot({
+          audit: {
+            record: (event): void => {
+              audited.push(event)
+            }
+          },
           queues: [
             ...QUEUES.map((name) => ({ name, label: name, isActionable: true })),
             { name: 'act-readonly', label: 'read only' }
@@ -194,6 +201,21 @@ describe('E2E — pauseQueue and resumeQueue', () => {
       isPaused: false
     })
     expect((await inspection.getQueue('act-pause')).isPaused).toBe(false)
+  })
+
+  it('hands the audit sink one event per action, refusals included', async () => {
+    audited.length = 0
+
+    await actions.pauseQueue('act-pause', ACTOR)
+    await actions.resumeQueue('act-pause', ACTOR)
+    await codeOf(actions.pauseQueue('act-readonly', ACTOR))
+
+    expect(audited.map((e) => [e.action, e.queueName, e.phase, e.errorCode])).toStrictEqual([
+      ['pause', 'act-pause', 'completed', null],
+      ['resume', 'act-pause', 'completed', null],
+      ['pause', 'act-readonly', 'failed', 'queue.queue_not_actionable']
+    ])
+    expect(audited.every((e) => e.actor.id === 'ops-1')).toBe(true)
   })
 
   it('opens nothing for a name nobody declared', async () => {

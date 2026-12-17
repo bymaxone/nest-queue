@@ -35,5 +35,7 @@ export const QUEUE_ERROR_MESSAGES: Record<string, string> = {
   [QUEUE_ERROR_CODES.LIMIT_EXCEEDED]: 'Limit exceeded',
   [QUEUE_ERROR_CODES.INVALID_JOB_STATE]: 'Job is not in a state this action accepts',
   [QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE]: 'Queue does not allow actions',
-  [QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED]: 'An actor is required'
+  [QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED]: 'An actor is required',
+  [QUEUE_ERROR_CODES.ADMIN_ACTIONS_DISABLED]: 'Administration actions need an audit sink',
+  [QUEUE_ERROR_CODES.ADMIN_TIMEOUT_TOO_SHORT]: 'The admin timeout is below the enqueue timeout'
 }

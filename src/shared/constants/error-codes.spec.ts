@@ -29,7 +29,9 @@ describe('QUEUE_ERROR_CODES', () => {
       LIMIT_EXCEEDED: 'queue.limit_exceeded',
       INVALID_JOB_STATE: 'queue.invalid_job_state',
       QUEUE_NOT_ACTIONABLE: 'queue.queue_not_actionable',
-      AUDIT_ACTOR_REQUIRED: 'queue.audit_actor_required'
+      AUDIT_ACTOR_REQUIRED: 'queue.audit_actor_required',
+      ADMIN_ACTIONS_DISABLED: 'queue.admin_actions_disabled',
+      ADMIN_TIMEOUT_TOO_SHORT: 'queue.admin_timeout_too_short'
     })
   })
 })

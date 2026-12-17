@@ -5,6 +5,8 @@
 
 import type { DynamicModule, InjectionToken, OptionalFactoryDependency } from '@nestjs/common'
 
+import type { IQueueAdminAuditSink } from '../types/admin.types'
+
 /** One queue the inspection surface may read. */
 export interface QueueAdminDeclaration {
   /** The queue name, exactly as passed to `enqueue` or `@Processor`. */
@@ -50,6 +52,12 @@ export interface BymaxQueueAdminModuleOptions {
   readonly maxStackTraces?: number
   /** The deadline of one admin call in milliseconds. Default: the module's `enqueueTimeoutMs`. */
   readonly timeoutMs?: number
+  /**
+   * Where the host persists the record of every action. Without it every action is refused with
+   * `queue.admin_actions_disabled`: an action nobody can trace does not run. Called once per action,
+   * after its outcome and refusals included, under the call's deadline.
+   */
+  readonly audit?: IQueueAdminAuditSink
   /** Register the module globally. Default `false`. */
   readonly isGlobal?: boolean
 }
@@ -88,6 +96,8 @@ export interface ResolvedAdminOptions {
   readonly maxStackTraces: number
   /** The deadline when the options gave one; the module's `enqueueTimeoutMs` applies otherwise. */
   readonly timeoutMs: number | undefined
+  /** See {@link BymaxQueueAdminModuleOptions.audit}. */
+  readonly audit: IQueueAdminAuditSink | undefined
   /** Whether the module is global. */
   readonly isGlobal: boolean
 }

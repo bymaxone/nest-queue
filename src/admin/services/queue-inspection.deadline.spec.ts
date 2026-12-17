@@ -56,7 +56,7 @@ function build(timeoutMs: number): {
       prefix: 'bull',
       flows: { enabled: true },
       metrics: { enabled: false },
-      enqueueTimeoutMs: 5000
+      enqueueTimeoutMs: Math.min(5000, timeoutMs)
     }
   )
   return { service, queues }

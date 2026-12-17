@@ -213,6 +213,8 @@ export interface QueueAdminConfig {
   readonly maxStackTraces: number
   /** The deadline of one admin call. */
   readonly timeoutMs: number
+  /** Whether the host bound an audit sink; without one every action is refused. */
+  readonly isAuditConfigured: boolean
   /** Most payload key names `getJob` reports. */
   readonly maxPayloadKeys: number
   /** The declared queues, in declaration order. */
@@ -235,6 +237,50 @@ export interface QueueAdminActor {
 export interface QueueActionContext {
   /** The actor of the action. */
   readonly actor: QueueAdminActor
+}
+
+/** The action an audit event is about. */
+export type QueueAdminAuditAction =
+  'pause' | 'resume' | 'retry_job' | 'remove_job' | 'requeue_failed' | 'discard_failed'
+
+/**
+ * One record of an action's outcome, handed to the host's {@link IQueueAdminAuditSink} once the
+ * action has ended, refused or not. It names no job data, failed reason or stack, and the actor is
+ * the one the host passed.
+ */
+export interface QueueAdminAuditEvent {
+  /** The action. */
+  readonly action: QueueAdminAuditAction
+  /** The queue name as called, or `null` when it was not a bounded, well-formed string. */
+  readonly queueName: string | null
+  /** The job the action named, or `null` for a queue-wide action or an unusable id. */
+  readonly jobId: string | null
+  /** Who acted: the `id` and the `tenantId` of the call's actor, and nothing else of it. */
+  readonly actor: QueueAdminActor
+  /** ISO 8601 instant the outcome was recorded. */
+  readonly at: string
+  /** Whether the action ran to its answer (`completed`) or ended in an error (`failed`). */
+  readonly phase: 'completed' | 'failed'
+  /** The jobs the action changed, or `null` for pause, resume and a failed action. */
+  readonly affectedCount: number | null
+  /** Whether the call asked for a dry run. */
+  readonly isDryRun: boolean
+  /** The library error code a `failed` action ended with, or `null`. */
+  readonly errorCode: string | null
+}
+
+/**
+ * Where the host persists the record of every administration action. A throw, a rejection or no
+ * answer within the call's deadline loses that record, logs it, and never changes the action's
+ * result.
+ */
+export interface IQueueAdminAuditSink {
+  /**
+   * Record one event.
+   *
+   * @param event - A frozen object of its own, not reused.
+   */
+  record(event: QueueAdminAuditEvent): void | Promise<void>
 }
 
 /** What `pauseQueue` and `resumeQueue` report: the state the queue is in now. */

@@ -44,6 +44,7 @@ import type {
   SchedulerSummary
 } from '../types/admin.types'
 import { bounded, stepOf, type Step } from '../utils/bounded'
+import { callTimeout } from '../utils/call-timeout'
 import { decodeCursor, encodeCursor } from '../utils/cursor'
 import { invalidQuery, readLimit, readOrder, readParam, readState } from '../utils/params'
 import { defaultPolicyOf } from '../utils/policy'
@@ -76,7 +77,7 @@ export class QueueInspectionService {
     @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) private readonly module: ModuleOptionsView
   ) {
     this.#declared = new Map(options.queues.map((queue) => [queue.name, queue]))
-    this.#timeoutMs = options.timeoutMs ?? module.enqueueTimeoutMs
+    this.#timeoutMs = callTimeout(options.timeoutMs, module.enqueueTimeoutMs)
     this.#limits = {
       maxFieldLength: options.maxFieldLength,
       maxStackFrames: options.maxStackFrames,
@@ -108,6 +109,7 @@ export class QueueInspectionService {
       maxStackFrames: options.maxStackFrames,
       maxStackTraces: options.maxStackTraces,
       timeoutMs: this.#timeoutMs,
+      isAuditConfigured: options.audit !== undefined,
       maxPayloadKeys: options.maxPayloadKeys,
       queues: options.queues.map(({ name, label, isActionable }) => ({ name, label, isActionable }))
     }

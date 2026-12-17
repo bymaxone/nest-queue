@@ -45,7 +45,9 @@ export const QUEUE_LOG_EVENTS = {
   /** The guard refused before a job ran, so the job went back to the delayed set. */
   JOB_DEFERRED_GUARD_REFUSED: 'QUEUE_JOB_DEFERRED_GUARD_REFUSED',
   /** An attempt of a job failed; one line for each failed attempt, not one for each job. */
-  JOB_FAILED: 'QUEUE_JOB_FAILED'
+  JOB_FAILED: 'QUEUE_JOB_FAILED',
+  /** The audit sink of an administration action threw, rejected or did not answer in time. */
+  AUDIT_RECORD_LOST: 'QUEUE_AUDIT_RECORD_LOST'
 } as const
 
 /** A code of {@link QUEUE_LOG_EVENTS}. */
