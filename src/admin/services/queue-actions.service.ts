@@ -92,15 +92,17 @@ function actorOf(context: unknown): QueueAdminActor | undefined {
 }
 
 /**
- * The event of a call that has ended, or nothing when its actor is unusable (a refusal for that
- * reason has no one to attribute). `count` is `undefined` for an action that failed.
+ * The event of a call that has ended, or nothing when its actor was unusable (a refusal for that
+ * reason has no one to attribute). `actor` is the one read when the call was admitted, so a host
+ * that changes its context while the action runs cannot change who the event names. `count` is
+ * `undefined` for an action that failed.
  */
 function auditEventOf(
   call: AuditedCall,
+  actor: QueueAdminActor | undefined,
   count: number | null | undefined,
   errorCode: string | null | undefined
 ): QueueAdminAuditEvent | undefined {
-  const actor = actorOf(call.context)
   if (actor === undefined) return undefined
   return Object.freeze({
     action: call.action,
@@ -351,17 +353,23 @@ export class QueueActionsService {
     if (sink === undefined) {
       throw refusal(QUEUE_ERROR_CODES.ADMIN_ACTIONS_DISABLED, HttpStatus.SERVICE_UNAVAILABLE)
     }
+    const actor = actorOf(call.context)
     let count: number | null = null
     let failure: { readonly code: string | null } | undefined
     try {
-      const result = await run(this.#admit(call))
+      const result = await run(this.#admit(call, actor))
       count = countOf(result)
       return result
     } catch (error) {
       failure = { code: codeOf(error) }
       throw error
     } finally {
-      const event = auditEventOf(call, failure === undefined ? count : undefined, failure?.code)
+      const event = auditEventOf(
+        call,
+        actor,
+        failure === undefined ? count : undefined,
+        failure?.code
+      )
       if (event !== undefined) await deliver(sink, event, this.#timeoutMs, this.#logger)
     }
   }
@@ -370,7 +378,7 @@ export class QueueActionsService {
    * The declaration an action may run on, checked in the order that leaks least: the name against
    * the declaration (404, nothing opened), then `isActionable` (409), then the actor (400).
    */
-  #admit(call: AuditedCall): ResolvedAdminDeclaration {
+  #admit(call: AuditedCall, actor: QueueAdminActor | undefined): ResolvedAdminDeclaration {
     const queue = this.#declared.get(call.queueName as string)
     if (queue === undefined) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
@@ -378,7 +386,7 @@ export class QueueActionsService {
     if (!queue.isActionable) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE, HttpStatus.CONFLICT)
     }
-    if (actorOf(call.context) === undefined) {
+    if (actor === undefined) {
       writeLog(
         this.#logger,
         'warn',

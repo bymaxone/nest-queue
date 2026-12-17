@@ -57,4 +57,5 @@ export const REPEAT_OPTION_TABLE = {
   jobId: true,
   tz: true
 } as const satisfies Record<keyof RepeatOptions, true> & Record<'count', true>
+/** The names in {@link REPEAT_OPTION_TABLE}, which a schedule is read by. */
 export const REPEAT_OPTION_KEYS: readonly string[] = Object.keys(REPEAT_OPTION_TABLE)

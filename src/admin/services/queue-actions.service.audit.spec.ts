@@ -231,7 +231,7 @@ describe('the event of an action that ended in an error', () => {
     })
   })
 
-  it('records a Redis that failed with a null code', async () => {
+  it('records a Redis that failed as a connection timeout', async () => {
     const { sink, events } = recorder()
     const { service, queues } = build(sink)
     queues.pauseQueue.mockRejectedValue(new Error('boom'))
@@ -240,6 +240,29 @@ describe('the event of an action that ended in an error', () => {
 
     expect(events[0]).toMatchObject({ phase: 'failed', errorCode: 'queue.connection_timeout' })
   })
+
+  /** The event names who was admitted, not whatever the host's context says once the work ends. */
+  it.each([
+    ['another id', 'ops-2'],
+    ['an unusable id', '']
+  ])(
+    'attributes a call to the actor it was admitted with when the host sets %s meanwhile',
+    async (_name, later) => {
+      const { sink, events } = recorder()
+      const { service, queues } = build(sink)
+      let finish: () => void = () => undefined
+      queues.pauseQueue.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
+      const context = { actor: { id: 'ops-1', tenantId: 't1' } }
+
+      const pending = service.pauseQueue('email', context)
+      context.actor.id = later
+      finish()
+      await pending
+
+      expect(events).toHaveLength(1)
+      expect(events[0]?.actor).toStrictEqual({ id: 'ops-1', tenantId: 't1' })
+    }
+  )
 
   it("records an error that is not the library's own with no code, and passes it on", async () => {
     const { sink, events } = recorder()
