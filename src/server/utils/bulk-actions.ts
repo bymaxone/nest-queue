@@ -7,8 +7,12 @@
  * @layer server/utils
  */
 
+import { HttpStatus } from '@nestjs/common'
 import type { Queue } from 'bullmq'
 
+import { MAX_BULK_FAILED_LIMIT } from '../constants/default-options'
+import { QUEUE_ERROR_CODES } from '../constants/error-codes'
+import { QueueException } from '../errors/queue-exception'
 import { assertLive, retryFailedJob } from './job-actions'
 import { withDeadline } from './with-deadline'
 
@@ -216,4 +220,44 @@ export async function discardFailedJobs(
   const isComplete = !isCut && (affected < request.limit || (await noneLeft(queue, clock, request)))
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
   return { affected, remaining, isComplete }
+}
+
+/** Refuse a bulk request with `INVALID_OPTIONS`, naming the field and never echoing its value. */
+function refuse(reason: string): never {
+  throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, { reason })
+}
+
+/**
+ * The write a bulk request asks for, once the request is known to be well-formed. A direct caller in
+ * plain JavaScript can pass anything, and each wrong value would act: a `limit` of `-1` reads to the
+ * end of the set, an unknown `kind` discards, a `before` that is not a number matches every job, and
+ * a missing `isDryRun` writes. All are refused here, before any queue is opened or read.
+ *
+ * @param kind - `requeue` or `discard`.
+ * @param request - A whole number `limit` from 1 to `MAX_BULK_FAILED_LIMIT`, an optional finite
+ *   `before`, and a boolean `isDryRun`.
+ * @returns The function that runs the write.
+ * @throws {QueueException} `INVALID_OPTIONS` (400) for anything else.
+ */
+export function bulkRunner(
+  kind: unknown,
+  request: unknown
+): (queue: Queue, request: BulkRequest, clock: BulkClock) => Promise<BulkOutcome> {
+  const { limit, before, isDryRun } = (
+    typeof request === 'object' && request !== null ? request : {}
+  ) as Record<string, unknown>
+  if (kind !== 'requeue' && kind !== 'discard') refuse('kind must be requeue or discard')
+  if (
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > MAX_BULK_FAILED_LIMIT
+  ) {
+    refuse(`limit must be a whole number from 1 to ${String(MAX_BULK_FAILED_LIMIT)}`)
+  }
+  if (before !== undefined && (typeof before !== 'number' || !Number.isFinite(before))) {
+    refuse('before must be a finite number of milliseconds')
+  }
+  if (typeof isDryRun !== 'boolean') refuse('isDryRun must be a boolean')
+  return kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
 }

@@ -62,6 +62,9 @@ export const DEFAULT_ENQUEUE_TIMEOUT_MS = 10_000 as const
 /** Largest number of jobs one `getJobs` call may read. */
 export const MAX_JOBS_PAGE_SIZE = 1_000 as const
 
+/** Largest `limit` one `bulkFailed` call may ask for. */
+export const MAX_BULK_FAILED_LIMIT = 10_000 as const
+
 /** Default TTL (ms) for the metrics cache. */
 export const DEFAULT_METRICS_CACHE_TTL_MS = 5_000 as const
 

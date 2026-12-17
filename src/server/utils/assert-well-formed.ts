@@ -10,6 +10,7 @@
 
 import { HttpStatus } from '@nestjs/common'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
+import { MAX_JOBS_PAGE_SIZE } from '../constants/default-options'
 import { QueueException } from '../errors/queue-exception'
 
 /** A surrogate that is not half of a pair: with the `u` flag a valid pair reads as one code point. */
@@ -39,4 +40,43 @@ export function assertWellFormed(value: unknown, field: string): void {
       reason: `${field} must be well-formed UTF-16`
     })
   }
+}
+
+/**
+ * Refuse a key part that is not a well-formed string. A direct caller in plain JavaScript can pass
+ * anything, and BullMQ would read a number, `null` or an object as the text of a queue name or a
+ * job id, so the wrong type is refused here, before any queue is opened.
+ *
+ * @param value - What the caller gave.
+ * @param field - What to call it in the refusal.
+ * @throws {QueueException} `INVALID_OPTIONS` (400) with `{ reason }` for a non-string or an
+ *   ill-formed string; the value is never echoed.
+ */
+export function assertKeyString(value: unknown, field: string): void {
+  if (typeof value !== 'string') {
+    throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
+      reason: `${field} must be a string`
+    })
+  }
+  assertWellFormed(value, field)
+}
+
+/**
+ * Refuse a list of job ids that is not an array of at most `MAX_JOBS_PAGE_SIZE` well-formed strings,
+ * so a direct caller cannot send an unbounded batch of reads or a malformed id.
+ *
+ * @param jobIds - What the caller gave.
+ * @returns The same list, typed.
+ * @throws {QueueException} `INVALID_OPTIONS` (400) when the list or one of its ids is refused.
+ */
+export function assertJobIds(jobIds: unknown): readonly string[] {
+  if (!Array.isArray(jobIds) || jobIds.length > MAX_JOBS_PAGE_SIZE) {
+    throw new QueueException(QUEUE_ERROR_CODES.INVALID_OPTIONS, HttpStatus.BAD_REQUEST, {
+      reason: `jobIds must be an array of at most ${String(MAX_JOBS_PAGE_SIZE)} ids`
+    })
+  }
+  jobIds.forEach((id, index) => {
+    assertKeyString(id, `jobIds[${String(index)}]`)
+  })
+  return jobIds as readonly string[]
 }

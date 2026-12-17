@@ -29,12 +29,12 @@ import { MAX_BULK_SIZE } from '../constants/default-options'
 import { assertPageWindow } from '../utils/assert-page-window'
 import { assertPrototypeClean } from '../connection/prototype-guard'
 import { assertJobInputs } from '../utils/assert-job-inputs'
-import { assertWellFormed } from '../utils/assert-well-formed'
+import { assertJobIds, assertKeyString, assertWellFormed } from '../utils/assert-well-formed'
 import { readBulkJobs } from '../utils/read-bulk-jobs'
 import { guarded, invalidRepeat } from '../config/guarded-read'
 import { readKeysOf } from '../config/snapshot-options'
 import type { BulkOutcome, BulkRequest } from '../utils/bulk-actions'
-import { discardFailedJobs, requeueFailedJobs } from '../utils/bulk-actions'
+import { bulkRunner } from '../utils/bulk-actions'
 import { removeSingleJob, retryFailedJob } from '../utils/job-actions'
 import { isReservedJobId } from '../utils/reserved-job-ids'
 import { withDeadline } from '../utils/with-deadline'
@@ -232,7 +232,7 @@ export class QueueService {
     queueName: string,
     run: (live: () => boolean, left: () => number) => Promise<T>
   ): Promise<T> {
-    assertWellFormed(queueName, 'queueName')
+    assertKeyString(queueName, 'queueName')
     const due = Date.now() + this.options.enqueueTimeoutMs
     const left = (): number => due - Date.now()
     let expired = false
@@ -542,7 +542,7 @@ export class QueueService {
    * set, or whose score is not a finite number, is left out of the answer.
    *
    * @param queueName - Target queue.
-   * @param jobIds - Ids of the jobs to look up.
+   * @param jobIds - Ids to look up: an array of at most 1000 well-formed strings, else `INVALID_OPTIONS`.
    * @returns The run-at time of each id found, by id.
    * @example
    * const due = await queues.getDelayedRunAt('email', ['17'])
@@ -552,7 +552,7 @@ export class QueueService {
     jobIds: readonly string[]
   ): Promise<ReadonlyMap<string, number>> {
     const due = new Map<string, number>()
-    if (jobIds.length === 0) return due
+    if (assertJobIds(jobIds).length === 0) return due
     const scores = await this.read('getDelayedRunAt', queueName, async (queue) => {
       const client = await queue.getBackend().client
       const key = queue.toKey('delayed')
@@ -692,7 +692,7 @@ export class QueueService {
    * @throws {QueueException} `CONNECTION_TIMEOUT`; after the retry started its outcome is unknown.
    */
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
-    assertWellFormed(jobId, 'jobId')
+    assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
     return this.call('retryJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
@@ -712,7 +712,7 @@ export class QueueService {
     queueName: string,
     jobId: string
   ): Promise<'removed' | 'missing' | 'not-removable'> {
-    assertWellFormed(jobId, 'jobId')
+    assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
     return this.call('removeJob', queueName, async (live) => {
       const job = await this.queueFor(queueName).getJob(jobId)
@@ -742,15 +742,16 @@ export class QueueService {
   }
 
   /**
-   * Requeue or discard up to `request.limit` of the oldest failed jobs in one call. A deadline after
-   * the first write resolved returns what was done; otherwise `CONNECTION_TIMEOUT`, outcome unknown.
+   * Requeue or discard up to `request.limit` (1 to 10 000) of the oldest failed jobs in one call. A
+   * request that is not well-formed is `INVALID_OPTIONS`; a deadline after the first write returns
+   * what was done, otherwise `CONNECTION_TIMEOUT`, outcome unknown.
    */
   async bulkFailed(
     queueName: string,
     kind: 'requeue' | 'discard',
     request: BulkRequest
   ): Promise<BulkOutcome> {
-    const act = kind === 'requeue' ? requeueFailedJobs : discardFailedJobs
+    const act = bulkRunner(kind, request)
     return this.call(`${kind}Failed`, queueName, (live, left) =>
       act(this.queueFor(queueName), request, { live, left })
     )

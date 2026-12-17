@@ -1,0 +1,191 @@
+/**
+ * @fileoverview Unit tests for the public `QueueService` methods that inspect a queue or act on its
+ * jobs, called the way plain JavaScript can call them: with a queue name, a job id, a list of ids or
+ * a bulk request of the wrong type or the wrong shape. Each such call is refused with
+ * `INVALID_OPTIONS` before a queue is opened, so nothing is read and nothing is written. `Queue` is
+ * mocked and counted.
+ * @layer server/services
+ */
+
+import { EventEmitter } from 'node:events'
+import { QueueService } from './queue.service'
+import type { QueueException } from '../errors/queue-exception'
+import type { ConnectionResolver } from './connection-resolver.service'
+import type { ResolvedQueueOptions } from '../config/resolved-options'
+import { MAX_BULK_FAILED_LIMIT, MAX_JOBS_PAGE_SIZE } from '../constants/default-options'
+import { MAX_BULK_SIZE_CEILING } from '../../admin/constants/admin-defaults'
+
+const opened: string[] = []
+
+jest.mock('bullmq', () => ({
+  QueueKeys: jest.requireActual<{ QueueKeys: unknown }>('bullmq').QueueKeys,
+  defaultRepeatStrategy: jest.requireActual<{ defaultRepeatStrategy: unknown }>('bullmq')
+    .defaultRepeatStrategy,
+  Queue: jest.fn().mockImplementation((name: unknown) => {
+    opened.push(String(name))
+    return Object.assign(new EventEmitter(), {
+      getJobs: jest.fn().mockResolvedValue([]),
+      getFailedCount: jest.fn().mockResolvedValue(0),
+      clean: jest.fn().mockResolvedValue([]),
+      isPaused: jest.fn().mockResolvedValue(false),
+      getJobCounts: jest.fn().mockResolvedValue({}),
+      getJob: jest.fn().mockResolvedValue(undefined),
+      pause: jest.fn().mockResolvedValue(undefined),
+      resume: jest.fn().mockResolvedValue(undefined),
+      toKey: (key: string) => key,
+      getBackend: () => ({ client: Promise.resolve({ zscore: jest.fn() }) }),
+      close: jest.fn().mockResolvedValue(undefined)
+    })
+  })
+}))
+
+/** A service over a stub connection. */
+function makeService(): QueueService {
+  const connection = {
+    getClient: jest.fn().mockReturnValue({ id: 'client', options: {} }),
+    awaitReady: jest.fn().mockResolvedValue(undefined)
+  } as unknown as ConnectionResolver
+  const options: ResolvedQueueOptions = {
+    connection: { url: 'redis://localhost:6379' },
+    defaultJobOptions: {},
+    prefix: 'bull',
+    queueOptions: {},
+    flows: { enabled: false },
+    metrics: { enabled: false, cacheTtlMs: 5000, collectTimeoutMs: 1000 },
+    shutdown: { drainTimeoutMs: 30000, drainOnShutdown: false },
+    connectionReadyTimeoutMs: 10000,
+    commandTimeoutMs: 5000,
+    enqueueTimeoutMs: 2000
+  }
+  return new QueueService(connection, options)
+}
+
+/** What a caller who ignores the types can pass where a string is expected. */
+const NOT_A_STRING: readonly [string, unknown][] = [
+  ['undefined', undefined],
+  ['a number', 42],
+  ['null', null],
+  ['an object', {}],
+  ['a lone surrogate', '\ud800']
+]
+
+const BAD_NAMES = NOT_A_STRING
+const BAD_IDS = NOT_A_STRING
+
+/** A request that is well-formed, to change one field of. */
+const GOOD = { limit: 5, isDryRun: true }
+
+type Call = (service: QueueService, value: unknown) => Promise<unknown>
+
+const NAME_CALLS: readonly [string, Call][] = [
+  ['isPaused', (s, v): Promise<unknown> => s.isPaused(v as string)],
+  ['getJobCounts', (s, v): Promise<unknown> => s.getJobCounts(v as string)],
+  ['pauseQueue', (s, v): Promise<unknown> => s.pauseQueue(v as string)],
+  ['resumeQueue', (s, v): Promise<unknown> => s.resumeQueue(v as string)],
+  ['getDelayedRunAt', (s, v): Promise<unknown> => s.getDelayedRunAt(v as string, ['1'])],
+  ['retryJob', (s, v): Promise<unknown> => s.retryJob(v as string, '1')],
+  ['removeJob', (s, v): Promise<unknown> => s.removeJob(v as string, '1')],
+  ['bulkFailed', (s, v): Promise<unknown> => s.bulkFailed(v as string, 'requeue', GOOD)]
+]
+
+const REFUSED = 'queue.invalid_options'
+
+/** The code a rejection carries in its response envelope. */
+async function refusalOf(run: Promise<unknown>): Promise<string> {
+  try {
+    await run
+  } catch (err) {
+    return ((err as QueueException).getResponse() as { error: { code: string } }).error.code
+  }
+  return 'resolved'
+}
+
+beforeEach(() => {
+  opened.length = 0
+})
+
+describe.each(NAME_CALLS)('%s given a queue name that is not a string', (_name, call) => {
+  it.each(BAD_NAMES)('refuses %s before a queue is opened', async (_label, value) => {
+    expect(await refusalOf(call(makeService(), value))).toBe(REFUSED)
+    expect(opened).toHaveLength(0)
+  })
+})
+
+describe.each([
+  ['retryJob', (s: QueueService, v: unknown): Promise<unknown> => s.retryJob('q', v as string)],
+  ['removeJob', (s: QueueService, v: unknown): Promise<unknown> => s.removeJob('q', v as string)]
+] as const)('%s given a job id that is not a string', (_name, call) => {
+  it.each(BAD_IDS)('refuses %s before a queue is opened', async (_label, value) => {
+    expect(await refusalOf(call(makeService(), value))).toBe(REFUSED)
+    expect(opened).toHaveLength(0)
+  })
+})
+
+describe('getDelayedRunAt given a list of ids that is not one', () => {
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['a string', 'abc'],
+    ['a number', 42],
+    ['a list holding a number', [42]],
+    ['a list holding an object', [{}]],
+    ['a list holding a lone surrogate', ['\ud800']],
+    ['a list longer than one page', Array.from({ length: MAX_JOBS_PAGE_SIZE + 1 }, String)]
+  ])('refuses %s before a queue is opened', async (_label, value) => {
+    expect(await refusalOf(makeService().getDelayedRunAt('q', value as string[]))).toBe(REFUSED)
+    expect(opened).toHaveLength(0)
+  })
+
+  it('accepts a full page of ids', async () => {
+    const ids = Array.from({ length: MAX_JOBS_PAGE_SIZE }, String)
+
+    expect(await refusalOf(makeService().getDelayedRunAt('q', ids))).toBe('resolved')
+  })
+})
+
+describe('bulkFailed given a request a plain JavaScript caller got wrong', () => {
+  const refused: readonly [string, unknown, unknown][] = [
+    ['an unknown kind', 'foo', GOOD],
+    ['no kind', undefined, GOOD],
+    ['no request', 'discard', undefined],
+    ['a null request', 'discard', null],
+    ['a number for a request', 'discard', 42],
+    ['a limit of -1', 'requeue', { ...GOOD, limit: -1 }],
+    ['a limit of 0', 'requeue', { ...GOOD, limit: 0 }],
+    ['a limit that is NaN', 'requeue', { ...GOOD, limit: NaN }],
+    ['a fractional limit', 'requeue', { ...GOOD, limit: 1.5 }],
+    ['an infinite limit', 'discard', { ...GOOD, limit: Infinity }],
+    ['a limit above the ceiling', 'discard', { ...GOOD, limit: MAX_BULK_FAILED_LIMIT + 1 }],
+    ['a limit given as text', 'discard', { ...GOOD, limit: '5' }],
+    ['no limit', 'discard', { isDryRun: true }],
+    ['a before that is NaN', 'discard', { ...GOOD, before: NaN }],
+    ['an infinite before', 'discard', { ...GOOD, before: Infinity }],
+    ['a before given as text', 'discard', { ...GOOD, before: '7' }],
+    ['no isDryRun', 'discard', { limit: 5 }],
+    ['an isDryRun given as text', 'discard', { ...GOOD, isDryRun: 'no' }],
+    ['an isDryRun given as a number', 'discard', { ...GOOD, isDryRun: 1 }]
+  ]
+
+  it.each(refused)('refuses %s before a queue is opened', async (_label, kind, request) => {
+    const run = makeService().bulkFailed('q', kind as 'discard', request as typeof GOOD)
+
+    expect(await refusalOf(run)).toBe(REFUSED)
+    expect(opened).toHaveLength(0)
+  })
+
+  it.each([
+    ['the lowest limit', { limit: 1, isDryRun: true }],
+    ['the ceiling', { limit: MAX_BULK_FAILED_LIMIT, isDryRun: true }],
+    ['a cutoff in the past', { ...GOOD, before: 1_000 }],
+    ['a write', { limit: 5, isDryRun: false }]
+  ])('accepts %s', async (_label, request) => {
+    expect(await refusalOf(makeService().bulkFailed('q', 'requeue', request))).toBe('resolved')
+    expect(opened).toHaveLength(1)
+  })
+})
+
+describe('the ceiling of one bulk call', () => {
+  it('is the highest maxBulkSize the admin accepts, so the admin never asks for more than the service takes', () => {
+    expect(MAX_BULK_FAILED_LIMIT).toBe(MAX_BULK_SIZE_CEILING)
+  })
+})
