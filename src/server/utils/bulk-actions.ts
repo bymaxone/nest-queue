@@ -10,6 +10,7 @@
 import type { Queue } from 'bullmq'
 
 import { assertLive, retryFailedJob } from './job-actions'
+import { withDeadline } from './with-deadline'
 
 /** What a bulk write needs to know about the call that runs it. */
 export interface BulkClock {
@@ -58,14 +59,52 @@ async function matching(
   return end === -1 ? jobs : jobs.slice(0, end)
 }
 
-/** The failed count after a write, or `fallback` when the read fails or there is no time for it. */
-async function countAfter(queue: Queue, clock: BulkClock, fallback: number): Promise<number> {
-  if (clock.left() < RESERVE_MS) return fallback
+/** Marks a step that did not answer within the time the call has left. */
+const TIMED_OUT = Symbol('timed out')
+
+/** Time left for one more step once the margin is kept back; at most zero means none. */
+function budgetOf(clock: BulkClock): number {
+  return clock.live() ? clock.left() - RESERVE_MS : 0
+}
+
+/** The answer of `work`, or {@link TIMED_OUT} when it takes longer than `ms`. */
+async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
+  const slow = new Error('timed out')
   try {
-    return await queue.getFailedCount()
+    return await withDeadline(work, ms, () => slow)
+  } catch (err) {
+    if (err === slow) return TIMED_OUT
+    throw err
+  }
+}
+
+/** The failed count after a write, or `fallback` when the read fails or is too slow for the time left. */
+async function countAfter(queue: Queue, clock: BulkClock, fallback: number): Promise<number> {
+  const budget = budgetOf(clock)
+  if (budget <= 0) return fallback
+  try {
+    const count = await within(queue.getFailedCount(), budget)
+    return count === TIMED_OUT ? fallback : count
   } catch {
     return fallback
   }
+}
+
+/** Retry the batch in order; after the first write, a step that cannot finish in time ends it. */
+async function retryBatch(
+  batch: Awaited<ReturnType<Queue['getJobs']>>,
+  clock: BulkClock
+): Promise<{ affected: number; isCut: boolean }> {
+  let affected = 0
+  for (const job of batch) {
+    const budget = budgetOf(clock)
+    if (affected > 0 && budget <= 0) return { affected, isCut: true }
+    const step = retryFailedJob(job, clock.live)
+    const result = affected > 0 ? await within(step, budget) : await step
+    if (result === TIMED_OUT) return { affected, isCut: true }
+    if (result === 'retried') affected += 1
+  }
+  return { affected, isCut: false }
 }
 
 /**
@@ -88,15 +127,7 @@ export async function requeueFailedJobs(
   if (request.isDryRun) {
     return { affected: batch.length, remaining: before - batch.length, isComplete }
   }
-  let affected = 0
-  let isCut = false
-  for (const job of batch) {
-    if (affected > 0 && (!clock.live() || clock.left() < RESERVE_MS)) {
-      isCut = true
-      break
-    }
-    if ((await retryFailedJob(job, clock.live)) === 'retried') affected += 1
-  }
+  const { affected, isCut } = await retryBatch(batch, clock)
   const remaining = await countAfter(queue, clock, Math.max(0, before - affected))
   return { affected, remaining, isComplete: isComplete && !isCut }
 }
@@ -110,10 +141,14 @@ async function cleanChunks(
 ): Promise<{ done: number; isCut: boolean }> {
   let done = 0
   while (done < limit) {
+    const budget = budgetOf(clock)
     if (done === 0) assertLive(clock.live)
-    else if (!clock.live() || clock.left() < RESERVE_MS) return { done, isCut: true }
+    else if (budget <= 0) return { done, isCut: true }
     const asked = Math.min(CLEAN_CHUNK, limit - done)
-    const removed = (await queue.clean(grace, asked, 'failed')).length
+    const step = queue.clean(grace, asked, 'failed')
+    const ids = done === 0 ? await step : await within(step, budget)
+    if (ids === TIMED_OUT) return { done, isCut: true }
+    const removed = ids.length
     done += removed
     if (removed < asked) break
   }

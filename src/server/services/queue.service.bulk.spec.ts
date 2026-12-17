@@ -74,6 +74,15 @@ function codeOf(err: unknown): string {
   return ((err as QueueException).getResponse() as { error: { code: string } }).error.code
 }
 
+/** A promise that settles with `value` after `ms` milliseconds. */
+function later<T>(ms: number, value: T): Promise<T> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(value)
+    }, ms)
+  })
+}
+
 beforeEach(() => {
   queues.length = 0
 })
@@ -88,11 +97,46 @@ describe('QueueService.bulkFailed', () => {
 
     const outcome = await service.bulkFailed('email', 'requeue', { limit: 50, isDryRun: false })
 
-    const done = jobs.filter((job) => job.retry.mock.calls.length > 0).length
-    expect(done).toBeGreaterThan(0)
-    expect(done).toBeLessThan(50)
-    expect(outcome.affected).toBe(done)
+    const started = jobs.filter((job) => job.retry.mock.calls.length > 0).length
+    expect(outcome.affected).toBeGreaterThan(0)
+    expect(outcome.affected).toBeLessThanOrEqual(started)
+    expect(outcome.affected).toBeLessThan(50)
     expect(outcome.isComplete).toBe(false)
+  })
+
+  it('answers a failed count that outlasts the deadline with the estimate, not a timeout', async () => {
+    const service = makeService(80)
+    service.getOrCreateQueue('email')
+    queues[0]?.getJobs.mockResolvedValue(slowJobs(2, 1))
+    queues[0]?.getFailedCount.mockResolvedValueOnce(2).mockImplementationOnce(() => later(300, 0))
+
+    const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+
+    expect(outcome).toStrictEqual({ affected: 2, remaining: 0, isComplete: true })
+  })
+
+  it('ends a batch whose next retry outlasts the deadline once a job has moved', async () => {
+    const service = makeService(80)
+    service.getOrCreateQueue('email')
+    const [fast, slow] = [slowJobs(1, 1)[0], slowJobs(1, 300)[0]]
+    queues[0]?.getJobs.mockResolvedValue([fast, slow])
+    queues[0]?.getFailedCount.mockResolvedValueOnce(2).mockResolvedValueOnce(1)
+
+    const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+
+    expect(outcome).toStrictEqual({ affected: 1, remaining: 1, isComplete: false })
+  })
+
+  it('ends a discard whose next chunk outlasts the deadline once a chunk has gone', async () => {
+    const service = makeService(80)
+    service.getOrCreateQueue('email')
+    const ids = Array.from({ length: 500 }, (_, index) => String(index))
+    queues[0]?.getFailedCount.mockResolvedValueOnce(900).mockResolvedValueOnce(400)
+    queues[0]?.clean.mockResolvedValueOnce(ids).mockImplementationOnce(() => later(300, ids))
+
+    const outcome = await service.bulkFailed('email', 'discard', { limit: 900, isDryRun: false })
+
+    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
   })
 
   it('answers a deadline that passes before the first write as the connection timeout, with no write', async () => {
