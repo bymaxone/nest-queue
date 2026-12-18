@@ -28,6 +28,9 @@ type Mocks = Record<
   jest.Mock
 >
 
+/** The longest delay a timer can wait: one more and it fires after a millisecond. */
+const MAX_TIMER_MS = 2_147_483_647
+
 /** The stand-in `QueueService` and a service over it, with `email` actionable and `sms` not. */
 function build(
   audit: IQueueAdminAuditSink | undefined,
@@ -541,5 +544,45 @@ describe('the wait for the sink', () => {
     await jest.advanceTimersByTimeAsync(1)
 
     expect(isSettled).toBe(true)
+  })
+
+  it('never exceeds the longest timer delay, though a bulk action adds a second to its deadline', async () => {
+    const { service } = build({ record: () => new Promise<void>(() => undefined) }, MAX_TIMER_MS)
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    let isSettled = false
+    void service.requeueFailed('email', {}, ACTOR).then(() => {
+      isSettled = true
+    })
+
+    await jest.advanceTimersByTimeAsync(1000)
+    expect(isSettled).toBe(false)
+    await jest.advanceTimersByTimeAsync(MAX_TIMER_MS - 1000)
+
+    expect(isSettled).toBe(true)
+  })
+})
+
+describe('the bound of a bulk action', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('does not expire at once when the call timeout is the longest a timer can wait', async () => {
+    const { service, queues } = build({ record: () => undefined }, MAX_TIMER_MS)
+    queues.bulkFailed.mockImplementation(() => new Promise<never>(() => undefined))
+    let outcome = 'pending'
+    void service.requeueFailed('email', {}, ACTOR).then(
+      () => (outcome = 'answered'),
+      () => (outcome = 'refused')
+    )
+
+    await jest.advanceTimersByTimeAsync(1000)
+    expect(outcome).toBe('pending')
+    await jest.advanceTimersByTimeAsync(MAX_TIMER_MS - 1000)
+
+    expect(outcome).toBe('refused')
   })
 })

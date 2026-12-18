@@ -18,7 +18,7 @@ import {
 import { hasLoneSurrogate } from '../../server/utils/assert-well-formed'
 import { logEvent, QUEUE_LOG_EVENTS, writeLog } from '../../server/utils/log-event'
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from '../bymax-queue-admin.constants'
-import { MAX_JOB_ID_LENGTH } from '../constants/admin-defaults'
+import { MAX_JOB_ID_LENGTH, MAX_TIMEOUT_MS } from '../constants/admin-defaults'
 import type {
   ResolvedAdminDeclaration,
   ResolvedAdminOptions
@@ -143,8 +143,9 @@ export class QueueActionsService {
     this.#maxBulkSize = options.maxBulkSize
     // The library's own deadline ends a bulk call with what it did; this bound only backstops it and
     // must pass later, or a batch that stopped in time would still be reported as a timeout. The
-    // admin deadline is never below the library's, so it is the longer of the two.
-    this.#bulkBackstopMs = this.#timeoutMs + BULK_BACKSTOP_MS
+    // admin deadline is never below the library's, so it is the longer of the two. A timer fires at
+    // once when its delay passes the longest one, so at the top of the range the two are equal.
+    this.#bulkBackstopMs = Math.min(this.#timeoutMs + BULK_BACKSTOP_MS, MAX_TIMEOUT_MS)
   }
 
   /**
