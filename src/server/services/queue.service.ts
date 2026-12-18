@@ -5,21 +5,14 @@
  */
 
 import { HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common'
-import {
-  defaultRepeatStrategy,
-  type Job,
-  type JobsOptions,
-  type JobType,
-  Queue,
-  type QueueOptions,
-  type RepeatOptions
-} from 'bullmq'
+import { type Job, type JobsOptions, type JobType, Queue, type QueueOptions } from 'bullmq'
 import { BYMAX_QUEUE_RESOLVED_OPTIONS } from '../bymax-queue.constants'
 import type { ResolvedQueueOptions } from '../config/resolved-options'
 import type { BulkJob } from '../interfaces/queue-job-data.interface'
 import type { JobStatus } from '../../shared/types/job-status.types'
 import type { QueueMetrics } from '../../shared/types/queue-metrics.types'
 import type { JobSchedulerRepeatOptions } from '../../shared/types/job-scheduler-options.types'
+import { assertValidCron, REPEAT_OPTION_KEYS } from '../utils/repeat-options'
 import { ConnectionResolver, WAITING_STATUSES } from './connection-resolver.service'
 import { QueueException } from '../errors/queue-exception'
 import { QUEUE_ERROR_CODES } from '../constants/error-codes'
@@ -71,55 +64,6 @@ type TypedJob<TData, TResult> = Job<TData, TResult>
 
 /** Status filter accepted by {@link QueueService.cleanQueue}, matching BullMQ. */
 type CleanableStatus = 'completed' | 'failed' | 'delayed' | 'wait' | 'active' | 'paused'
-
-/**
- * Refuse a cron pattern BullMQ's parser cannot read, before Redis is asked.
- *
- * The parser throws a bare `Error` with no type and no `code`, and so does every Redis server
- * reply error (`READONLY`, `OOM`, `NOAUTH`, a script error), so the two cannot be told apart
- * after the write is attempted. The check therefore runs BullMQ's own repeat strategy, the
- * pure function `upsertJobScheduler` calls for a pattern, where any throw can only be the
- * pattern; no failure of the write that follows is relabelled as one. A consumer-supplied repeat
- * strategy replaces the parser, so the pattern is theirs to define and is not checked here.
- *
- * @param repeat - The pattern schedule being upserted.
- * @param queueOptions - The queue options the module resolved.
- * @throws {QueueException} `INVALID_REPEAT_OPTIONS` (400) when the pattern does not parse.
- */
-function assertValidCron(
-  repeat: JobSchedulerRepeatOptions,
-  queueOptions: ResolvedQueueOptions['queueOptions']
-): void {
-  if (queueOptions.settings?.repeatStrategy !== undefined) return
-  try {
-    defaultRepeatStrategy(Date.now(), repeat)
-  } catch {
-    throw new QueueException(QUEUE_ERROR_CODES.INVALID_REPEAT_OPTIONS, HttpStatus.BAD_REQUEST, {
-      reason: 'pattern must be a valid cron expression (5- or 6-field)'
-    })
-  }
-}
-
-/**
- * Every option BullMQ's `RepeatOptions` has, held to that type by the compiler, and `count`, which
- * BullMQ reads and not every supported version lists there. Each is read by name, once, so a schedule
- * the host built as a class with getters is sent as it was checked.
- */
-export const REPEAT_OPTION_TABLE = {
-  endDate: true,
-  startDate: true,
-  pattern: true,
-  key: true,
-  limit: true,
-  every: true,
-  immediately: true,
-  count: true,
-  offset: true,
-  prevMillis: true,
-  jobId: true,
-  tz: true
-} as const satisfies Record<keyof RepeatOptions, true> & Record<'count', true>
-const REPEAT_OPTION_KEYS: readonly string[] = Object.keys(REPEAT_OPTION_TABLE)
 
 /**
  * The central interaction point with BullMQ queues. Maintains a per-name `Queue`
@@ -178,7 +122,7 @@ export class QueueService {
     queueName: string,
     overrides?: Partial<Omit<QueueOptions, 'connection' | 'prefix'>>
   ): Queue<TData, TResult> {
-    assertWellFormed(queueName, 'queueName')
+    assertKeyString(queueName, 'queueName')
     const existing = this.#queues.get(queueName)
     // The cache is keyed by name and holds default-generic Queues; the caller
     // declares the payload generics, which BullMQ's invariant generics cannot
@@ -285,6 +229,22 @@ export class QueueService {
     read: (queue: Queue) => Promise<T>
   ): Promise<T> {
     const answered = await this.call(operation, queueName, () => this.readOn(queueName, read))
+    return answered.value
+  }
+
+  /**
+   * Run one write on `queueName` under the per-call deadline, on the queue this process holds or, for
+   * any other name, on one opened for this call and closed after it, never cached, as a read is
+   * (a cached one would pin the module defaults). A write that started is awaited before that queue closes.
+   */
+  private async write<T>(
+    operation: string,
+    queueName: string,
+    run: (queue: Queue, live: () => boolean, left: () => number) => Promise<T>
+  ): Promise<T> {
+    const answered = await this.call(operation, queueName, (live, left) =>
+      this.readOn(queueName, (queue) => run(queue, live, left))
+    )
     return answered.value
   }
 
@@ -675,12 +635,12 @@ export class QueueService {
 
   /** Pause a queue, halting the processing of new jobs. */
   async pauseQueue(queueName: string): Promise<void> {
-    await this.call('pauseQueue', queueName, () => this.queueFor(queueName).pause())
+    await this.write('pauseQueue', queueName, (queue) => queue.pause())
   }
 
   /** Resume a previously paused queue. */
   async resumeQueue(queueName: string): Promise<void> {
-    await this.call('resumeQueue', queueName, () => this.queueFor(queueName).resume())
+    await this.write('resumeQueue', queueName, (queue) => queue.resume())
   }
 
   /**
@@ -694,8 +654,8 @@ export class QueueService {
   async retryJob(queueName: string, jobId: string): Promise<'retried' | 'missing' | 'not-failed'> {
     assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('retryJob', queueName, async (live) => {
-      const job = await this.queueFor(queueName).getJob(jobId)
+    return this.write('retryJob', queueName, async (queue, live) => {
+      const job = await queue.getJob(jobId)
       return job === undefined ? 'missing' : retryFailedJob(job, live)
     })
   }
@@ -714,8 +674,8 @@ export class QueueService {
   ): Promise<'removed' | 'missing' | 'not-removable'> {
     assertKeyString(jobId, 'jobId')
     if (isReservedJobId(jobId)) return 'missing'
-    return this.call('removeJob', queueName, async (live) => {
-      const job = await this.queueFor(queueName).getJob(jobId)
+    return this.write('removeJob', queueName, async (queue, live) => {
+      const job = await queue.getJob(jobId)
       return job === undefined ? 'missing' : removeSingleJob(job, live)
     })
   }
@@ -752,9 +712,7 @@ export class QueueService {
     request: BulkRequest
   ): Promise<BulkOutcome> {
     const act = bulkRunner(kind, request)
-    return this.call(`${kind}Failed`, queueName, (live, left) =>
-      act(this.queueFor(queueName), { live, left })
-    )
+    return this.write(`${kind}Failed`, queueName, (queue, live, left) => act(queue, { live, left }))
   }
 
   /** Return a read-only view of the cached queues. */

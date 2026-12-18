@@ -86,7 +86,7 @@ describe('QueueService.retryJob', () => {
     expect(job.retry).toHaveBeenCalledWith('failed')
   })
 
-  it.each(['completed', 'active', 'delayed', 'waiting', 'unknown'])(
+  it.each(['completed', 'active', 'delayed', 'waiting'])(
     'leaves a job that is %s untouched and says it is not failed',
     async (state) => {
       const service = makeService()
@@ -99,6 +99,17 @@ describe('QueueService.retryJob', () => {
       expect(job.retry).not.toHaveBeenCalled()
     }
   )
+
+  it('says a job BullMQ no longer knows is missing, and retries nothing', async () => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+    const job = jobIn('unknown')
+    queues[0]?.getJob.mockResolvedValue(job)
+
+    await expect(service.retryJob('email', '7')).resolves.toBe('missing')
+
+    expect(job.retry).not.toHaveBeenCalled()
+  })
 
   it('says a job that does not exist is missing, and retries nothing', async () => {
     const service = makeService()
@@ -173,7 +184,7 @@ describe('QueueService.retryJob', () => {
 })
 
 describe('QueueService.removeJob', () => {
-  it.each(['failed', 'completed', 'delayed', 'waiting'])(
+  it.each(['failed', 'completed', 'delayed', 'waiting', 'prioritized'])(
     'removes a %s job without its flow children and says so',
     async (state) => {
       const service = makeService()
@@ -187,7 +198,7 @@ describe('QueueService.removeJob', () => {
     }
   )
 
-  it.each(['active', 'prioritized', 'waiting-children', 'unknown'])(
+  it.each(['active', 'waiting-children'])(
     'leaves a job that is %s untouched and says it cannot be removed',
     async (state) => {
       const service = makeService()
@@ -200,6 +211,17 @@ describe('QueueService.removeJob', () => {
       expect(job.remove).not.toHaveBeenCalled()
     }
   )
+
+  it('says a job BullMQ no longer knows is missing, and removes nothing', async () => {
+    const service = makeService()
+    service.getOrCreateQueue('email')
+    const job = jobIn('unknown')
+    queues[0]?.getJob.mockResolvedValue(job)
+
+    await expect(service.removeJob('email', '7')).resolves.toBe('missing')
+
+    expect(job.remove).not.toHaveBeenCalled()
+  })
 
   it('says a job that does not exist is missing', async () => {
     const service = makeService()

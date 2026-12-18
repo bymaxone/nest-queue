@@ -274,7 +274,7 @@ describe('the schedule options that are getters on a class prototype', () => {
   it.each([
     ['every', 1000, {}],
     ['pattern', '* * * * *', {}],
-    ['endDate', new Date('2099-01-01T00:00:00Z'), { every: 1000 }],
+    ['endDate', '2099-01-01T00:00:00Z', { every: 1000 }],
     ['startDate', new Date('2098-01-01T00:00:00Z'), { every: 1000 }],
     ['limit', 5, { every: 1000 }],
     ['immediately', true, { every: 1000 }],

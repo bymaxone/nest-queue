@@ -7,7 +7,7 @@
  * @layer admin/services
  */
 
-import { HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import {
   BYMAX_QUEUE_RESOLVED_OPTIONS,
   QUEUE_ERROR_CODES,
@@ -16,6 +16,7 @@ import {
 } from '@bymax-one/nest-queue'
 
 import { hasLoneSurrogate } from '../../server/utils/assert-well-formed'
+import { logEvent, QUEUE_LOG_EVENTS, writeLog } from '../../server/utils/log-event'
 import { BYMAX_QUEUE_ADMIN_OPTIONS } from '../bymax-queue-admin.constants'
 import { MAX_JOB_ID_LENGTH } from '../constants/admin-defaults'
 import type {
@@ -25,14 +26,20 @@ import type {
 import type {
   BulkActionResult,
   DiscardFailedParams,
+  IQueueAdminAuditSink,
   QueueActionContext,
+  QueueAdminActor,
+  QueueAdminAuditAction,
+  QueueAdminAuditEvent,
   QueuePauseResult,
   RemoveJobResult,
   RequeueFailedParams,
   RetryJobResult
 } from '../types/admin.types'
+import { deliver } from '../utils/audit-trail'
 import { bounded } from '../utils/bounded'
-import { readBulkParams } from '../utils/bulk-params'
+import { readBulkParams, requestedDryRun } from '../utils/bulk-params'
+import { callTimeout } from '../utils/call-timeout'
 import { invalidQuery } from '../utils/params'
 
 /** How long after the service's own deadline a bulk call is still waited for. */
@@ -53,6 +60,63 @@ function isText(value: unknown): value is string {
   return typeof value === 'string' && value !== ''
 }
 
+/** Whether `value` is a non-empty, well-formed string of at most 255 characters. */
+function isBoundedText(value: unknown): value is string {
+  return isText(value) && value.length <= MAX_JOB_ID_LENGTH && !hasLoneSurrogate(value)
+}
+
+/** What an action tells the audit before it runs; `isDryRun` is what the caller asked for. */
+interface AuditedCall {
+  readonly action: QueueAdminAuditAction
+  readonly queueName: unknown
+  readonly jobId?: unknown
+  readonly context: QueueActionContext
+  readonly isDryRun: boolean
+}
+
+/** The library error code of a failure, or `null` for anything else. */
+function codeOf(error: unknown): string | null {
+  if (!(error instanceof QueueException)) return null
+  return (error.getResponse() as { error: { code: string } }).error.code
+}
+
+/** The call's actor as the host passed it, reduced to the two fields an event carries; or nothing. */
+function actorOf(context: unknown): QueueAdminActor | undefined {
+  const actor = (context as { actor?: unknown } | null | undefined)?.actor
+  const { id, tenantId } = (typeof actor === 'object' && actor !== null ? actor : {}) as {
+    id?: unknown
+    tenantId?: unknown
+  }
+  if (!isText(id) || (tenantId !== undefined && typeof tenantId !== 'string')) return undefined
+  return tenantId === undefined ? { id } : { id, tenantId }
+}
+
+/**
+ * The event of a call that has ended, or nothing when its actor was unusable (a refusal for that
+ * reason has no one to attribute). `actor` is the one read when the call was admitted, so a host
+ * that changes its context while the action runs cannot change who the event names. `count` is
+ * `undefined` for an action that failed.
+ */
+function auditEventOf(
+  call: AuditedCall,
+  actor: QueueAdminActor | undefined,
+  count: number | null | undefined,
+  errorCode: string | null | undefined
+): QueueAdminAuditEvent | undefined {
+  if (actor === undefined) return undefined
+  return Object.freeze({
+    action: call.action,
+    queueName: isBoundedText(call.queueName) ? call.queueName : null,
+    jobId: isBoundedText(call.jobId) ? call.jobId : null,
+    actor: Object.freeze(actor),
+    at: new Date().toISOString(),
+    phase: count === undefined ? 'failed' : 'completed',
+    affectedCount: count ?? null,
+    isDryRun: call.isDryRun,
+    errorCode: errorCode ?? null
+  })
+}
+
 /**
  * Administrative actions on declared, actionable queues.
  *
@@ -65,6 +129,8 @@ export class QueueActionsService {
   readonly #timeoutMs: number
   readonly #maxBulkSize: number
   readonly #bulkBackstopMs: number
+  readonly #audit: IQueueAdminAuditSink | undefined
+  readonly #logger = new Logger(QueueActionsService.name)
 
   constructor(
     @Inject(BYMAX_QUEUE_ADMIN_OPTIONS) options: ResolvedAdminOptions,
@@ -72,11 +138,13 @@ export class QueueActionsService {
     @Inject(BYMAX_QUEUE_RESOLVED_OPTIONS) module: ModuleOptionsView
   ) {
     this.#declared = new Map(options.queues.map((queue) => [queue.name, queue]))
-    this.#timeoutMs = options.timeoutMs ?? module.enqueueTimeoutMs
+    this.#timeoutMs = callTimeout(options.timeoutMs, module.enqueueTimeoutMs)
+    this.#audit = options.audit
     this.#maxBulkSize = options.maxBulkSize
-    // The service's own deadline ends a bulk call with what it did; this bound only backstops it and
-    // must pass later, or a batch that stopped in time would still be reported as a timeout.
-    this.#bulkBackstopMs = Math.max(this.#timeoutMs, module.enqueueTimeoutMs) + BULK_BACKSTOP_MS
+    // The library's own deadline ends a bulk call with what it did; this bound only backstops it and
+    // must pass later, or a batch that stopped in time would still be reported as a timeout. The
+    // admin deadline is never below the library's, so it is the longer of the two.
+    this.#bulkBackstopMs = this.#timeoutMs + BULK_BACKSTOP_MS
   }
 
   /**
@@ -89,11 +157,12 @@ export class QueueActionsService {
    *   `AUDIT_ACTOR_REQUIRED` (400); `CONNECTION_TIMEOUT` (503).
    */
   async pauseQueue(queueName: string, context: QueueActionContext): Promise<QueuePauseResult> {
-    const queue = this.#admit(queueName, context)
-    await bounded('pauseQueue', this.#timeoutMs, (step) =>
-      step(() => this.queues.pauseQueue(queue.name))
-    )
-    return { name: queue.name, isPaused: true }
+    return this.#act({ action: 'pause', queueName, context, isDryRun: false }, async (queue) => {
+      await bounded('pauseQueue', this.#timeoutMs, (step) =>
+        step(() => this.queues.pauseQueue(queue.name))
+      )
+      return { name: queue.name, isPaused: true }
+    })
   }
 
   /**
@@ -105,11 +174,12 @@ export class QueueActionsService {
    * @throws {QueueException} As {@link QueueActionsService.pauseQueue}.
    */
   async resumeQueue(queueName: string, context: QueueActionContext): Promise<QueuePauseResult> {
-    const queue = this.#admit(queueName, context)
-    await bounded('resumeQueue', this.#timeoutMs, (step) =>
-      step(() => this.queues.resumeQueue(queue.name))
-    )
-    return { name: queue.name, isPaused: false }
+    return this.#act({ action: 'resume', queueName, context, isDryRun: false }, async (queue) => {
+      await bounded('resumeQueue', this.#timeoutMs, (step) =>
+        step(() => this.queues.resumeQueue(queue.name))
+      )
+      return { name: queue.name, isPaused: false }
+    })
   }
 
   /**
@@ -129,16 +199,24 @@ export class QueueActionsService {
     jobId: string,
     context: QueueActionContext
   ): Promise<RetryJobResult> {
-    const queue = this.#admit(queueName, context)
-    const id = this.#jobId(jobId)
-    const outcome = await bounded('retryJob', this.#timeoutMs, (step) =>
-      step(() => this.queues.retryJob(queue.name, id))
+    const call: AuditedCall = { action: 'retry_job', queueName, jobId, context, isDryRun: false }
+    return this.#act(
+      call,
+      async (queue) => {
+        const id = this.#jobId(jobId)
+        const outcome = await bounded('retryJob', this.#timeoutMs, (step) =>
+          step(() => this.queues.retryJob(queue.name, id))
+        )
+        if (outcome === 'missing') {
+          throw refusal(QUEUE_ERROR_CODES.JOB_NOT_FOUND, HttpStatus.NOT_FOUND)
+        }
+        if (outcome === 'not-failed') {
+          throw refusal(QUEUE_ERROR_CODES.INVALID_JOB_STATE, HttpStatus.CONFLICT)
+        }
+        return { id, state: 'waiting' as const }
+      },
+      () => 1
     )
-    if (outcome === 'missing') throw refusal(QUEUE_ERROR_CODES.JOB_NOT_FOUND, HttpStatus.NOT_FOUND)
-    if (outcome === 'not-failed') {
-      throw refusal(QUEUE_ERROR_CODES.INVALID_JOB_STATE, HttpStatus.CONFLICT)
-    }
-    return { id, state: 'waiting' }
   }
 
   /**
@@ -159,21 +237,28 @@ export class QueueActionsService {
     jobId: string,
     context: QueueActionContext
   ): Promise<RemoveJobResult> {
-    const queue = this.#admit(queueName, context)
-    const id = this.#jobId(jobId)
-    const outcome = await bounded('removeJob', this.#timeoutMs, (step) =>
-      step(() => this.queues.removeJob(queue.name, id))
+    const call: AuditedCall = { action: 'remove_job', queueName, jobId, context, isDryRun: false }
+    return this.#act(
+      call,
+      async (queue) => {
+        const id = this.#jobId(jobId)
+        const outcome = await bounded('removeJob', this.#timeoutMs, (step) =>
+          step(() => this.queues.removeJob(queue.name, id))
+        )
+        if (outcome === 'not-removable') {
+          throw refusal(QUEUE_ERROR_CODES.INVALID_JOB_STATE, HttpStatus.CONFLICT)
+        }
+        return { id, status: outcome }
+      },
+      (result) => (result.status === 'removed' ? 1 : 0)
     )
-    if (outcome === 'not-removable') {
-      throw refusal(QUEUE_ERROR_CODES.INVALID_JOB_STATE, HttpStatus.CONFLICT)
-    }
-    return { id, status: outcome }
   }
 
   /**
    * Move the oldest failed jobs back to waiting, at most `limit` of them. A call that runs out of
-   * time after the first job moved returns what was done with `isComplete: false`; one that runs out
-   * before it is a `CONNECTION_TIMEOUT`.
+   * time after the first job moved returns what was done with `isComplete: false`, and with
+   * `isOutcomeKnown: false` when a later write was still in flight; one that runs out before it is a
+   * `CONNECTION_TIMEOUT`.
    *
    * @param queueName - A declared, actionable queue name.
    * @param params - `limit`, `olderThan` (an ISO 8601 instant) and `isDryRun`.
@@ -210,34 +295,81 @@ export class QueueActionsService {
   }
 
   /** One bulk action: admitted, its parameters read, then run under the call's own deadline. */
-  async #bulk(
+  #bulk(
     kind: 'requeue' | 'discard',
     queueName: string,
     params: unknown,
     context: QueueActionContext
   ): Promise<BulkActionResult> {
-    const queue = this.#admit(queueName, context)
-    const request = readBulkParams(
-      params,
-      this.#maxBulkSize,
-      Date.now(),
-      kind === 'requeue' ? 'olderThan' : 'olderThanMs'
+    const call: AuditedCall = {
+      action: kind === 'requeue' ? 'requeue_failed' : 'discard_failed',
+      queueName,
+      context,
+      isDryRun: requestedDryRun(params)
+    }
+    return this.#act(
+      call,
+      async (queue) => {
+        const request = readBulkParams(
+          params,
+          this.#maxBulkSize,
+          Date.now(),
+          kind === 'requeue' ? 'olderThan' : 'olderThanMs'
+        )
+        const outcome = await bounded(`${kind}Failed`, this.#bulkBackstopMs, (step) =>
+          step(() =>
+            this.queues.bulkFailed(queue.name, kind, {
+              limit: request.limit,
+              isDryRun: request.isDryRun,
+              ...(request.before === undefined ? {} : { before: request.before })
+            })
+          )
+        )
+        return {
+          name: queue.name,
+          affectedCount: outcome.affected,
+          remainingCount: outcome.remaining,
+          isComplete: outcome.isComplete,
+          isOutcomeKnown: outcome.isOutcomeKnown,
+          isDryRun: request.isDryRun
+        }
+      },
+      (result) => result.affectedCount
     )
-    const outcome = await bounded(`${kind}Failed`, this.#bulkBackstopMs, (step) =>
-      step(() =>
-        this.queues.bulkFailed(queue.name, kind, {
-          limit: request.limit,
-          isDryRun: request.isDryRun,
-          ...(request.before === undefined ? {} : { before: request.before })
-        })
+  }
+
+  /**
+   * Run one action between its admission and its audit record. Without a sink nothing runs. The
+   * record is written once the action has ended, refused or not, and waited for under the call's
+   * deadline; whatever the sink does, the caller gets the action's own result or error.
+   */
+  async #act<R>(
+    call: AuditedCall,
+    run: (queue: ResolvedAdminDeclaration) => Promise<R>,
+    countOf: (result: R) => number | null = () => null
+  ): Promise<R> {
+    const sink = this.#audit
+    if (sink === undefined) {
+      throw refusal(QUEUE_ERROR_CODES.ADMIN_ACTIONS_DISABLED, HttpStatus.SERVICE_UNAVAILABLE)
+    }
+    const actor = actorOf(call.context)
+    let count: number | null = null
+    let failure: { readonly code: string | null } | undefined
+    try {
+      const result = await run(this.#admit(call, actor))
+      count = countOf(result)
+      return result
+    } catch (error) {
+      failure = { code: codeOf(error) }
+      throw error
+    } finally {
+      const event = auditEventOf(
+        call,
+        actor,
+        failure === undefined ? count : undefined,
+        failure?.code
       )
-    )
-    return {
-      name: queue.name,
-      affectedCount: outcome.affected,
-      remainingCount: outcome.remaining,
-      isComplete: outcome.isComplete,
-      isDryRun: request.isDryRun
+      if (event !== undefined) await deliver(sink, event, this.#timeoutMs, this.#logger)
     }
   }
 
@@ -245,20 +377,28 @@ export class QueueActionsService {
    * The declaration an action may run on, checked in the order that leaks least: the name against
    * the declaration (404, nothing opened), then `isActionable` (409), then the actor (400).
    */
-  #admit(queueName: string, context: QueueActionContext): ResolvedAdminDeclaration {
-    const queue = this.#declared.get(queueName)
+  #admit(call: AuditedCall, actor: QueueAdminActor | undefined): ResolvedAdminDeclaration {
+    const queue = this.#declared.get(call.queueName as string)
     if (queue === undefined) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
     }
     if (!queue.isActionable) {
       throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE, HttpStatus.CONFLICT)
     }
-    const actor = (context as { actor?: unknown } | null | undefined)?.actor
-    const { id, tenantId } = (typeof actor === 'object' && actor !== null ? actor : {}) as {
-      id?: unknown
-      tenantId?: unknown
-    }
-    if (!isText(id) || (tenantId !== undefined && typeof tenantId !== 'string')) {
+    if (actor === undefined) {
+      writeLog(
+        this.#logger,
+        'warn',
+        logEvent(
+          QUEUE_LOG_EVENTS.ADMIN_ACTOR_REFUSED,
+          'An administration action had no usable actor',
+          {
+            action: call.action,
+            queue: queue.name,
+            code: QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED
+          }
+        )
+      )
       throw refusal(QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED, HttpStatus.BAD_REQUEST)
     }
     return queue
@@ -266,7 +406,7 @@ export class QueueActionsService {
 
   /** A job id of the caller's, or `INVALID_QUERY`. */
   #jobId(jobId: unknown): string {
-    if (!isText(jobId) || jobId.length > MAX_JOB_ID_LENGTH || hasLoneSurrogate(jobId)) {
+    if (!isBoundedText(jobId)) {
       throw invalidQuery('jobId')
     }
     return jobId

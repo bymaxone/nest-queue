@@ -6,6 +6,7 @@
  */
 
 import type { QueueException, QueueService } from '@bymax-one/nest-queue'
+import type { IQueueAdminAuditSink } from '../types/admin.types'
 import { resolveAdminOptions } from '../config/resolve-admin-options'
 import { QueueActionsService } from './queue-actions.service'
 
@@ -14,7 +15,8 @@ const ACTOR = { actor: { id: 'ops-1', tenantId: 't1' } }
 /** The stand-in `QueueService` and the service over it, with `email` actionable and `sms` not. */
 function build(
   timeoutMs = 5000,
-  enqueueTimeoutMs = 5000
+  enqueueTimeoutMs = Math.min(5000, timeoutMs),
+  audit: IQueueAdminAuditSink = { record: jest.fn() }
 ): {
   service: QueueActionsService
   queues: Record<'pauseQueue' | 'resumeQueue' | 'retryJob' | 'removeJob' | 'bulkFailed', jest.Mock>
@@ -24,14 +26,20 @@ function build(
     resumeQueue: jest.fn().mockResolvedValue(undefined),
     retryJob: jest.fn().mockResolvedValue('retried'),
     removeJob: jest.fn().mockResolvedValue('removed'),
-    bulkFailed: jest.fn().mockResolvedValue({ affected: 3, remaining: 2, isComplete: false })
+    bulkFailed: jest.fn().mockResolvedValue({
+      affected: 3,
+      remaining: 2,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   }
   const resolved = resolveAdminOptions({
     queues: [
       { name: 'email', label: 'E-mail', isActionable: true },
       { name: 'sms', label: 'SMS' }
     ],
-    timeoutMs
+    timeoutMs,
+    audit
   })
   const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
     enqueueTimeoutMs
@@ -309,7 +317,8 @@ describe('the deadline', () => {
 
   it('falls back to the module deadline when the options gave none', async () => {
     const resolved = resolveAdminOptions({
-      queues: [{ name: 'email', label: 'E', isActionable: true }]
+      queues: [{ name: 'email', label: 'E', isActionable: true }],
+      audit: { record: jest.fn() }
     })
     const queues = { pauseQueue: jest.fn().mockReturnValue(new Promise(() => undefined)) }
     const service = new QueueActionsService(resolved, queues as unknown as QueueService, {
@@ -336,9 +345,31 @@ describe.each([
       affectedCount: 3,
       remainingCount: 2,
       isComplete: false,
+      isOutcomeKnown: true,
       isDryRun: true
     })
     expect(queues.bulkFailed).toHaveBeenCalledWith('email', kind, { limit: 10, isDryRun: true })
+  })
+
+  it('says in the serialized result that a write was still in flight at the deadline', async () => {
+    const { service, queues } = build()
+    queues.bulkFailed.mockResolvedValue({
+      affected: 500,
+      remaining: 700,
+      isComplete: false,
+      isOutcomeKnown: false
+    })
+
+    const result = await service[method]('email', { limit: 1000, isDryRun: false }, ACTOR)
+
+    expect(JSON.parse(JSON.stringify(result))).toStrictEqual({
+      name: 'email',
+      affectedCount: 500,
+      remainingCount: 700,
+      isComplete: false,
+      isOutcomeKnown: false,
+      isDryRun: false
+    })
   })
 
   it('defaults the limit to maxBulkSize and a real run', async () => {
@@ -364,10 +395,10 @@ describe.each([
     expect((await detailsOf(service[method]('email', {}, ACTOR))).operation).toBe(method)
   })
 
-  it('stops waiting at the longer of the two deadlines plus one second, and not before', async () => {
+  it('stops waiting one second after the admin deadline, and not before', async () => {
     jest.useFakeTimers()
     try {
-      const { service, queues } = build(100, 300)
+      const { service, queues } = build(300, 100)
       queues.bulkFailed.mockReturnValue(new Promise(() => undefined))
       let code = ''
       const run = service[method]('email', {}, ACTOR).catch((err: unknown) => {
@@ -435,7 +466,7 @@ describe.each([
       () =>
         new Promise((resolve) => {
           setTimeout(() => {
-            resolve({ affected: 1, remaining: 0, isComplete: false })
+            resolve({ affected: 1, remaining: 0, isComplete: false, isOutcomeKnown: true })
           }, 50)
         })
     )

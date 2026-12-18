@@ -94,7 +94,7 @@ function build(
     prefix: 'bull',
     flows: { enabled: true },
     metrics: { enabled: false },
-    enqueueTimeoutMs: 5000,
+    enqueueTimeoutMs: Math.min(5000, options.timeoutMs ?? 5000),
     ...module
   }
   const service = new QueueInspectionService(
@@ -137,6 +137,7 @@ describe('describeConfig', () => {
       maxStackFrames: 50,
       maxStackTraces: 3,
       timeoutMs: 5000,
+      isAuditConfigured: false,
       maxPayloadKeys: 50,
       queues: [
         { name: 'email', label: 'E-mail', isActionable: false },
@@ -144,6 +145,25 @@ describe('describeConfig', () => {
       ]
     })
     expect(JSON.stringify(config)).not.toContain('SECRET')
+  })
+
+  it('says whether an audit sink is bound', () => {
+    expect(build({ audit: { record: () => undefined } }).service.describeConfig()).toMatchObject({
+      isAuditConfigured: true
+    })
+  })
+
+  it('is refused at boot with a timeout below the module write bound', () => {
+    let thrown: unknown
+    try {
+      build({ timeoutMs: 100 }, { enqueueTimeoutMs: 5000 })
+    } catch (err) {
+      thrown = err
+    }
+
+    expect((thrown as QueueException).getResponse()).toMatchObject({
+      error: { code: 'queue.admin_timeout_too_short' }
+    })
   })
 
   it('reports the deadline the options gave', () => {
@@ -488,69 +508,6 @@ describe('listJobs', () => {
     const page = await service.listJobs('email', { state: 'failed', limit: 3 })
 
     expect(JSON.stringify(page)).not.toContain('MARKER')
-  })
-})
-
-describe('getJob', () => {
-  it('describes the job and its payload without returning either', async () => {
-    const { service } = build()
-
-    const found = await service.getJob('email', '1')
-
-    expect(found).toMatchObject({
-      id: '1',
-      state: 'failed',
-      payload: { keyNames: ['email'], isKeyListTruncated: false },
-      stackTraces: [['Error: boom', ' at x']]
-    })
-    expect(JSON.stringify(found)).not.toContain('MARKER')
-  })
-
-  it('reports a state BullMQ cannot name as unknown', async () => {
-    const { service, queues } = build()
-    queues.getJob.mockResolvedValue(job(1, { getState: jest.fn().mockResolvedValue('gone') }))
-
-    expect((await service.getJob('email', '1')).state).toBe('unknown')
-  })
-
-  it('reports a job that does not exist as not found', async () => {
-    const { service, queues } = build()
-    queues.getJob.mockResolvedValue(null)
-
-    expect(await failure(service.getJob('email', '9'))).toStrictEqual({
-      code: 'queue.job_not_found',
-      status: 404
-    })
-  })
-
-  it('reports a failed state read as unavailable, without its text', async () => {
-    const { service, queues } = build()
-    queues.getJob.mockResolvedValue(
-      job(1, { getState: jest.fn().mockRejectedValue(new Error('x')) })
-    )
-
-    expect((await failure(service.getJob('email', '1'))).code).toBe('queue.connection_timeout')
-  })
-
-  it.each([undefined, 7, '', 'x'.repeat(256)])('refuses the job id %p', async (id) => {
-    const { service, queues } = build()
-
-    expect(await failure(service.getJob('email', id as string))).toStrictEqual({
-      code: 'queue.invalid_query',
-      status: 400
-    })
-    expect(queues.getJob).not.toHaveBeenCalled()
-  })
-
-  /** An ill-formed id is a bad request like every other refused input, not a configuration fault. */
-  it('refuses a job id holding a lone surrogate as an invalid query', async () => {
-    const { service, queues } = build()
-
-    expect(await failure(service.getJob('email', 'a\uD800b'))).toMatchObject({
-      code: 'queue.invalid_query',
-      status: 400
-    })
-    expect(queues.getJob).not.toHaveBeenCalled()
   })
 })
 

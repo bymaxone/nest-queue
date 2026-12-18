@@ -4,6 +4,7 @@
  * @layer admin/utils
  */
 
+import { readInstant } from '../../server/utils/read-instant'
 import { invalidQuery, readLimit, readParam } from './params'
 
 /** The parameters of a bulk action, validated. */
@@ -17,34 +18,27 @@ export interface BulkParams {
 }
 
 /**
- * A date, or a date and a time with its offset: the only forms of an instant that are read. The
- * hour, minute and second are bounded here; the calendar day is checked against a rebuilt date.
+ * Whether the caller asked for a dry run, read without validating anything else, so that a call
+ * refused before its parameters are read still says what it asked for. Anything that is not an own
+ * `isDryRun` of `true`, including a value that cannot be read and a `params` that is not an
+ * object, is `false`.
  */
-const INSTANT =
-  /^((?!0000)\d{4}-\d\d-\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?)(?:Z|([+-])([01]\d):([0-5]\d)))?$/u
-
-/** The greatest offset from UTC in use, in minutes. */
-const MAX_OFFSET_MINUTES = 14 * 60
-
-/**
- * The ISO 8601 instant of `value` in epoch milliseconds, or `INVALID_QUERY`.
- *
- * A date alone is UTC midnight; a time must carry `Z` or `±hh:mm`, so the cutoff never depends on
- * the server's zone. `2026-02-30` is refused, not moved to March.
- */
-function readInstant(value: unknown): number {
-  if (typeof value !== 'string') throw invalidQuery('olderThan')
-  const match = INSTANT.exec(value) as [string, string, string?, string?, string?, string?] | null
-  if (match === null) throw invalidQuery('olderThan')
-  const [, date, time = '00:00', sign, hours, minutes] = match
-  const wall = Date.parse(`${date}T${time}Z`)
-  const offset =
-    sign === undefined ? 0 : Number(`${sign}1`) * (Number(hours) * 60 + Number(minutes))
-  const isDay = !Number.isNaN(wall) && new Date(wall).toISOString().startsWith(date)
-  if (!isDay || Math.abs(offset) > MAX_OFFSET_MINUTES) {
-    throw invalidQuery('olderThan')
+export function requestedDryRun(params: unknown): boolean {
+  try {
+    return (
+      Object.hasOwn(params as object, 'isDryRun') &&
+      (params as Record<string, unknown>).isDryRun === true
+    )
+  } catch {
+    return false
   }
-  return wall - offset * 60_000
+}
+
+/** The ISO 8601 instant of `value` in epoch milliseconds, or `INVALID_QUERY`. */
+function requireInstant(value: unknown): number {
+  const instant = readInstant(value)
+  if (instant === undefined) throw invalidQuery('olderThan')
+  return instant
 }
 
 /** The age in milliseconds of `value`, or `INVALID_QUERY`. */
@@ -77,6 +71,6 @@ export function readBulkParams(
   if (dry !== undefined && typeof dry !== 'boolean') throw invalidQuery('isDryRun')
   const raw = readParam(params, cutoff)
   let before: number | undefined
-  if (raw !== undefined) before = cutoff === 'olderThan' ? readInstant(raw) : now - readAge(raw)
+  if (raw !== undefined) before = cutoff === 'olderThan' ? requireInstant(raw) : now - readAge(raw)
   return { limit, before, isDryRun: dry === true }
 }

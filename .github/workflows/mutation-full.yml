@@ -46,8 +46,8 @@ jobs:
       inventory: enforce
       # NestJS 12 is ESM-only, so every Jest run needs this flag, the inventory's included.
       inventory-node-options: --experimental-vm-modules
-      # Four shards of two workers each. A worker grows to several GiB over a long run, so the workers
+      # Eight shards of two workers each. A worker grows to several GiB over a long run, so the workers
       # of one shard must fit one runner. The count and the concurrency are passed here, not written
       # into stryker.config.json, which the per-push incremental job and local runs share.
-      shards: 4
+      shards: 8
       concurrency: 2

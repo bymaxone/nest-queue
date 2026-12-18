@@ -11,7 +11,7 @@ import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { Module } from '@nestjs/common'
 import type { INestApplicationContext } from '@nestjs/common'
-import { UnrecoverableError } from 'bullmq'
+import { Queue, UnrecoverableError } from 'bullmq'
 import type { QueueException } from '@bymax-one/nest-queue'
 import { BymaxQueueModule, QueueService, WorkerRegistry } from '@bymax-one/nest-queue'
 import {
@@ -19,6 +19,7 @@ import {
   QueueActionsService,
   QueueInspectionService
 } from '@bymax-one/nest-queue/admin'
+import type { QueueAdminAuditEvent } from '@bymax-one/nest-queue/admin'
 import { startRedisContainer, type RedisContainer } from './setup/testcontainers'
 
 @Module({})
@@ -32,7 +33,8 @@ const QUEUES = [
   'act-pause',
   'act-exhausted',
   'act-bulk',
-  'act-discard'
+  'act-discard',
+  'act-transient'
 ]
 
 let redis: RedisContainer
@@ -40,6 +42,7 @@ let app: INestApplicationContext
 let queues: QueueService
 let inspection: QueueInspectionService
 let actions: QueueActionsService
+const audited: QueueAdminAuditEvent[] = []
 
 /** Poll `predicate` until it is truthy or the timeout elapses. */
 async function waitFor(predicate: () => Promise<boolean>, timeoutMs = 15_000): Promise<void> {
@@ -74,6 +77,11 @@ beforeAll(async () => {
       imports: [
         BymaxQueueModule.forRoot({ connection: { url: redis.url } }),
         BymaxQueueAdminModule.forRoot({
+          audit: {
+            record: (event): void => {
+              audited.push(event)
+            }
+          },
           queues: [
             ...QUEUES.map((name) => ({ name, label: name, isActionable: true })),
             { name: 'act-readonly', label: 'read only' }
@@ -196,6 +204,21 @@ describe('E2E — pauseQueue and resumeQueue', () => {
     expect((await inspection.getQueue('act-pause')).isPaused).toBe(false)
   })
 
+  it('hands the audit sink one event per action, refusals included', async () => {
+    audited.length = 0
+
+    await actions.pauseQueue('act-pause', ACTOR)
+    await actions.resumeQueue('act-pause', ACTOR)
+    await codeOf(actions.pauseQueue('act-readonly', ACTOR))
+
+    expect(audited.map((e) => [e.action, e.queueName, e.phase, e.errorCode])).toStrictEqual([
+      ['pause', 'act-pause', 'completed', null],
+      ['resume', 'act-pause', 'completed', null],
+      ['pause', 'act-readonly', 'failed', 'queue.queue_not_actionable']
+    ])
+    expect(audited.every((e) => e.actor.id === 'ops-1')).toBe(true)
+  })
+
   it('opens nothing for a name nobody declared', async () => {
     const before = queues.getCachedQueues().size
 
@@ -204,6 +227,30 @@ describe('E2E — pauseQueue and resumeQueue', () => {
 
     expect(queues.getCachedQueues().size).toBe(before)
     expect(queues.getCachedQueues().has('act-typo')).toBe(false)
+  })
+
+  it('acts on a declared queue this process never opened, through a queue it closes again', async () => {
+    const outside = new Queue('act-transient', { connection: { url: redis.url } })
+    try {
+      const job = await outside.add('task', {}, { priority: 5 })
+      const id = String(job.id)
+      const before = queues.getCachedQueues().size
+      expect(await outside.getJobState(id)).toBe('prioritized')
+
+      await actions.pauseQueue('act-transient', ACTOR)
+      expect(await outside.isPaused()).toBe(true)
+      await actions.resumeQueue('act-transient', ACTOR)
+      expect(await outside.isPaused()).toBe(false)
+      await expect(actions.removeJob('act-transient', id, ACTOR)).resolves.toMatchObject({
+        status: 'removed'
+      })
+
+      expect(await outside.getJob(id)).toBeUndefined()
+      expect(queues.getCachedQueues().size).toBe(before)
+      expect(queues.getCachedQueues().has('act-transient')).toBe(false)
+    } finally {
+      await outside.close()
+    }
   })
 
   it('refuses a queue declared without isActionable, and touches nothing', async () => {
@@ -264,6 +311,7 @@ describe('E2E — requeueFailed', () => {
       affectedCount: 3,
       remainingCount: 2,
       isComplete: false,
+      isOutcomeKnown: true,
       isDryRun: true
     })
     expect(real).toStrictEqual({ ...dry, isDryRun: false })

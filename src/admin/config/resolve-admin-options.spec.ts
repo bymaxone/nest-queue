@@ -53,6 +53,7 @@ describe('resolveAdminOptions', () => {
       maxStackFrames: 50,
       maxStackTraces: 3,
       timeoutMs: undefined,
+      audit: undefined,
       isGlobal: false
     })
   })
@@ -68,6 +69,7 @@ describe('resolveAdminOptions', () => {
       maxStackFrames: 5,
       maxStackTraces: 0,
       timeoutMs: 3000,
+      audit: { record: jest.fn() },
       isGlobal: true
     }
 
@@ -243,5 +245,24 @@ describe('resolveAdminOptions', () => {
     expect(refusal({ queues, [key]: value }).reason).toBe(
       `BymaxQueueAdminModule: ${key} must be a whole number from ${String(min)} to ${String(max)}`
     )
+  })
+})
+
+describe('the audit option', () => {
+  it.each([null, 'sink', 42, [], {}, { record: 'no' }])('refuses %p as a sink', (audit) => {
+    expect(refusal({ queues, audit }).reason).toBe(
+      'BymaxQueueAdminModule: audit must be an object with a record function'
+    )
+  })
+
+  it('accepts a class instance whose record is on its prototype', () => {
+    class Sink {
+      record(): void {
+        return undefined
+      }
+    }
+    const audit = new Sink()
+
+    expect(resolveAdminOptions({ queues, audit }).audit).toBe(audit)
   })
 })

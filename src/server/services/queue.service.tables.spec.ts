@@ -4,7 +4,7 @@
  * @layer server/services
  */
 
-import { REPEAT_OPTION_TABLE } from './queue.service'
+import { REPEAT_OPTION_TABLE } from '../utils/repeat-options'
 
 describe('the options of a repeat', () => {
   it('names every option a repeat can carry', () => {

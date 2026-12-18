@@ -31,7 +31,9 @@ describe('QUEUE_ERROR_MESSAGES', () => {
       'queue.limit_exceeded': 'Limit exceeded',
       'queue.invalid_job_state': 'Job is not in a state this action accepts',
       'queue.queue_not_actionable': 'Queue does not allow actions',
-      'queue.audit_actor_required': 'An actor is required'
+      'queue.audit_actor_required': 'An actor is required',
+      'queue.admin_actions_disabled': 'Administration actions need an audit sink',
+      'queue.admin_timeout_too_short': 'The admin timeout is below the enqueue timeout'
     })
   })
 })

@@ -51,9 +51,13 @@ import type {
 
 import type {
   BymaxQueueAdminModule,
+  BymaxQueueAdminModuleOptions,
+  IQueueAdminAuditSink,
   QueueActionContext,
   QueueActionsService,
   QueueAdminActor,
+  QueueAdminAuditAction,
+  QueueAdminAuditEvent,
   QueueAdminConfig,
   QueueAdminDeclaration,
   QueueAdminDefaultJobPolicy,
@@ -451,6 +455,35 @@ export type _AdminActorShape = Expect<
 export type _AdminContextShape = Expect<
   Equal<QueueActionContext, { readonly actor: QueueAdminActor }>
 >
+export type _AdminAuditEvent = Expect<
+  Equal<
+    QueueAdminAuditEvent,
+    {
+      readonly action: QueueAdminAuditAction
+      readonly queueName: string | null
+      readonly jobId: string | null
+      readonly actor: QueueAdminActor
+      readonly at: string
+      readonly phase: 'completed' | 'failed'
+      readonly affectedCount: number | null
+      readonly isDryRun: boolean
+      readonly errorCode: string | null
+    }
+  >
+>
+export type _AdminAuditAction = Expect<
+  Equal<
+    QueueAdminAuditAction,
+    'pause' | 'resume' | 'retry_job' | 'remove_job' | 'requeue_failed' | 'discard_failed'
+  >
+>
+export type _AdminAuditSink = Expect<
+  Equal<IQueueAdminAuditSink['record'], (event: QueueAdminAuditEvent) => void | Promise<void>>
+>
+export type _AdminAuditOption = Expect<
+  Equal<BymaxQueueAdminModuleOptions['audit'], IQueueAdminAuditSink | undefined>
+>
+export type _AdminConfigAudit = Expect<Equal<QueueAdminConfig['isAuditConfigured'], boolean>>
 export type _AdminPause = Expect<
   Equal<ReturnType<QueueActionsService['pauseQueue']>, Promise<QueuePauseResult>>
 >
@@ -507,6 +540,7 @@ export type _AdminBulkResult = Expect<
       readonly affectedCount: number
       readonly remainingCount: number
       readonly isComplete: boolean
+      readonly isOutcomeKnown: boolean
       readonly isDryRun: boolean
     }
   >

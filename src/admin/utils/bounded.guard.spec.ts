@@ -4,6 +4,7 @@
  * @layer admin/utils
  */
 
+import { QueueException } from '@bymax-one/nest-queue'
 import { bounded } from './bounded'
 import * as guard from '../../server/connection/prototype-guard'
 
@@ -22,5 +23,24 @@ describe('bounded and the prototype guard', () => {
     await bounded('op', 1000, () => Promise.resolve(1))
 
     expect(spy).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses a call while Object.prototype carries a planted key, and runs nothing', async () => {
+    const run = jest.fn().mockResolvedValue(1)
+    Object.defineProperty(Object.prototype, 'planted', {
+      value: 1,
+      configurable: true,
+      enumerable: false
+    })
+    try {
+      const failure = await bounded('op', 1000, run).catch((error: unknown) => error)
+
+      expect(failure).toBeInstanceOf(QueueException)
+      expect((failure as QueueException).getResponse()).toMatchObject({
+        error: { code: 'queue.invalid_options' }
+      })
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'planted')
+    }
   })
 })

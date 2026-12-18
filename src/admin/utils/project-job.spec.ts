@@ -290,9 +290,15 @@ describe('detail', () => {
       isStackTruncated: true,
       progress: 40,
       parent: null,
-      backoff: { type: 'fixed', delayMs: 200 },
+      backoff: { delayMs: 200 },
       payload: { keyNames: ['email', 'other'], isKeyListTruncated: true }
     })
+  })
+
+  it('carries the retry delay of a backoff and never its type, which a host names freely', () => {
+    const job = jobWith({ opts: { backoff: { type: 'my-strategy', delay: 700 } } })
+
+    expect(detail(job, 'failed', limits).backoff).toStrictEqual({ delayMs: 700 })
   })
 
   it('reports no backoff, no progress number and no stacks', () => {

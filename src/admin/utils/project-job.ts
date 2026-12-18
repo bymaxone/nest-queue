@@ -177,7 +177,7 @@ export function detail(
     isStackTruncated: stacks.isTruncated,
     progress: typeof job.progress === 'number' ? job.progress : null,
     parent: parentOf(job, limits.prefix),
-    backoff: backoff === null ? null : { type: backoff.type, delayMs: backoff.delayMs },
+    backoff: backoff === null ? null : { delayMs: backoff.delayMs },
     payload: describePayload(job.data, limits.maxPayloadKeys)
   }
 }

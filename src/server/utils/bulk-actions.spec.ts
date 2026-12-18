@@ -57,7 +57,12 @@ describe('requeueFailedJobs', () => {
 
     const outcome = await requeueFailedJobs(queue, { limit: 3, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 3, remaining: 2, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 3,
+      remaining: 2,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
     expect(jobs.map((job) => job.retry.mock.calls.length)).toStrictEqual([1, 1, 1, 0, 0])
   })
 
@@ -66,7 +71,12 @@ describe('requeueFailedJobs', () => {
 
     const outcome = await requeueFailedJobs(queue, { limit: 2, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 0, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 0,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
   })
 
   it('takes only the jobs that finished at or before the cutoff', async () => {
@@ -75,7 +85,12 @@ describe('requeueFailedJobs', () => {
 
     const outcome = await requeueFailedJobs(queue, { limit: 10, before: 20, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 1, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 1,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
     expect(jobs[2]?.retry).not.toHaveBeenCalled()
   })
 
@@ -132,7 +147,12 @@ describe('requeueFailedJobs', () => {
 
       const outcome = await requeueFailedJobs(queue, { limit: 3, isDryRun }, OPEN)
 
-      expect(outcome).toStrictEqual({ affected: 3, remaining: 1, isComplete: false })
+      expect(outcome).toStrictEqual({
+        affected: 3,
+        remaining: 1,
+        isComplete: false,
+        isOutcomeKnown: true
+      })
       expect(jobs.some((job) => job.retry.mock.calls.length > 0)).toBe(!isDryRun)
     })
   })
@@ -154,7 +174,12 @@ describe('requeueFailedJobs', () => {
       { live: () => true, left: () => left }
     )
 
-    expect(outcome).toStrictEqual({ affected: 3, remaining: 47, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 3,
+      remaining: 47,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
     expect(jobs.filter((job) => job.retry.mock.calls.length > 0)).toHaveLength(3)
   })
 
@@ -173,7 +198,12 @@ describe('requeueFailedJobs', () => {
       { live: () => isLive, left: () => 10_000 }
     )
 
-    expect(outcome).toStrictEqual({ affected: 1, remaining: 4, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 1,
+      remaining: 4,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
     expect(jobs[1]?.retry).not.toHaveBeenCalled()
   })
 
@@ -184,7 +214,12 @@ describe('requeueFailedJobs', () => {
 
     const outcome = await requeueFailedJobs(queue, { limit: 2, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 3, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 3,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
   })
 
   it('starts no write for a caller that is no longer waiting', async () => {
@@ -223,7 +258,12 @@ describe('discardFailedJobs', () => {
 
     const outcome = await discardFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 0, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 0,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
   })
 
   it('looks for one more matching job when the limit was reached', async () => {
@@ -231,7 +271,12 @@ describe('discardFailedJobs', () => {
 
     const outcome = await discardFailedJobs(queue, { limit: 2, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 2, remaining: 1, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 2,
+      remaining: 1,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
     expect(getJobs).toHaveBeenCalledWith('failed', 0, 0, true)
   })
 
@@ -256,7 +301,12 @@ describe('discardFailedJobs', () => {
 
       const outcome = await discardFailedJobs(queue, { limit: 3, isDryRun }, OPEN)
 
-      expect(outcome).toStrictEqual({ affected: 3, remaining: 1, isComplete: false })
+      expect(outcome).toStrictEqual({
+        affected: 3,
+        remaining: 1,
+        isComplete: false,
+        isOutcomeKnown: true
+      })
       expect(clean).toHaveBeenCalledTimes(isDryRun ? 0 : 1)
     })
   })
@@ -267,7 +317,12 @@ describe('discardFailedJobs', () => {
 
     const outcome = await discardFailedJobs(queue, { limit: 5, isDryRun: false }, OPEN)
 
-    expect(outcome).toStrictEqual({ affected: 1, remaining: 3, isComplete: true })
+    expect(outcome).toStrictEqual({
+      affected: 1,
+      remaining: 3,
+      isComplete: true,
+      isOutcomeKnown: true
+    })
   })
 })
 
@@ -335,7 +390,12 @@ describe('discardFailedJobs in chunks', () => {
     )
 
     expect(clean).toHaveBeenCalledTimes(1)
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   })
 
   it('does not probe for leftovers once the time is spent, and says it is not complete', async () => {
@@ -352,7 +412,12 @@ describe('discardFailedJobs in chunks', () => {
       { live: () => true, left: () => left }
     )
 
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   })
 
   it('starts nothing for a caller that is no longer waiting', async () => {
@@ -393,7 +458,12 @@ describe('discardFailedJobs in chunks', () => {
     )
 
     expect(clean).toHaveBeenCalledTimes(1)
-    expect(outcome).toStrictEqual({ affected: 500, remaining: 400, isComplete: false })
+    expect(outcome).toStrictEqual({
+      affected: 500,
+      remaining: 400,
+      isComplete: false,
+      isOutcomeKnown: true
+    })
   })
 
   it('lets a failure of a later chunk reach the caller', async () => {
@@ -472,7 +542,7 @@ const LATE_STEPS: readonly [string, () => LateStep][] = [
           lookup.open('failed')
         },
         writes: () => first.retry.mock.calls.length + second.retry.mock.calls.length,
-        expected: { affected: 1, remaining: 1, isComplete: false }
+        expected: { affected: 1, remaining: 1, isComplete: false, isOutcomeKnown: false }
       }
     }
   ],
@@ -490,7 +560,7 @@ const LATE_STEPS: readonly [string, () => LateStep][] = [
           chunk.open(full)
         },
         writes: () => clean.mock.calls.length,
-        expected: { affected: 500, remaining: 700, isComplete: false }
+        expected: { affected: 500, remaining: 700, isComplete: false, isOutcomeKnown: false }
       }
     }
   ],
@@ -507,7 +577,7 @@ const LATE_STEPS: readonly [string, () => LateStep][] = [
           probe.open([])
         },
         writes: () => clean.mock.calls.length,
-        expected: { affected: 1, remaining: 2, isComplete: false }
+        expected: { affected: 1, remaining: 2, isComplete: false, isOutcomeKnown: true }
       }
     }
   ],
@@ -525,7 +595,7 @@ const LATE_STEPS: readonly [string, () => LateStep][] = [
           total.open(0)
         },
         writes: () => only.retry.mock.calls.length,
-        expected: { affected: 1, remaining: 1, isComplete: true }
+        expected: { affected: 1, remaining: 1, isComplete: true, isOutcomeKnown: true }
       }
     }
   ]
@@ -556,4 +626,19 @@ describe('a bulk write whose result has been returned', () => {
       expect(step.writes()).toBe(atResult)
     }
   )
+})
+
+describe('a dry run over a failed set that grew after it was counted', () => {
+  /** A job failing between the count and the read must not make the estimate negative. */
+  it.each([
+    ['requeueFailedJobs', requeueFailedJobs],
+    ['discardFailedJobs', discardFailedJobs]
+  ])('%s never reports a negative remaining count', async (_name, run) => {
+    const { queue } = queueOf([failed(1)], { counts: [0] })
+
+    const outcome = await run(queue, { limit: 5, isDryRun: true }, OPEN)
+
+    expect(outcome.remaining).toBe(0)
+    expect(outcome.affected).toBe(1)
+  })
 })

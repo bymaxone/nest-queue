@@ -206,7 +206,9 @@ describe('README log events', () => {
       QUEUE_UNBOUNDED_RETRIES: 'warn',
       QUEUE_GUARD_REFUSED: 'error',
       QUEUE_JOB_DEFERRED_GUARD_REFUSED: 'warn',
-      QUEUE_JOB_FAILED: 'warn'
+      QUEUE_JOB_FAILED: 'warn',
+      QUEUE_AUDIT_RECORD_LOST: 'warn',
+      QUEUE_ADMIN_ACTOR_REFUSED: 'warn'
     })
   })
 })

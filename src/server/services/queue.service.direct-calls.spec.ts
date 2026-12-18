@@ -83,6 +83,10 @@ const GOOD = { limit: 5, isDryRun: true }
 type Call = (service: QueueService, value: unknown) => Promise<unknown>
 
 const NAME_CALLS: readonly [string, Call][] = [
+  [
+    'getOrCreateQueue',
+    (s, v): Promise<unknown> => Promise.resolve().then(() => s.getOrCreateQueue(v as string))
+  ],
   ['isPaused', (s, v): Promise<unknown> => s.isPaused(v as string)],
   ['getJobCounts', (s, v): Promise<unknown> => s.getJobCounts(v as string)],
   ['pauseQueue', (s, v): Promise<unknown> => s.pauseQueue(v as string)],

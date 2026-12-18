@@ -127,7 +127,7 @@ export interface JobDetail extends JobSummary {
   /** The parent job of a flow, or `null`. */
   readonly parent: { readonly queueName: string; readonly id: string } | null
   /** The retry delay the job was enqueued with, or `null`. */
-  readonly backoff: { readonly type: string; readonly delayMs: number } | null
+  readonly backoff: { readonly delayMs: number } | null
   /** `null` when the job's data is not a plain object or could not be measured. */
   readonly payload: JobPayloadDescription | null
 }
@@ -205,7 +205,7 @@ export interface QueueAdminConfig {
   readonly defaultPageSize: number
   /** The deepest a cursor may reach into a list. */
   readonly maxOffset: number
-  /** Most characters of `failedReason`. */
+  /** Most characters of `failedReason`, of one stack line and of a job or scheduler job name. */
   readonly maxFieldLength: number
   /** Most lines of one stack trace. */
   readonly maxStackFrames: number
@@ -213,6 +213,8 @@ export interface QueueAdminConfig {
   readonly maxStackTraces: number
   /** The deadline of one admin call. */
   readonly timeoutMs: number
+  /** Whether the host bound an audit sink; without one every action is refused. */
+  readonly isAuditConfigured: boolean
   /** Most payload key names `getJob` reports. */
   readonly maxPayloadKeys: number
   /** The declared queues, in declaration order. */
@@ -235,6 +237,50 @@ export interface QueueAdminActor {
 export interface QueueActionContext {
   /** The actor of the action. */
   readonly actor: QueueAdminActor
+}
+
+/** The action an audit event is about. */
+export type QueueAdminAuditAction =
+  'pause' | 'resume' | 'retry_job' | 'remove_job' | 'requeue_failed' | 'discard_failed'
+
+/**
+ * One record of an action's outcome, handed to the host's {@link IQueueAdminAuditSink} once the
+ * action has ended, refused or not. It names no job data, failed reason or stack, and the actor is
+ * the one the host passed.
+ */
+export interface QueueAdminAuditEvent {
+  /** The action. */
+  readonly action: QueueAdminAuditAction
+  /** The queue name as called, or `null` when it was not a bounded, well-formed string. */
+  readonly queueName: string | null
+  /** The job the action named, or `null` for a queue-wide action or an unusable id. */
+  readonly jobId: string | null
+  /** Who acted: the `id` and the `tenantId` of the call's actor, and nothing else of it. */
+  readonly actor: QueueAdminActor
+  /** ISO 8601 instant the outcome was recorded. */
+  readonly at: string
+  /** Whether the action ran to its answer (`completed`) or ended in an error (`failed`). */
+  readonly phase: 'completed' | 'failed'
+  /** The jobs the action changed, or `null` for pause, resume and a failed action. */
+  readonly affectedCount: number | null
+  /** Whether the call asked for a dry run. */
+  readonly isDryRun: boolean
+  /** The library error code a `failed` action ended with, or `null`. */
+  readonly errorCode: string | null
+}
+
+/**
+ * Where the host persists the record of every administration action. A throw, a rejection or no
+ * answer within the call's deadline loses that record, logs it, and never changes the action's
+ * result.
+ */
+export interface IQueueAdminAuditSink {
+  /**
+   * Record one event.
+   *
+   * @param event - A frozen object of its own, not reused.
+   */
+  record(event: QueueAdminAuditEvent): void | Promise<void>
 }
 
 /** What `pauseQueue` and `resumeQueue` report: the state the queue is in now. */
@@ -294,6 +340,13 @@ export interface BulkActionResult {
   readonly remainingCount: number
   /** `false` when matching jobs were left by the limit or by the deadline: call again. */
   readonly isComplete: boolean
+  /**
+   * `false` when the deadline ended while a later write was still in flight: that write may have
+   * applied, so `affectedCount` counts only writes known to have finished (a lower bound) and
+   * `remainingCount` is an upper bound. The unknown part is one job for a requeue and at most one
+   * chunk of 500 for a discard. Re-read the failed set before you decide what to do next.
+   */
+  readonly isOutcomeKnown: boolean
   /** Whether nothing was written. */
   readonly isDryRun: boolean
 }
