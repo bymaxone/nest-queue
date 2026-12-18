@@ -5,7 +5,7 @@
  */
 
 import type { Logger } from '@nestjs/common'
-import { deliver } from './audit-trail'
+import { deliver, sinkWaitMs } from './audit-trail'
 import type { QueueAdminAuditEvent } from '../types/admin.types'
 
 const EVENT: QueueAdminAuditEvent = {
@@ -51,5 +51,22 @@ describe('deliver', () => {
 
     expect(warn).toHaveBeenCalledTimes(1)
     expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
+describe('sinkWaitMs', () => {
+  it('is what is left of the deadline', () => {
+    expect(sinkWaitMs(5000, 1000)).toBe(4000)
+  })
+
+  it('is the floor when little is left, none is left or the deadline has passed', () => {
+    expect(sinkWaitMs(1050, 1000)).toBe(100)
+    expect(sinkWaitMs(1000, 1000)).toBe(100)
+    expect(sinkWaitMs(900, 1000)).toBe(100)
+  })
+
+  it('is exactly the floor at the point where what is left equals it', () => {
+    expect(sinkWaitMs(1100, 1000)).toBe(100)
+    expect(sinkWaitMs(1101, 1000)).toBe(101)
   })
 })

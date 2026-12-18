@@ -36,7 +36,7 @@ import type {
   RequeueFailedParams,
   RetryJobResult
 } from '../types/admin.types'
-import { deliver } from '../utils/audit-trail'
+import { deliver, sinkWaitMs } from '../utils/audit-trail'
 import { bounded } from '../utils/bounded'
 import { readBulkParams, requestedDryRun } from '../utils/bulk-params'
 import { callTimeout } from '../utils/call-timeout'
@@ -353,6 +353,8 @@ export class QueueActionsService {
       throw refusal(QUEUE_ERROR_CODES.ADMIN_ACTIONS_DISABLED, HttpStatus.SERVICE_UNAVAILABLE)
     }
     const actor = actorOf(call.context)
+    const deadlineAt =
+      Date.now() + (call.action.endsWith('_failed') ? this.#bulkBackstopMs : this.#timeoutMs)
     let count: number | null = null
     let failure: { readonly code: string | null } | undefined
     try {
@@ -369,22 +371,27 @@ export class QueueActionsService {
         failure === undefined ? count : undefined,
         failure?.code
       )
-      if (event !== undefined) await deliver(sink, event, this.#timeoutMs, this.#logger)
+      if (event !== undefined) {
+        await deliver(sink, event, sinkWaitMs(deadlineAt, Date.now()), this.#logger)
+      }
     }
   }
 
   /**
    * The declaration an action may run on, checked in the order that leaks least: the name against
-   * the declaration (404, nothing opened), then `isActionable` (409), then the actor (400).
+   * the declaration (404, nothing opened), then `isActionable` (409), then the actor (400). A
+   * refusal for want of an actor has no event to carry it, because an event names its actor, so it
+   * is logged here: its action, the queue when declared, and the code it is refused with.
    */
   #admit(call: AuditedCall, actor: QueueAdminActor | undefined): ResolvedAdminDeclaration {
     const queue = this.#declared.get(call.queueName as string)
-    if (queue === undefined) {
-      throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND)
-    }
-    if (!queue.isActionable) {
-      throw refusal(QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE, HttpStatus.CONFLICT)
-    }
+    if (queue?.isActionable === true && actor !== undefined) return queue
+    const [code, status] =
+      queue === undefined
+        ? [QUEUE_ERROR_CODES.QUEUE_NOT_FOUND, HttpStatus.NOT_FOUND]
+        : !queue.isActionable
+          ? [QUEUE_ERROR_CODES.QUEUE_NOT_ACTIONABLE, HttpStatus.CONFLICT]
+          : [QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED, HttpStatus.BAD_REQUEST]
     if (actor === undefined) {
       writeLog(
         this.#logger,
@@ -392,16 +399,11 @@ export class QueueActionsService {
         logEvent(
           QUEUE_LOG_EVENTS.ADMIN_ACTOR_REFUSED,
           'An administration action had no usable actor',
-          {
-            action: call.action,
-            queue: queue.name,
-            code: QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED
-          }
+          { action: call.action, ...(queue === undefined ? {} : { queue: queue.name }), code }
         )
       )
-      throw refusal(QUEUE_ERROR_CODES.AUDIT_ACTOR_REQUIRED, HttpStatus.BAD_REQUEST)
     }
-    return queue
+    throw refusal(code, status)
   }
 
   /** A job id of the caller's, or `INVALID_QUERY`. */

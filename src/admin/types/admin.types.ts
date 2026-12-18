@@ -261,7 +261,10 @@ export interface QueueAdminAuditEvent {
   readonly at: string
   /** Whether the action ran to its answer (`completed`) or ended in an error (`failed`). */
   readonly phase: 'completed' | 'failed'
-  /** The jobs the action changed, or `null` for pause, resume and a failed action. */
+  /**
+   * The jobs the action changed, or that a dry run would change; `null` for pause, resume and a
+   * failed action.
+   */
   readonly affectedCount: number | null
   /** Whether the call asked for a dry run. */
   readonly isDryRun: boolean
@@ -271,8 +274,8 @@ export interface QueueAdminAuditEvent {
 
 /**
  * Where the host persists the record of every administration action. A throw, a rejection or no
- * answer within the call's deadline loses that record, logs it, and never changes the action's
- * result.
+ * answer loses that record, logs it, and never changes the action's result. The wait for the
+ * answer is what is left of the call's deadline when the action ends, and never less than 100 ms.
  */
 export interface IQueueAdminAuditSink {
   /**
