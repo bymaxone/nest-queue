@@ -527,4 +527,19 @@ describe('the wait for the sink', () => {
 
     expect(settled()).toBe(true)
   })
+
+  it('is what is left of the longer deadline a bulk action has, though its work was instant', async () => {
+    const { service } = build({ record: () => new Promise<void>(() => undefined) }, 2000)
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    let isSettled = false
+    void service.requeueFailed('email', {}, ACTOR).then(() => {
+      isSettled = true
+    })
+
+    await jest.advanceTimersByTimeAsync(2999)
+    expect(isSettled).toBe(false)
+    await jest.advanceTimersByTimeAsync(1)
+
+    expect(isSettled).toBe(true)
+  })
 })
