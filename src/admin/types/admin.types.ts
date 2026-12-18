@@ -261,7 +261,10 @@ export interface QueueAdminAuditEvent {
   readonly at: string
   /** Whether the action ran to its answer (`completed`) or ended in an error (`failed`). */
   readonly phase: 'completed' | 'failed'
-  /** The jobs the action changed, or `null` for pause, resume and a failed action. */
+  /**
+   * The jobs the action changed, or that a dry run would change; `null` for pause, resume and a
+   * failed action.
+   */
   readonly affectedCount: number | null
   /** Whether the call asked for a dry run. */
   readonly isDryRun: boolean

@@ -328,6 +328,42 @@ describe('the event of an action that ended in an error', () => {
     warn.mockRestore()
   })
 
+  it.each([
+    ['an undeclared queue', 'nowhere', 'queue.queue_not_found', null],
+    ['a read-only queue', 'sms', 'queue.queue_not_actionable', 'sms']
+  ])(
+    'warns of a call with no usable actor that is refused for %s, with the refusal it got',
+    async (_n, name, code, queue) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+      const { service } = build(recorder().sink)
+
+      expect(await codeOf(service.pauseQueue(name, { actor: { id: '' } }))).toBe(code)
+
+      expect(warn.mock.calls).toStrictEqual([
+        [
+          {
+            event: 'QUEUE_ADMIN_ACTOR_REFUSED',
+            message: 'An administration action had no usable actor',
+            action: 'pause',
+            ...(queue === null ? {} : { queue }),
+            code
+          }
+        ]
+      ])
+      warn.mockRestore()
+    }
+  )
+
+  it('does not warn of a call that has an actor, whatever it was refused for', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    const { service } = build(recorder().sink)
+
+    await codeOf(service.pauseQueue('nowhere', ACTOR))
+
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   it('records nothing for a call with no usable actor, and still refuses it', async () => {
     const { sink, events } = recorder()
     const { service } = build(sink)
@@ -447,5 +483,48 @@ describe('the deadline of a call', () => {
 
   it('is accepted when it equals the module write bound', () => {
     expect(bootError(2000, 2000)).toBeUndefined()
+  })
+})
+
+describe('the wait for the sink', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  /** A service whose pause takes `actionMs`, over a sink that never answers. */
+  function slowAction(actionMs: number): { settled: () => boolean; service: QueueActionsService } {
+    const { service, queues } = build({ record: () => new Promise<void>(() => undefined) }, 2000)
+    queues.pauseQueue.mockImplementation(
+      () => new Promise<void>((resolve) => setTimeout(resolve, actionMs))
+    )
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    let isSettled = false
+    void service.pauseQueue('email', ACTOR).then(() => {
+      isSettled = true
+    })
+    return { settled: () => isSettled, service }
+  }
+
+  it('is what is left of the call deadline, so a slow action and a silent sink end with it', async () => {
+    const { settled } = slowAction(1500)
+
+    await jest.advanceTimersByTimeAsync(1999)
+    expect(settled()).toBe(false)
+    await jest.advanceTimersByTimeAsync(1)
+
+    expect(settled()).toBe(true)
+  })
+
+  it('is never shorter than the floor, though the action used the whole deadline', async () => {
+    const { settled } = slowAction(1980)
+
+    await jest.advanceTimersByTimeAsync(2078)
+    expect(settled()).toBe(false)
+    await jest.advanceTimersByTimeAsync(2)
+
+    expect(settled()).toBe(true)
   })
 })

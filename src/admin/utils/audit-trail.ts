@@ -11,6 +11,18 @@ import { startWait } from '../../server/utils/bounded-wait'
 import { logEvent, QUEUE_LOG_EVENTS, writeLog } from '../../server/utils/log-event'
 import type { IQueueAdminAuditSink, QueueAdminAuditEvent } from '../types/admin.types'
 
+/**
+ * How long to wait for the sink: what is left of the call's deadline, but never less than
+ * 100 ms, so a call whose action used its whole deadline still gives the sink a
+ * moment to answer.
+ *
+ * @param deadlineAt - The epoch time in milliseconds at which the call's deadline passes.
+ * @param now - The current epoch time in milliseconds.
+ */
+export function sinkWaitMs(deadlineAt: number, now: number): number {
+  return Math.max(100, deadlineAt - now)
+}
+
 /** Calls the sink inside an async frame, so a synchronous throw becomes a rejection. */
 async function hand(sink: IQueueAdminAuditSink, event: QueueAdminAuditEvent): Promise<void> {
   await sink.record(event)
