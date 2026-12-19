@@ -31,7 +31,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 ### Changed
 
 - A host's own `connection.options.connectTimeout` or `commandTimeout` that Node would not honour is refused at boot with `queue.invalid_options`, naming the field: `NaN`, a negative or non-integer number, `Infinity`, or a value above 2^31 - 1. `connectTimeout: 0` is still accepted, since ioredis arms no connect timer for it. `commandTimeout: 0` is refused: ioredis arms a timer that fires at once, so every command failed after one millisecond. This is an added refusal of values that never worked as intended.
-- **Breaking:** a `Date` as a job scheduler's `endDate` is now refused with `INVALID_REPEAT_OPTIONS`; pass `date.toISOString()` or epoch milliseconds. A text `endDate` that has a time but no offset, or is in a lenient form such as `Jan 1 2099`, is refused too, because it was read in the server's time zone. Both were accepted before and BullMQ ran the scheduler to that moment, a `Date` through untyped code and an offset-less text because its type allows it. A number of epoch milliseconds and an ISO 8601 string ending in `Z` or a `±hh:mm` offset are accepted as before.
+- **Breaking:** a `Date` as a job scheduler's `endDate` is now refused with `INVALID_REPEAT_OPTIONS`; pass `date.toISOString()` or epoch milliseconds. A text `endDate` that has a time but no offset, or is in a lenient form such as `Jan 1 2099`, is refused too, because it was read in the server's time zone. Both were accepted before and BullMQ ran the scheduler up to that moment. A number of epoch milliseconds and an ISO 8601 string ending in `Z` or a `±hh:mm` offset are accepted as before.
 
 ### Fixed
 
