@@ -13,9 +13,9 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
-## [1.5.2] — 2026-12-16
+## [1.6.0] — 2026-12-16
 
-A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains three reads on `QueueService` and two error codes; nothing existing changes.
+A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains reads and writes on `QueueService`, error codes and log events, and some inputs that were accepted before are now refused (see _Changed_).
 
 ### Added
 
@@ -24,6 +24,14 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 - `QueueService.getDelayedRunAt(queueName, jobIds)` and the optional `delayUntil` (ISO 8601) on a delayed job's summary and detail. BullMQ keeps no run-at time on the job; it is the high bits of the job's score in the delayed set, which the new read converts to epoch milliseconds, and an end-to-end test on a real Redis pins it for a delayed add, a retry with backoff and `changeDelay`.
 - Error codes `queue.invalid_query` and `queue.limit_exceeded`, both HTTP 400, raised by the new reads for a malformed parameter or cursor and for a page larger than `maxPageSize`.
 - `QueueActionsService` (`pauseQueue`, `resumeQueue`, `retryJob`, `removeJob`) on queues declared with `isActionable: true`, each taking a trailing `{ actor }`. `QueueService` gains `retryJob` and `removeJob`. Error codes `queue.invalid_job_state` and `queue.queue_not_actionable` (409) and `queue.audit_actor_required` (400).
+- Bulk actions on the failed set: `QueueActionsService.requeueFailed` and `discardFailed` move or remove the oldest failed jobs, at most `limit` per call (default and ceiling `maxBulkSize`; a larger `limit` is `queue.limit_exceeded`, never clamped). A `requeueFailed` `olderThan` is an ISO 8601 date, or a date and time ending in `Z` or a `±hh:mm` offset; `discardFailed` takes `olderThanMs`. `isDryRun` counts and writes nothing. A call stopped by its deadline after its first write returns what was done with `isComplete: false`, a `remainingCount` and `isOutcomeKnown`, which is `false` while a later write may still have applied. The deadline is clamped to 2^31 - 1 ms, the longest delay Node honours, so a large `timeoutMs` can no longer end a bulk call after one millisecond.
+- A host audit sink, `IQueueAdminAuditSink` (`record(event)`), passed as `audit` to `BymaxQueueAdminModule.forRoot`. After every action that carries an actor, completed or failed, the library calls it once and waits for it for what is left of the call's deadline, never less than 100 ms. A sink that throws, rejects or does not answer loses that one record and logs `QUEUE_AUDIT_RECORD_LOST` (`action`, `state`); it never changes what the action returned. Without a sink every action is refused with `queue.admin_actions_disabled` (503) before anything is opened. At boot, an administration `timeoutMs` below the module's `enqueueTimeoutMs` is refused with `queue.admin_timeout_too_short`.
+- Log event `QUEUE_ADMIN_ACTOR_REFUSED` (warn), written when an action is called with no usable actor and refused, as `queue.audit_actor_required` or, when the queue check fails first, as `queue.queue_not_found` or `queue.queue_not_actionable`, with `action`, `queue` (when declared) and `code` and no actor data. A call with no usable actor has no event to record, so this log line is its only trace.
+
+### Changed
+
+- A host's own `connection.options.connectTimeout` or `commandTimeout` that Node would not honour is refused at boot with `queue.invalid_options`, naming the field: `NaN`, a negative or non-integer number, `Infinity`, or a value above 2^31 - 1. `connectTimeout: 0` is still accepted, since ioredis arms no connect timer for it. `commandTimeout: 0` is refused: ioredis arms a timer that fires at once, so every command failed after one millisecond. This is an added refusal of values that never worked as intended.
+- **Breaking:** a `Date` as a job scheduler's `endDate` is now refused with `INVALID_REPEAT_OPTIONS`; pass `date.toISOString()` or epoch milliseconds. A text `endDate` that has a time but no offset, or is in a lenient form such as `Jan 1 2099`, is refused too, because it was read in the server's time zone. Both were accepted before and BullMQ ran the scheduler up to that moment. A number of epoch milliseconds and an ISO 8601 string ending in `Z` or a `±hh:mm` offset are accepted as before.
 
 ### Fixed
 
@@ -35,8 +43,10 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 
 ### Apply to a derived backend
 
-- Nothing existing changes. To use the console reads, import `BymaxQueueAdminModule` from `@bymax-one/nest-queue/admin` alongside `BymaxQueueModule`, declare the queues, and put your own authentication in front of any route that calls the service; the module ships none. Do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
-- A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query`, `queue.limit_exceeded`, `queue.invalid_job_state`, `queue.queue_not_actionable` and `queue.audit_actor_required`.
+- To use the console reads, import `BymaxQueueAdminModule` from `@bymax-one/nest-queue/admin` alongside `BymaxQueueModule`, declare the queues, and put your own authentication in front of any route that calls the service; the module ships none. Do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
+- A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query`, `queue.limit_exceeded`, `queue.invalid_job_state`, `queue.queue_not_actionable`, `queue.audit_actor_required`, `queue.admin_actions_disabled` and `queue.admin_timeout_too_short`.
+- A scheduler that passes a `Date` as `endDate`, or a text `endDate` with a time but no offset, must now pass `date.toISOString()`, epoch milliseconds, or a string ending in `Z` or a `±hh:mm` offset. A connection that sets `commandTimeout: 0` must drop it or give a real delay, or boot is refused.
+- Administration actions need an audit sink: pass `audit` to `BymaxQueueAdminModule.forRoot`, or every action is refused with `queue.admin_actions_disabled`.
 
 ## [1.5.1] — 2026-12-16
 
@@ -1666,8 +1676,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.2...HEAD
-[1.5.2]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...v1.5.2
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
