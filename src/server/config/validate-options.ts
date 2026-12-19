@@ -109,6 +109,19 @@ function isParseableUrl(url: string): boolean {
   return decodable
 }
 
+/**
+ * Refuse a host's own ioredis timer that Node would not honour. ioredis arms a timer with each, so
+ * a value above 2^31 - 1 ms or `NaN` ends the connect or every command after one millisecond. A
+ * `connectTimeout` of 0 is left alone, since ioredis arms no connect timer for it; a `commandTimeout`
+ * of 0 is refused, since ioredis arms a timer that fires at once.
+ */
+function checkConnectionTimers(connection: object): void {
+  const options = (connection as { options?: Record<string, number> | null }).options
+  checkTimerDelay('connection.options.commandTimeout', options?.commandTimeout)
+  const connect = options?.connectTimeout
+  checkTimerDelay('connection.options.connectTimeout', connect === 0 ? undefined : connect)
+}
+
 /** The timer options checked as delays, in the order they are checked. */
 export const TIMER_DELAY_KEYS = [
   'commandTimeoutMs',
@@ -156,6 +169,8 @@ export function validateOptions(given: BymaxQueueModuleOptions): void {
       invalid('connection.url is not a valid Redis URL')
     }
   }
+
+  checkConnectionTimers(cfg)
 
   checkFlags(opts)
 
