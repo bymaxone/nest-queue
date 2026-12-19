@@ -37,14 +37,14 @@ jobs:
       mutation-dispatch: true
       mutation-source-globs: '^(src/)'
       # The per-push run is incremental, and a run that tests few mutants still waits on the
-      # static ones: one measured 50 min for 170 mutants.
+      # static ones: 107 mutants took 87 min (run 50491291733); the ceiling is 140, about 1.6x that.
       # On the default branch a run that would be cold is not made here: full-mutation starts
       # mutation-full instead. Only a manual dispatch of another branch makes a cold run in this job.
       # A cold run tests every mutant, unsharded in this job: the sharded cold workflow measured 82 min
       # on its slowest of four shards.
       # A job that reaches the ceiling is CANCELLED rather than failed, which reads as an
       # infrastructure blip instead of a budget.
-      mutation-timeout-minutes: 90
+      mutation-timeout-minutes: 140
       # pnpm overrides pin bullmq, bullmq-otel and ioredis, which this input refuses: see `peer-floor` below.
       peer-floor: '@bymax-one/nest-core @nestjs/common @nestjs/core @opentelemetry/api @prometheus-io/client'
 
