@@ -208,6 +208,18 @@ describe('a name that was not declared', () => {
   })
 })
 
+/**
+ * Fakes the clock (`Date.now` included) for a test whose late answer is a timer, so the deadline
+ * and that answer fall due in a fixed order whatever else the machine is doing.
+ */
+function useClock(): void {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+}
+
+afterEach(() => {
+  jest.useRealTimers()
+})
+
 describe('getQueue and listQueues', () => {
   it('reports the counts, the pause state and the policy of a queue', async () => {
     const { service, workers } = build()
@@ -257,14 +269,16 @@ describe('getQueue and listQueues', () => {
   })
 
   it('does not start the pause read of a queue the deadline already answered as unavailable', async () => {
+    useClock()
     const { service, queues } = build({ timeoutMs: 20 })
     queues.getJobCounts.mockImplementation(async () => {
       await new Promise<void>((resolve) => setTimeout(resolve, 60))
       return COUNTS
     })
 
-    const code = (await failure(service.getQueue('email'))).code
-    await new Promise<void>((resolve) => setTimeout(resolve, 100))
+    const pending = failure(service.getQueue('email'))
+    await jest.advanceTimersByTimeAsync(100)
+    const code = (await pending).code
 
     expect(code).toBe('queue.connection_timeout')
     expect(queues.isPaused).not.toHaveBeenCalled()
@@ -309,6 +323,7 @@ describe('getQueue and listQueues', () => {
 
   it('starts no read of a queue it had not begun once the deadline passed', async () => {
     const names = ['a', 'b', 'c', 'd', 'e']
+    useClock()
     const { service, queues } = build({
       timeoutMs: 20,
       queues: names.map((name) => ({ name, label: name }))
@@ -319,14 +334,16 @@ describe('getQueue and listQueues', () => {
       return COUNTS
     })
 
-    const list = await service.listQueues()
-    await new Promise<void>((resolve) => setTimeout(resolve, 80))
+    const pending = service.listQueues()
+    await jest.advanceTimersByTimeAsync(100)
+    const list = await pending
 
     expect(list.map((queue) => queue.status)).toStrictEqual(Array(5).fill('unavailable'))
     expect(queues.getJobCounts).not.toHaveBeenCalledWith('e')
   })
 
   it('does not start the pause read of a queue whose count answered after the deadline', async () => {
+    useClock()
     const { service, queues } = build({
       timeoutMs: 20,
       queues: [{ name: 'a', label: 'a' }]
@@ -336,8 +353,9 @@ describe('getQueue and listQueues', () => {
       return COUNTS
     })
 
-    const list = await service.listQueues()
-    await new Promise<void>((resolve) => setTimeout(resolve, 100))
+    const pending = service.listQueues()
+    await jest.advanceTimersByTimeAsync(100)
+    const list = await pending
 
     expect(list.map((queue) => queue.status)).toStrictEqual(['unavailable'])
     expect(queues.isPaused).not.toHaveBeenCalled()

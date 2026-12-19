@@ -83,8 +83,29 @@ function later<T>(ms: number, value: T): Promise<T> {
   })
 }
 
+/**
+ * Awaits `run` with the clock moved on until every timer has fallen due, in the order of their due
+ * times. The clock is faked (`Date.now` included), so the deadline, the retries and the late
+ * answers of a test run on one clock and the order they fall due in is fixed, not a race.
+ */
+async function driven<T>(run: Promise<T>): Promise<T> {
+  const settled = run.then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error })
+  )
+  await jest.advanceTimersByTimeAsync(1000)
+  const result = await settled
+  if (result.ok) return result.value
+  throw result.error
+}
+
 beforeEach(() => {
   queues.length = 0
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+})
+
+afterEach(() => {
+  jest.useRealTimers()
 })
 
 describe('QueueService.bulkFailed', () => {
@@ -95,7 +116,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.getJobs.mockResolvedValue(jobs)
     queues[0]?.getFailedCount.mockResolvedValueOnce(51).mockResolvedValueOnce(40)
 
-    const outcome = await service.bulkFailed('email', 'requeue', { limit: 50, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'requeue', { limit: 50, isDryRun: false })
+    )
 
     const started = jobs.filter((job) => job.retry.mock.calls.length > 0).length
     expect(outcome.affected).toBeGreaterThan(0)
@@ -110,7 +133,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.getJobs.mockResolvedValue(slowJobs(2, 1))
     queues[0]?.getFailedCount.mockResolvedValueOnce(2).mockImplementationOnce(() => later(300, 0))
 
-    const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+    )
 
     expect(outcome).toStrictEqual({
       affected: 2,
@@ -127,7 +152,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.getJobs.mockResolvedValue([fast, slow])
     queues[0]?.getFailedCount.mockResolvedValueOnce(2).mockResolvedValueOnce(1)
 
-    const outcome = await service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'requeue', { limit: 2, isDryRun: false })
+    )
 
     expect(outcome).toStrictEqual({
       affected: 1,
@@ -145,7 +172,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.clean.mockResolvedValueOnce(ids)
     queues[0]?.getJobs.mockImplementation(() => later(300, []))
 
-    const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+    )
 
     expect(outcome).toStrictEqual({
       affected: 500,
@@ -163,7 +192,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.clean.mockResolvedValueOnce(ids)
     queues[0]?.getJobs.mockRejectedValue(new Error('redis down'))
 
-    const outcome = await service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'discard', { limit: 500, isDryRun: false })
+    )
 
     expect(outcome).toStrictEqual({
       affected: 500,
@@ -180,7 +211,9 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.getFailedCount.mockResolvedValueOnce(900).mockResolvedValueOnce(400)
     queues[0]?.clean.mockResolvedValueOnce(ids).mockImplementationOnce(() => later(300, ids))
 
-    const outcome = await service.bulkFailed('email', 'discard', { limit: 900, isDryRun: false })
+    const outcome = await driven(
+      service.bulkFailed('email', 'discard', { limit: 900, isDryRun: false })
+    )
 
     expect(outcome).toStrictEqual({
       affected: 500,
@@ -204,14 +237,11 @@ describe('QueueService.bulkFailed', () => {
         })
     )
 
-    const failed = await service
-      .bulkFailed('email', 'requeue', { limit: 3, isDryRun: false })
-      .catch((err: unknown) => err)
+    const failed = await driven(
+      service.bulkFailed('email', 'requeue', { limit: 3, isDryRun: false })
+    ).catch((err: unknown) => err)
 
     expect(codeOf(failed)).toBe('queue.connection_timeout')
-    await new Promise((resolve) => {
-      setTimeout(resolve, 120)
-    })
     expect(jobs.some((job) => job.retry.mock.calls.length > 0)).toBe(false)
   })
 
@@ -222,9 +252,9 @@ describe('QueueService.bulkFailed', () => {
       service.getOrCreateQueue('email')
       queues[0]?.getFailedCount.mockImplementation(() => later(120, 3))
 
-      const failed = await service
-        .bulkFailed('email', kind, { limit: 3, isDryRun: false })
-        .catch((err: unknown) => err)
+      const failed = await driven(
+        service.bulkFailed('email', kind, { limit: 3, isDryRun: false })
+      ).catch((err: unknown) => err)
 
       const { error } = (failed as QueueException).getResponse() as {
         error: { details: { operation: string } }
@@ -239,7 +269,7 @@ describe('QueueService.bulkFailed', () => {
     queues[0]?.getFailedCount.mockRejectedValue(new Error('down'))
 
     await expect(
-      service.bulkFailed('email', 'discard', { limit: 3, isDryRun: false })
+      driven(service.bulkFailed('email', 'discard', { limit: 3, isDryRun: false }))
     ).rejects.toThrow('down')
   })
 })
