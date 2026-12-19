@@ -13,7 +13,7 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
-## [1.5.2] — 2026-12-16
+## [1.6.0] — 2026-12-16
 
 A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains reads and writes on `QueueService`, error codes and log events, and some inputs that were accepted before are now refused (see _Changed_).
 
@@ -31,7 +31,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 ### Changed
 
 - A host's own `connection.options.connectTimeout` or `commandTimeout` that Node would not honour is refused at boot with `queue.invalid_options`, naming the field: `NaN`, a negative or non-integer number, `Infinity`, or a value above 2^31 - 1. `connectTimeout: 0` is still accepted, since ioredis arms no connect timer for it. `commandTimeout: 0` is refused: ioredis arms a timer that fires at once, so every command failed after one millisecond. This is an added refusal of values that never worked as intended.
-- A `Date` as a job scheduler's `endDate` is now refused with `INVALID_REPEAT_OPTIONS`; pass `date.toISOString()`. A text `endDate` that has a time but no offset, or is in a lenient form such as `Jan 1 2099`, is refused too, because it was read in the server's time zone. A number of epoch milliseconds and an ISO 8601 string ending in `Z` or a `±hh:mm` offset are accepted as before.
+- **Breaking:** a `Date` as a job scheduler's `endDate` is now refused with `INVALID_REPEAT_OPTIONS`; pass `date.toISOString()` or epoch milliseconds. A text `endDate` that has a time but no offset, or is in a lenient form such as `Jan 1 2099`, is refused too, because it was read in the server's time zone. Both were accepted before and BullMQ ran the scheduler to that moment, a `Date` through untyped code and an offset-less text because its type allows it. A number of epoch milliseconds and an ISO 8601 string ending in `Z` or a `±hh:mm` offset are accepted as before.
 
 ### Fixed
 
@@ -45,7 +45,7 @@ A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an o
 
 - To use the console reads, import `BymaxQueueAdminModule` from `@bymax-one/nest-queue/admin` alongside `BymaxQueueModule`, declare the queues, and put your own authentication in front of any route that calls the service; the module ships none. Do not expose it to a tenant administrator: job ids, key names and failure text cross tenants.
 - A `switch` over `QueueErrorCode` that is exhaustive must now also handle `queue.invalid_query`, `queue.limit_exceeded`, `queue.invalid_job_state`, `queue.queue_not_actionable`, `queue.audit_actor_required`, `queue.admin_actions_disabled` and `queue.admin_timeout_too_short`.
-- A scheduler that passes a `Date` as `endDate`, or a text `endDate` with a time but no offset, must now pass `date.toISOString()` or a string ending in `Z` or a `±hh:mm` offset. A connection that sets `commandTimeout: 0` must drop it or give a real delay, or boot is refused.
+- A scheduler that passes a `Date` as `endDate`, or a text `endDate` with a time but no offset, must now pass `date.toISOString()`, epoch milliseconds, or a string ending in `Z` or a `±hh:mm` offset. A connection that sets `commandTimeout: 0` must drop it or give a real delay, or boot is refused.
 - Administration actions need an audit sink: pass `audit` to `BymaxQueueAdminModule.forRoot`, or every action is refused with `queue.admin_actions_disabled`.
 
 ## [1.5.1] — 2026-12-16
@@ -1676,8 +1676,8 @@ v6 peer range.
 
 ---
 
-[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.5.2...HEAD
-[1.5.2]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...v1.5.2
+[Unreleased]: https://github.com/bymaxone/nest-queue/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/bymaxone/nest-queue/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/bymaxone/nest-queue/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/bymaxone/nest-queue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/bymaxone/nest-queue/compare/v1.3.4...v1.4.0
