@@ -72,6 +72,25 @@ async function codeOf(run: Promise<unknown>): Promise<string> {
   throw new Error('no failure')
 }
 
+/**
+ * The code a rejected call carries, with the clock moved past the deadline (20 ms) and past the
+ * late answer (60 ms) in the order the timers fall due. The clock is faked, so the order does not
+ * depend on how busy the machine is.
+ */
+async function codeAfterDeadline(run: Promise<unknown>): Promise<string> {
+  const code = codeOf(run)
+  await jest.advanceTimersByTimeAsync(100)
+  return code
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+})
+
+afterEach(() => {
+  jest.useRealTimers()
+})
+
 /** Resolves after `ms`, with `value`. */
 function later<T>(ms: number, value: T): Promise<T> {
   return new Promise<T>((resolve) => {
@@ -86,8 +105,7 @@ describe('a read that answers after the deadline starts no read after it', () =>
     const { service, queues } = build(20)
     queues.getJobCounts.mockImplementation(() => later(60, COUNTS))
 
-    const code = await codeOf(service.listJobs('email', { state: 'failed', limit: 10 }))
-    await later(100, undefined)
+    const code = await codeAfterDeadline(service.listJobs('email', { state: 'failed', limit: 10 }))
 
     expect(code).toBe('queue.connection_timeout')
     expect(queues.getJobs).not.toHaveBeenCalled()
@@ -98,8 +116,7 @@ describe('a read that answers after the deadline starts no read after it', () =>
     const found = job(1)
     queues.getJob.mockImplementation(() => later(60, found))
 
-    const code = await codeOf(service.getJob('email', '1'))
-    await later(100, undefined)
+    const code = await codeAfterDeadline(service.getJob('email', '1'))
 
     expect(code).toBe('queue.connection_timeout')
     expect(found.getState).not.toHaveBeenCalled()
@@ -111,8 +128,7 @@ describe('a read that answers after the deadline starts no read after it', () =>
       later(60, [{ key: 's', id: 's', name: 'n', pattern: '* * * * *', next: 1 }])
     )
 
-    const code = await codeOf(service.listSchedulers('email'))
-    await later(100, undefined)
+    const code = await codeAfterDeadline(service.listSchedulers('email'))
 
     expect(code).toBe('queue.connection_timeout')
     expect(queues.getJobs).not.toHaveBeenCalled()
@@ -125,8 +141,7 @@ describe('a read that answers after the deadline starts no read after it', () =>
     ])
     queues.getJobs.mockImplementation(() => later(60, []))
 
-    const code = await codeOf(service.listSchedulers('email'))
-    await later(100, undefined)
+    const code = await codeAfterDeadline(service.listSchedulers('email'))
 
     expect(code).toBe('queue.connection_timeout')
     expect(queues.getJobs).toHaveBeenCalledTimes(1)

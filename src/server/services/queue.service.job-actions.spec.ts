@@ -308,14 +308,24 @@ describe.each([
   ['retryJob', 'failed', 'retry'],
   ['removeJob', 'completed', 'remove']
 ] as const)('QueueService.%s after its deadline', (method, state, write) => {
+  // The deadline and the late answer run on one faked clock, so the order they fall due in is fixed.
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   it('starts no write when the job lookup answers after the deadline', async () => {
     const service = makeService(20)
     service.getOrCreateQueue('email')
     const job = jobIn(state)
     queues[0]?.getJob.mockReturnValue(after(60, job))
 
-    const failure = await service[method]('email', '7').catch((err: unknown) => err)
-    await after(100, undefined)
+    const pending = service[method]('email', '7').catch((err: unknown) => err)
+    await jest.advanceTimersByTimeAsync(100)
+    const failure = await pending
 
     expect(codeOf(failure)).toBe('queue.connection_timeout')
     expect(job[write]).not.toHaveBeenCalled()
@@ -328,8 +338,9 @@ describe.each([
     job.getState.mockReturnValue(after(60, state))
     queues[0]?.getJob.mockResolvedValue(job)
 
-    const failure = await service[method]('email', '7').catch((err: unknown) => err)
-    await after(100, undefined)
+    const pending = service[method]('email', '7').catch((err: unknown) => err)
+    await jest.advanceTimersByTimeAsync(100)
+    const failure = await pending
 
     expect(codeOf(failure)).toBe('queue.connection_timeout')
     expect(job[write]).not.toHaveBeenCalled()
