@@ -20,6 +20,10 @@
     "reason": "Runs scripts/check-function-length.mjs against throwaway git repositories; executes no code under src, so it can kill no mutant."
   },
   {
+    "file": "src/server/capabilities/capability-core-installed.spec.ts",
+    "reason": "Imports only the installed nest-core subpath and asserts its exports exist; it reaches no mutated source, so it can kill no mutant and the per-test coverage run never selects it."
+  },
+  {
     "file": "src/stryker-scope.data.spec.ts",
     "reason": "Compares the data of the scope check with a literal copy; it reaches no mutated source, so it can kill no mutant."
   },
