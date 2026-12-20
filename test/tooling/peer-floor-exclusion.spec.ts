@@ -4,7 +4,7 @@
  * the peer range counts, so a wrong core under a newer declared version still runs every spec.
  * @layer repository tooling, tests
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   isPeerFloorManifest,
@@ -37,7 +37,11 @@ describe('peer-floor exclusion', () => {
     expect(isPeerFloorManifest(manifest(dev, peer))).toBe(expected)
   })
 
-  it('is not a peer-floor run in this checkout', () => {
-    expect(isPeerFloorRun()).toBe(false)
+  it('reads the manifest of the checkout it runs in, whichever install that is', () => {
+    const own = JSON.parse(
+      readFileSync(resolve(__dirname, '../../package.json'), 'utf8')
+    ) as Parameters<typeof isPeerFloorManifest>[0]
+
+    expect(isPeerFloorRun()).toBe(isPeerFloorManifest(own))
   })
 })
