@@ -833,8 +833,7 @@ A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A 
 
 An application that runs `@bymax-one/nest-core` can ask which features of its packages are on.
 `BymaxQueueModule` takes part in that without importing the core: it carries the same metadata key
-and the same contribution shape, so the package needs no core at install time and no change to the
-peer range. When the core is present and its capabilities are enabled, it finds one contributor here.
+and the same contribution shape, so the package needs no core at install time. When the core is present and its capabilities are enabled, it finds one contributor here.
 Nothing is public: every entry is hidden from the public capability document and is meant for the
 application's own diagnostics.
 
