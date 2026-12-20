@@ -8,7 +8,8 @@
  */
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
+import { isPeerFloorRun, PEER_FLOOR_EXCLUDED_SPECS } from '../../jest.peer-floor'
 
 const ROOT = resolve(__dirname, '..', '..')
 const JEST = join(ROOT, 'node_modules', '.bin', 'jest')
@@ -40,7 +41,9 @@ describe('each Jest project of the combined run', () => {
     ['the unit project', 'jest.config.ts', 'src'],
     ['the tooling project', 'jest.tooling.config.ts', join('test', 'tooling')]
   ])('%s runs every spec under its root, and at least one', (_, config, dir) => {
-    const onDisk = specsUnder(dir)
+    // A peer-floor run leaves out the specs `jest.peer-floor.ts` names, and nothing else.
+    const left = isPeerFloorRun() ? PEER_FLOOR_EXCLUDED_SPECS : []
+    const onDisk = specsUnder(dir).filter((path) => !left.includes(basename(path)))
 
     expect(onDisk.length).toBeGreaterThan(0)
     expect(listedBy(config)).toEqual(onDisk)

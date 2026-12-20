@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
 import type { Config } from 'jest'
+import { isPeerFloorRun, PEER_FLOOR_EXCLUDED_SPECS } from './jest.peer-floor.ts'
+
+/** The version the build writes into the bundle, so the specs see the same value. */
+const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }
 
 /**
  * Base Jest configuration. Specs are transformed by ts-jest against the
@@ -10,12 +15,19 @@ const config: Config = {
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    ...(isPeerFloorRun()
+      ? PEER_FLOOR_EXCLUDED_SPECS.map((name) => `/${name.replaceAll('.', '\\.')}$`)
+      : [])
+  ],
   moduleNameMapper: {
     '^@bymax-one/nest-queue/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-queue/observability$': '<rootDir>/src/observability/index.ts',
     '^@bymax-one/nest-queue/admin$': '<rootDir>/src/admin/index.ts',
     '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts'
   },
+  globals: { __BYMAX_QUEUE_VERSION__: version },
   moduleFileExtensions: ['ts', 'js', 'json'],
   transform: {
     '^.+\\.ts$': [

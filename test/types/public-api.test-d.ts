@@ -14,14 +14,18 @@
 import type { DynamicModule } from '@nestjs/common'
 import type { Job } from 'bullmq'
 import type { handBackOf, HandBack } from '../../src/shared/hand-back'
+import type { CapabilityContribution as CoreContribution } from '@bymax-one/nest-core/capabilities'
+import type { CapabilityContribution as LocalContribution } from '../../src/server/capabilities/capability-contract'
 
 // Everything is imported with `import type`: the assertions only ever appear in
 // type position (`typeof X`), so nothing here emits a runtime import.
 import type {
+  BymaxQueueCapabilityName,
   BymaxQueueModule,
   BymaxQueueModuleAsyncOptions,
   BymaxQueueModuleOptions,
   BulkJob,
+  BYMAX_QUEUE_CAPABILITIES,
   BYMAX_QUEUE_OPTIONS,
   BYMAX_QUEUE_REDIS_CLIENT,
   BYMAX_QUEUE_CONNECTION_MODE,
@@ -548,3 +552,26 @@ export type _AdminBulkResult = Expect<
 export type _QueueBulkFailed = Expect<
   Equal<Parameters<QueueService['bulkFailed']>[1], 'requeue' | 'discard'>
 >
+
+// The capability names: a closed, frozen tuple, and the union of its members.
+export type _CapabilityNames = Expect<
+  Equal<
+    typeof BYMAX_QUEUE_CAPABILITIES,
+    readonly [
+      'queue',
+      'queue.flows',
+      'queue.metrics',
+      'queue.telemetry',
+      'queue.admin',
+      'queue.observability'
+    ]
+  >
+>
+export type _CapabilityName = Expect<
+  Equal<BymaxQueueCapabilityName, (typeof BYMAX_QUEUE_CAPABILITIES)[number]>
+>
+
+// The contribution declared here and the one the core reads assign to each other. The core is a
+// devDependency for this check only; the package imports nothing from it at runtime.
+export type _ContributionToCore = Expect<Extends<LocalContribution, CoreContribution>>
+export type _ContributionFromCore = Expect<Extends<CoreContribution, LocalContribution>>

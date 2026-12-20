@@ -7,6 +7,7 @@
  */
 
 import { Module } from '@nestjs/common'
+import { OBSERVABILITY_MODULE_MARKER } from '../server/capabilities/capability-markers'
 import { QueueHealthIndicator } from './queue-health.indicator'
 import { QueueMetricsContributor } from './queue-metrics.contributor'
 import { QueueTracingObserver } from './queue-tracing.observer'
@@ -19,7 +20,12 @@ import { QueueTracingObserver } from './queue-tracing.observer'
  * export class AppModule {}
  */
 @Module({
-  providers: [QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver],
+  providers: [
+    { provide: OBSERVABILITY_MODULE_MARKER, useValue: true },
+    QueueMetricsContributor,
+    QueueHealthIndicator,
+    QueueTracingObserver
+  ],
   exports: [QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver]
 })
 export class BymaxQueueObservabilityModule {}
