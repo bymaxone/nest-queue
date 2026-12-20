@@ -5,6 +5,7 @@
  */
 
 import 'reflect-metadata'
+import type { ModuleMetadata } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { BymaxQueueModule, ConnectionResolver } from '@bymax-one/nest-queue'
 import { BymaxQueueAdminModule } from '../../admin/bymax-queue-admin.module'
@@ -12,12 +13,14 @@ import { BymaxQueueObservabilityModule } from '../../observability/observability
 import { ADMIN_MODULE_MARKER, OBSERVABILITY_MODULE_MARKER } from './capability-markers'
 import { QueueCapabilityContributor } from './queue-capability.contributor'
 
-async function flagsWith(imports: unknown[]): Promise<Record<string, boolean>> {
+async function flagsWith(
+  imports: NonNullable<ModuleMetadata['imports']>
+): Promise<Record<string, boolean>> {
   const app = await Test.createTestingModule({
     imports: [
       BymaxQueueModule.forRoot({ connection: { url: 'redis://localhost:6379' } }),
       ...imports
-    ] as never[]
+    ]
   })
     .overrideProvider(ConnectionResolver)
     .useValue({

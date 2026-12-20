@@ -32,6 +32,7 @@ function make(
       if (imported.includes(token)) return true
       throw new Error('not found')
     }
+    // A partial fake of the one member the contributor reads; ModuleRef has no smaller shape.
   } as unknown as ModuleRef
   return new QueueCapabilityContributor(resolved, moduleRef)
 }
@@ -60,6 +61,7 @@ describe('QueueCapabilityContributor', () => {
   })
 
   it('follows the options and the imported modules', () => {
+    // Only whether telemetry is defined is read, so a partial fake stands in for Telemetry.
     const telemetry = { startSpan: () => undefined } as never
     const on = make({ flows: { enabled: true }, metrics: { enabled: true }, telemetry }, [
       ADMIN_MODULE_MARKER,
@@ -74,6 +76,7 @@ describe('QueueCapabilityContributor', () => {
   })
 
   it('reads each option on its own, so one switched on never turns on its neighbour', () => {
+    // Only whether telemetry is defined is read, so a partial fake stands in for Telemetry.
     const telemetry = { startSpan: () => undefined } as never
 
     expect(flags(make({ metrics: { enabled: true } }))).toMatchObject({
