@@ -73,6 +73,21 @@ describe('QueueCapabilityContributor', () => {
     expect(flags(make({}, [OBSERVABILITY_MODULE_MARKER]))['queue.admin']).toBe(false)
   })
 
+  it('reads each option on its own, so one switched on never turns on its neighbour', () => {
+    const telemetry = { startSpan: () => undefined } as never
+
+    expect(flags(make({ metrics: { enabled: true } }))).toMatchObject({
+      'queue.flows': false,
+      'queue.metrics': true,
+      'queue.telemetry': false
+    })
+    expect(flags(make({ telemetry }))).toMatchObject({
+      'queue.flows': false,
+      'queue.metrics': false,
+      'queue.telemetry': true
+    })
+  })
+
   it('never throws and reads a failed module lookup as disabled', () => {
     const contributor = make({ flows: { enabled: true } }, [], true)
 
