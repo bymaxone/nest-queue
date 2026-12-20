@@ -22,6 +22,7 @@ describe('barrels', () => {
   /** The server entry is the package's main surface; the list is the whole of its runtime half. */
   it('exports exactly these runtime names from the server entry', () => {
     expect(exportedNames(server)).toEqual([
+      'BYMAX_QUEUE_CAPABILITIES',
       'BYMAX_QUEUE_CONNECTION_MODE',
       'BYMAX_QUEUE_OPTIONS',
       'BYMAX_QUEUE_REDIS_CLIENT',

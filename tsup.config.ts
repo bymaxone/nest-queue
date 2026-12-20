@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, type Options } from 'tsup'
+
+const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }
 
 /**
  * Shared bundling configuration for both subpaths. `bullmq`, `ioredis`, every
@@ -17,7 +20,9 @@ const common: Options = {
   splitting: false,
   treeshake: true,
   sourcemap: false,
-  clean: false
+  clean: false,
+  // The package's own version, read once here and never from a file at runtime.
+  define: { __BYMAX_QUEUE_VERSION__: JSON.stringify(version) }
 }
 
 export default defineConfig([

@@ -38,6 +38,7 @@ import { QueueEventsRegistry } from './services/queue-events-registry.service'
 import { ProcessorDiscoveryService } from './services/processor-discovery.service'
 import { QueueLifecycle } from './lifecycle/queue-lifecycle.service'
 import { QueueObserverRegistry } from './observability/queue-observer'
+import { QueueCapabilityContributor } from './capabilities/queue-capability.contributor'
 
 /** Generated configurable-module artifacts; `forRoot`/`forRootAsync` register the module. */
 export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN, OPTIONS_TYPE, ASYNC_OPTIONS_TYPE } =
@@ -285,7 +286,8 @@ export class BymaxQueueModule extends ConfigurableModuleClass {
       WorkerRegistry,
       QueueEventsRegistry,
       ProcessorDiscoveryService,
-      QueueLifecycle
+      QueueLifecycle,
+      QueueCapabilityContributor
     ]
   }
 

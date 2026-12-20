@@ -16,6 +16,8 @@ export {
 } from './bymax-queue.constants'
 
 // Public services
+export { BYMAX_QUEUE_CAPABILITIES } from './capabilities/capability-names'
+export type { BymaxQueueCapabilityName } from './capabilities/capability-names'
 export { QueueService } from './services/queue.service'
 export { FlowService } from './services/flow.service'
 export { MetricsService } from './services/metrics.service'

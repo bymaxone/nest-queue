@@ -16,6 +16,7 @@ import type {
 } from './interfaces/admin-module-options.interface'
 import { QueueActionsService } from './services/queue-actions.service'
 import { QueueInspectionService } from './services/queue-inspection.service'
+import { ADMIN_MODULE_MARKER } from '../server/capabilities/capability-markers'
 
 /** The pieces both registrations share. */
 function assemble(
@@ -27,7 +28,12 @@ function assemble(
     module: BymaxQueueAdminModule,
     global: isGlobal,
     imports: imports ?? [],
-    providers: [options, QueueInspectionService, QueueActionsService],
+    providers: [
+      options,
+      { provide: ADMIN_MODULE_MARKER, useValue: true },
+      QueueInspectionService,
+      QueueActionsService
+    ],
     exports: [QueueInspectionService, QueueActionsService]
   }
 }

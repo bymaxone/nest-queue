@@ -8,6 +8,7 @@
 import 'reflect-metadata'
 import { Test } from '@nestjs/testing'
 import { BymaxQueueModule, ConnectionResolver, QueueObserverRegistry } from '@bymax-one/nest-queue'
+import { OBSERVABILITY_MODULE_MARKER } from '../server/capabilities/capability-markers'
 import { BymaxQueueObservabilityModule } from './observability.module'
 import { QueueHealthIndicator } from './queue-health.indicator'
 import { QueueMetricsContributor } from './queue-metrics.contributor'
@@ -18,8 +19,13 @@ describe('BymaxQueueObservabilityModule', () => {
     const providers = Reflect.getMetadata('providers', BymaxQueueObservabilityModule) as unknown[]
     const exported = Reflect.getMetadata('exports', BymaxQueueObservabilityModule) as unknown[]
 
-    expect(providers).toEqual([QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver])
-    expect(exported).toEqual(providers)
+    expect(providers).toEqual([
+      { provide: OBSERVABILITY_MODULE_MARKER, useValue: true },
+      QueueMetricsContributor,
+      QueueHealthIndicator,
+      QueueTracingObserver
+    ])
+    expect(exported).toEqual([QueueMetricsContributor, QueueHealthIndicator, QueueTracingObserver])
   })
 
   it('resolves next to the queue module, and the tracing observer registers on init', async () => {

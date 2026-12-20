@@ -120,7 +120,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@as-integrations/express5": "^1.1.2",
     "@bymax-one/nest-cache": "1.4.0",
-    "@bymax-one/nest-core": "1.8.0",
+    "@bymax-one/nest-core": "1.9.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",

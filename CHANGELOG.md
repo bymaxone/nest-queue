@@ -13,6 +13,16 @@ entries that carry one, is the compatibility contract — read it, not the numbe
 
 ## [Unreleased]
 
+The package now describes itself to `@bymax-one/nest-core`'s capability contract, without importing the core.
+
+### Added
+
+- `BYMAX_QUEUE_CAPABILITIES`, the frozen list of capability names the package reports (`queue`, `queue.flows`, `queue.metrics`, `queue.telemetry`, `queue.admin`, `queue.observability`), and its member union `BymaxQueueCapabilityName`. `BymaxQueueModule` registers one contributor that reports each name as enabled or not, none of them public, carrying names and flags only. It applies the core's metadata key and contribution shape itself, so the root and admin bundles hold no reference to `@bymax-one/nest-core`; a spec compares the declarations with the real core. `BymaxQueueAdminModule` and `BymaxQueueObservabilityModule` each provide a marker the contributor looks up, which is how `queue.admin` and `queue.observability` come on.
+
+### Apply to a derived backend
+
+- Nothing is required. An application whose core has capabilities enabled sees six new hidden entries under the first segment `queue`; no other contributor may use that segment. The peer range of `@bymax-one/nest-core` is unchanged.
+
 ## [1.6.0] — 2026-12-16
 
 A new subpath, `@bymax-one/nest-queue/admin`, reads the declared queues for an operator console: counts, jobs, one job and the schedulers. It only reads. Against 1.5.1 the main entry gains reads and writes on `QueueService`, error codes and log events, and some inputs that were accepted before are now refused (see _Changed_).

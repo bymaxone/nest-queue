@@ -829,6 +829,28 @@ A cursor reaches at most offset 10 000; past it the page has no `nextCursor`. A 
 - **Actions change data.** They need `isActionable` on the queue and an `actor` on the call, but nothing here authenticates the actor: your guard decides who may call them, and your resolver, never the request body, supplies the actor.
 - **Reads, not locks.** Counts and pages are separate Redis calls; a job can move between them.
 
+## 🧬 Capabilities
+
+An application that runs `@bymax-one/nest-core` can ask which features of its packages are on.
+`BymaxQueueModule` takes part in that without importing the core: it carries the same metadata key
+and the same contribution shape, so the package needs no core at install time and no change to the
+peer range. When the core is present and its capabilities are enabled, it finds one contributor here.
+Nothing is public: every entry is hidden from the public capability document and is meant for the
+application's own diagnostics.
+
+| Name                  | Meaning                                    | Enabled when                                | Public |
+| --------------------- | ------------------------------------------ | ------------------------------------------- | :----: |
+| `queue`               | The queue module is registered             | always                                      |   no   |
+| `queue.flows`         | Parent/child job flows                     | `flows.enabled` is `true`                   |   no   |
+| `queue.metrics`       | Queue depth counts read from Redis         | `metrics.enabled` is `true`                 |   no   |
+| `queue.telemetry`     | A telemetry instance on every queue/worker | the `telemetry` option is set               |   no   |
+| `queue.admin`         | Queue inspection and operator actions      | `BymaxQueueAdminModule` is imported         |   no   |
+| `queue.observability` | Metrics, health and tracing integrations   | `BymaxQueueObservabilityModule` is imported |   no   |
+
+Every name is always listed, on or off. The contribution carries names and flags only: no option
+value, queue name, connection detail or path. `BYMAX_QUEUE_CAPABILITIES` is the frozen list of these
+names, and `BymaxQueueCapabilityName` is the union of its members.
+
 ## 🤔 Why over `@nestjs/bullmq`
 
 | Concern       | `@nestjs/bullmq` (official)                          | `@bymax-one/nest-queue`                                                                  |
@@ -1172,6 +1194,7 @@ const quick: readonly QueueMetrics[] = await this.metricsService.getAllWithinBou
 | `ConnectionResolver.getClient()`, `getMode()`, `isOwned()`, `awaitReady()`, `ping(timeoutMs)`                                                                                                              | The client, the connection mode, whether the library owns the client and closes it, and a wait while the client is (re-)connecting (shared by every caller, so a health check that polls adds no listener per call); and a `PING` bounded by a time limit, which reports `up` or `down` |
 | `ConnectionResolver.init()`, `teardown()`, `QueueService.closeAll()`, `WorkerRegistry.getAll()`, `WorkerRegistry.getConnections()`, `QueueEventsRegistry.getAll()`, `QueueEventsRegistry.getConnections()` | Called by the module itself to open and close what the library created; a host does not call them (a hook with a lifecycle name would run on Nest's schedule, against the bounded drain)                                                                                                |
 | `QueueMetricsContributor.registerMetrics()`, `QueueTracingObserver.onModuleInit()`                                                                                                                         | Called by `@bymax-one/nest-core` and by Nest when the observability module is imported; a host does not call them                                                                                                                                                                       |
+| `BYMAX_QUEUE_CAPABILITIES`, `BymaxQueueCapabilityName`                                                                                                                                                     | The capability names the package reports, and the union of them; see Capabilities                                                                                                                                                                                                       |
 | `BYMAX_QUEUE_OPTIONS`, `BYMAX_QUEUE_RESOLVED_OPTIONS`                                                                                                                                                      | Injection tokens for the options as given and with the defaults applied                                                                                                                                                                                                                 |
 | `BYMAX_QUEUE_REDIS_CLIENT`, `BYMAX_QUEUE_CONNECTION_MODE`                                                                                                                                                  | Injection tokens for the Queue-role ioredis client and for `'mode-a-byo'` or `'mode-b-owned'`                                                                                                                                                                                           |
 | `DEFAULT_WORKER_CONCURRENCY`, `MAX_WORKER_CONCURRENCY`                                                                                                                                                     | The worker concurrency used when none is given, and its ceiling                                                                                                                                                                                                                         |

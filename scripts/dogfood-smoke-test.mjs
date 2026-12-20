@@ -217,6 +217,29 @@ section("4c. The admin entry throws the main entry's QueueException")
   }
 }
 
+// -- 4d. The capability contributor needs no nest-core ------------------------
+// The package describes itself to nest-core without importing it, so a consumer with no core installed
+// still loads the root and admin entries. The observability entry imports nest-core on purpose and is
+// out of scope here.
+section('4d. The root and admin entries reference no nest-core, and the build wrote the version')
+{
+  for (const file of ['dist/server/index.mjs', 'dist/server/index.d.ts', 'dist/admin/index.mjs']) {
+    const text = readFileSync(resolve(ROOT, file), 'utf8')
+    if (text.includes('nest-core')) {
+      fail(`${file} references nest-core`)
+    } else {
+      pass(`${file} references no nest-core`)
+    }
+  }
+  const root = readFileSync(resolve(ROOT, 'dist/server/index.mjs'), 'utf8')
+  const { version } = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
+  if (root.includes('__BYMAX_QUEUE_VERSION__') || !root.includes(JSON.stringify(version))) {
+    fail('dist/server/index.mjs does not carry the manifest version')
+  } else {
+    pass(`dist/server/index.mjs carries the manifest version ${version}`)
+  }
+}
+
 // A refusal thrown from a helper the admin bundle shares with the server must be an instance of the
 // class the main entry exports. The probe pollutes `Object.prototype` after wiring, which the guard
 // refuses before any read is trusted, then tests the thrown error against the main entry's class.

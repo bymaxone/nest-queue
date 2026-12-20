@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
 import type { Config } from 'jest'
+
+/** The version the build writes into the bundle, so the specs see the same value. */
+const { version } = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }
 
 /**
  * Base Jest configuration. Specs are transformed by ts-jest against the
@@ -16,6 +20,7 @@ const config: Config = {
     '^@bymax-one/nest-queue/admin$': '<rootDir>/src/admin/index.ts',
     '^@bymax-one/nest-queue$': '<rootDir>/src/server/index.ts'
   },
+  globals: { __BYMAX_QUEUE_VERSION__: version },
   moduleFileExtensions: ['ts', 'js', 'json'],
   transform: {
     '^.+\\.ts$': [
