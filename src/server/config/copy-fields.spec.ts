@@ -48,7 +48,7 @@ describe('copyFields', () => {
     try {
       const copy = copyFields({ host: 'redis' })
 
-      expect(Object.keys(copy as object)).toEqual(['host'])
+      expect(Object.keys(copy)).toEqual(['host'])
       expect('constructor' in (copy as object)).toBe(false)
       expect((copy as Record<string, unknown>).planted).toBeUndefined()
     } finally {
