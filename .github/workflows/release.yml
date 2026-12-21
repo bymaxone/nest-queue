@@ -158,13 +158,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gate"
           cp "$RUNNER_TEMP/package/$TARBALL" "$RUNNER_TEMP/gate/$TARBALL"
           export PACKAGE_TARBALL="$RUNNER_TEMP/gate/$TARBALL"
-          pnpm exec attw "$PACKAGE_TARBALL" --profile esm-only
           # The size budget reads `dist/`; the tarball's `dist/` must be those same bytes.
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -xzf "$PACKAGE_TARBALL" -C "$RUNNER_TEMP/unpacked"
           diff -r "$RUNNER_TEMP/unpacked/package/dist" dist
-          pnpm size
-          node scripts/dogfood-smoke-test.mjs
+          # The type-resolution check, the size budget and the dogfood smoke test: the one script
+          # that the pull-request workflow runs on its own tarball.
+          pnpm check:package
 
       - name: Upload the package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

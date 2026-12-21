@@ -30,6 +30,9 @@ jobs:
       node-version: '26' # the floor `engines.node` declares
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov:all
+      # The type-resolution check, the size budget and the dogfood smoke test, run on the packed tarball.
+      # release.yml runs the same script.
+      package-gates-command: pnpm check:package
       run-mutation: true
       mutation-inventory: enforce
       # NestJS 12 is ESM-only, so every Jest run needs this flag, the inventory's included.

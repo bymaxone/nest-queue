@@ -58,6 +58,7 @@
     "build": "pnpm clean && tsup && node scripts/strip-bundle-comments.mjs",
     "check:api": "node scripts/check-api-surface.mjs",
     "check:exports": "attw --pack . --profile esm-only",
+    "check:package": "test -n \"$PACKAGE_TARBALL\" && attw \"$PACKAGE_TARBALL\" --profile esm-only && node scripts/dogfood-smoke-test.mjs && pnpm size",
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
