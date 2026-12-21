@@ -89,7 +89,7 @@ describe('a connection reads client, url and options by name', () => {
 
     const copy = snapshotOptions({ connection: new Connection() })
 
-    expect(Object.keys(copy.connection as object)).toEqual(['url'])
+    expect(Object.keys(copy.connection)).toEqual(['url'])
   })
 
   it.each(['client', 'options'])('does not see a planted %s next to a url', (key) => {
@@ -97,7 +97,7 @@ describe('a connection reads client, url and options by name', () => {
       snapshotOptions({ connection: { url: 'redis://localhost:6379' } })
     )
 
-    expect(Object.keys(copy.connection as object)).toEqual(['url'])
+    expect(Object.keys(copy.connection)).toEqual(['url'])
     expect(() => {
       withPlanted(key, { planted: true }, () => {
         validateOptions(copy)
@@ -110,7 +110,7 @@ describe('a connection reads client, url and options by name', () => {
       snapshotOptions({ connection: { options: { host: 'localhost' } } })
     )
 
-    expect(Object.keys(copy.connection as object)).toEqual(['options'])
+    expect(Object.keys(copy.connection)).toEqual(['options'])
   })
 })
 

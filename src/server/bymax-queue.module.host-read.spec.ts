@@ -60,7 +60,7 @@ describe('BymaxQueueModule.forRootAsync — the registration options are the hos
       }
     )
 
-    expect(reasonOf(() => BymaxQueueModule.forRootAsync(options as never))).toBe(
+    expect(reasonOf(() => BymaxQueueModule.forRootAsync(options))).toBe(
       'the registration options could not be read'
     )
   })
