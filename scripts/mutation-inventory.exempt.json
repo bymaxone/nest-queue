@@ -4,6 +4,10 @@
     "reason": "Scans the text of queue-inspection.service.ts and imports nothing from src; it executes no code under src, so it can kill no mutant."
   },
   {
+    "file": "src/check-api-surface.spec.ts",
+    "reason": "Runs scripts/check-api-surface.mjs as a child process against throwaway git repositories and imports nothing under src/; it executes no code under src, so it can kill no mutant."
+  },
+  {
     "file": "src/check-file-length.spec.ts",
     "reason": "Runs scripts/check-file-length.mjs against throwaway git repositories; executes no code under src, so it can kill no mutant."
   },
