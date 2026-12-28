@@ -39,6 +39,7 @@ export default tseslint.config(
         URL: 'readonly',
         setTimeout: 'readonly',
         setInterval: 'readonly',
+        clearTimeout: 'readonly',
         clearInterval: 'readonly',
         // The CommonJS files, the commitlint plugin and a processor fixture, export through it.
         module: 'readonly'
