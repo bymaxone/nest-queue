@@ -127,6 +127,13 @@ async function unroutableReason(url) {
     const reason = privateAddressReason(h)
     return reason ? `is ${reason}` : 'is an IPv4 literal, not a hostname'
   }
+  return resolvedAddressReason(h)
+}
+
+/** The second half of `unroutableReason`, for a name that is neither a literal nor a refused
+ * suffix: resolves it, bounded, and reports the first address that is private. Null when the name
+ * does not resolve, resolves slowly, or resolves only to public space. */
+async function resolvedAddressReason(h) {
   let addresses
   try {
     // Bounded like the fetch below is. A resolver that hangs would otherwise
@@ -196,25 +203,24 @@ async function fetchChecked(url, init, hops = 0) {
   return fetchChecked(next, init, hops + 1)
 }
 
-async function checkLinks() {
+/** The anchors the README defines and the links it makes, by kind. A badge is `[![alt](image)](target)`,
+ * and a naive link regex captures the IMAGE — probing shields.io on every run and failing the build
+ * when it rate-limits, for a reason that is not ours. The image is stripped first so only the target
+ * remains.
+ *
+ * Collection starts from the prose for the same reason the anchor set does: an `<a href="${url}">`
+ * inside a fence is a string an example builds at runtime, not a link a reader can click, and the
+ * checker cannot resolve a placeholder. Both spellings are collected: the section links are Markdown,
+ * but the header navigation is raw HTML, and collecting only the first left the nav bar unchecked. */
+function collectLinks() {
   const anchors = new Set(
     [...README_PROSE.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => `#${slug(m[1])}`)
   )
-  // Only follow links a reader clicks. A badge is `[![alt](image)](target)`, and
-  // a naive link regex captures the IMAGE — probing shields.io on every run and
-  // failing the build when it rate-limits, for a reason that is not ours. The
-  // image is stripped first so only the target remains.
-  //
-  // Collection starts from the prose for the same reason the anchor set does: an
-  // `<a href="${url}">` inside a fence is a string an example builds at runtime,
-  // not a link a reader can click, and the checker cannot resolve a placeholder.
   const clickable = README_PROSE.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
   const links = new Set([
     ...[...clickable.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
     ...[...clickable.matchAll(/<a\s+href="(https?:\/\/[^"]+)"/g)].map((m) => m[1])
   ])
-  // Both spellings: the section links are Markdown, but the header navigation is
-  // raw HTML. Collecting only the first left this README's nav bar unchecked.
   const internal = new Set([
     ...[...README_PROSE.matchAll(/\[[^\]]*\]\((#[^)\s]+)\)/g)].map((m) => m[1].toLowerCase()),
     ...[...README_PROSE.matchAll(/<a\s+href="(#[^"]+)"/g)].map((m) => m[1].toLowerCase())
@@ -231,7 +237,12 @@ async function checkLinks() {
       .map((target) => target.split('#')[0])
       .filter(Boolean)
   )
+  return { anchors, links, internal, relative }
+}
 
+/** The links that need no network: every internal anchor names a heading, and every relative link
+ * names a file inside the repository. */
+function checkLocalLinks({ anchors, internal, relative }) {
   for (const a of internal) {
     if (!anchors.has(a)) fail('links', `anchor ${a} matches no heading`)
   }
@@ -247,85 +258,101 @@ async function checkLinks() {
       fail('links', `${r} does not exist in the repository`)
     }
   }
+}
 
-  const results = await Promise.all(
-    [...links].map(async (url) => {
-      const unroutable = await unroutableReason(url)
-      if (unroutable) return `${url} → ${unroutable}`
+/** The verdict on one external link: a failure message, or null when it passes or only earns a note.
+ * Nothing is requested before the address is validated. */
+async function probeLink(url) {
+  const unroutable = await unroutableReason(url)
+  if (unroutable) return `${url} → ${unroutable}`
 
-      // npmjs.com serves 403 to any datacenter IP, browser User-Agent included,
-      // so asking it whether a package page exists measures Cloudflare rather
-      // than the package. The registry is the authoritative source for the same
-      // question and answers honestly: the check is redirected, not dropped, and a 404 from it is
-      // only a note, expected until the first publish (below).
-      const probe = url.replace(
-        /^https:\/\/www\.npmjs\.com\/package\/(.+)$/,
-        (_, name) => `https://registry.npmjs.org/${encodeURIComponent(name)}`
-      )
-      // The rewrite above changes what is actually requested, so the invariant —
-      // nothing is requested before it is validated — has to be re-established
-      // for the rewritten target too. Today it is a fixed registry host, but the
-      // guard must not depend on that staying true.
-      if (probe !== url) {
-        const rewritten = await unroutableReason(probe)
-        if (rewritten) return `${url} → rewritten to ${probe}, which ${rewritten}`
-      }
-      const headers = { 'user-agent': 'Mozilla/5.0 (compatible; bymax-docs-gate)' }
-      try {
-        // HEAD first; some hosts answer it with 405, so fall back to GET.
-        // Bounded per LINK, not per request: one signal covers the HEAD, the GET
-        // fallback and every redirect hop together. That is the useful bound —
-        // what must not stall a publish is the check of one link, however many
-        // requests it takes.
-        //
-        // It covers the REQUESTS only. Each hop's `unroutableReason` runs a DNS
-        // lookup with its own 5s bound, outside this signal, so a chain's worst
-        // case is this timeout plus one lookup per hop. Both are bounded, which
-        // is what matters here; they are not one budget.
-        const opts = { headers, signal: AbortSignal.timeout(10_000) }
-        let res = await fetchChecked(probe, { method: 'HEAD', ...opts })
-        if (res.status === 405 || res.status === 403 || res.status === 429) {
-          await res.body?.cancel().catch(() => undefined)
-          res = await fetchChecked(probe, { method: 'GET', ...opts })
-        }
-        // Only the status is ever read. undici holds the connection until the
-        // body is read or cancelled, and this runs across every link at once.
-        await res.body?.cancel().catch(() => undefined)
-        if (res.ok) return null
-        // A package page 404s until the first publish. Reported, never fatal:
-        // failing here would block the very release that makes the link true.
-        if (res.status === 404 && probe !== url) {
-          console.log(`  note: ${url} is not live yet — expected until the first publish`)
-          return null
-        }
-        // A host that answers 5xx, or 429 again after the GET above, is in trouble of its own, and a link
-        // check cannot tell that from a dead link. Reported like a transport error, never fatal: this gate
-        // also guards `prepublishOnly`, and someone else's outage must not block a release. 404, 410 and the
-        // other client errors still fail.
-        if (res.status >= 500 || res.status === 429) {
-          console.log(
-            `  note: ${url} answered HTTP ${res.status}, the host's trouble and not proof that the link is dead`
-          )
-          return null
-        }
-        return `${url} → HTTP ${res.status}`
-      } catch (err) {
-        // A refused redirect is a finding about the link itself, not someone
-        // else's outage, so it fails rather than degrading to a note.
-        if (err instanceof UnroutableRedirect) return `${url} → ${err.message}`
-        // A transport error cannot tell "this link is dead" from "that host is
-        // down right now". Reported, never fatal — this gate also guards
-        // `prepublishOnly`, and someone else's outage must not block a release.
-        console.log(
-          `  note: ${url} could not be reached (${err instanceof Error ? err.message : String(err)})`
-        )
-        return null
-      }
-    })
+  // npmjs.com serves 403 to any datacenter IP, browser User-Agent included,
+  // so asking it whether a package page exists measures Cloudflare rather
+  // than the package. The registry is the authoritative source for the same
+  // question and answers honestly: the check is redirected, not dropped, and a 404 from it is
+  // only a note, expected until the first publish (below).
+  const probe = url.replace(
+    /^https:\/\/www\.npmjs\.com\/package\/(.+)$/,
+    (_, name) => `https://registry.npmjs.org/${encodeURIComponent(name)}`
   )
+  // The rewrite above changes what is actually requested, so the invariant —
+  // nothing is requested before it is validated — has to be re-established
+  // for the rewritten target too. Today it is a fixed registry host, but the
+  // guard must not depend on that staying true.
+  if (probe !== url) {
+    const rewritten = await unroutableReason(probe)
+    if (rewritten) return `${url} → rewritten to ${probe}, which ${rewritten}`
+  }
+  return linkStatusFailure(url, probe)
+}
+
+/** The verdict on a response whose body is already released: a failure message, or null for a pass or a note. */
+function statusVerdict(url, probe, res) {
+  if (res.ok) return null
+  // A package page 404s until the first publish. Reported, never fatal:
+  // failing here would block the very release that makes the link true.
+  if (res.status === 404 && probe !== url) {
+    console.log(`  note: ${url} is not live yet — expected until the first publish`)
+    return null
+  }
+  // A host that answers 5xx, or 429 again after the GET above, is in trouble of its own, and a link
+  // check cannot tell that from a dead link. Reported like a transport error, never fatal: this gate
+  // also guards `prepublishOnly`, and someone else's outage must not block a release. 404, 410 and the
+  // other client errors still fail.
+  if (res.status >= 500 || res.status === 429) {
+    console.log(
+      `  note: ${url} answered HTTP ${res.status}, the host's trouble and not proof that the link is dead`
+    )
+    return null
+  }
+  return `${url} → HTTP ${res.status}`
+}
+
+/** Requests `probe` and turns the answer into a failure message, or null for a pass or a note. */
+async function linkStatusFailure(url, probe) {
+  const headers = { 'user-agent': 'Mozilla/5.0 (compatible; bymax-docs-gate)' }
+  try {
+    // HEAD first; some hosts answer it with 405, so fall back to GET.
+    // Bounded per LINK, not per request: one signal covers the HEAD, the GET
+    // fallback and every redirect hop together. That is the useful bound —
+    // what must not stall a publish is the check of one link, however many
+    // requests it takes.
+    //
+    // It covers the REQUESTS only. Each hop's `unroutableReason` runs a DNS
+    // lookup with its own 5s bound, outside this signal, so a chain's worst
+    // case is this timeout plus one lookup per hop. Both are bounded, which
+    // is what matters here; they are not one budget.
+    const opts = { headers, signal: AbortSignal.timeout(10_000) }
+    let res = await fetchChecked(probe, { method: 'HEAD', ...opts })
+    if (res.status === 405 || res.status === 403 || res.status === 429) {
+      await res.body?.cancel().catch(() => undefined)
+      res = await fetchChecked(probe, { method: 'GET', ...opts })
+    }
+    // Only the status is ever read. undici holds the connection until the
+    // body is read or cancelled, and this runs across every link at once.
+    await res.body?.cancel().catch(() => undefined)
+    return statusVerdict(url, probe, res)
+  } catch (err) {
+    // A refused redirect is a finding about the link itself, not someone
+    // else's outage, so it fails rather than degrading to a note.
+    if (err instanceof UnroutableRedirect) return `${url} → ${err.message}`
+    // A transport error cannot tell "this link is dead" from "that host is
+    // down right now". Reported, never fatal — this gate also guards
+    // `prepublishOnly`, and someone else's outage must not block a release.
+    console.log(
+      `  note: ${url} could not be reached (${err instanceof Error ? err.message : String(err)})`
+    )
+    return null
+  }
+}
+
+async function checkLinks() {
+  const collected = collectLinks()
+  checkLocalLinks(collected)
+  const results = await Promise.all([...collected.links].map(probeLink))
   for (const r of results) if (r) fail('links', r)
   console.log(
-    `  links: ${links.size} external, ${internal.size} internal, ${relative.size} relative`
+    `  links: ${collected.links.size} external, ${collected.internal.size} internal, ${collected.relative.size} relative`
   )
 }
 
@@ -350,23 +377,8 @@ function releaseNotes(version) {
   return (end === -1 ? rest : rest.slice(0, end)).join('\n').replace(/\s+$/, '')
 }
 
-function checkChangelog() {
-  const notes = releaseNotes(PKG.version)
-  if (notes === null) {
-    fail(
-      'changelog',
-      `no "## [${PKG.version}]" heading — the release workflow would stop at its notes step`
-    )
-    return
-  }
-  if (notes.length < 40) {
-    fail(
-      'changelog',
-      `the "${PKG.version}" section is ${notes.length} characters — almost certainly an empty heading`
-    )
-  }
-  const headings = [...CHANGELOG.matchAll(/^## \[([^\]]+)\]/gm)].map((m) => m[1])
-  const documented = new Set(headings.filter((h) => /^\d+\.\d+\.\d+$/.test(h)))
+/** Every section the file documents carries a body, and every version heading has a link definition. */
+function checkSections(documented) {
   for (const v of documented) {
     const n = releaseNotes(v)
     if (!n || n.length < 40) fail('changelog', `the "${v}" section is empty or missing`)
@@ -384,7 +396,10 @@ function checkChangelog() {
       )
     }
   }
+}
 
+/** The released versions the tags name, or null after reporting that they could not be listed. */
+function releasedVersions() {
   // Checking only the versions the file happens to list cannot notice one that
   // is ABSENT — and a heading deleted while adding the next one is exactly how
   // the 1.0.3 entry was swallowed by 1.0.4. The tags are the outside source of
@@ -405,31 +420,58 @@ function checkChangelog() {
   } catch {
     // No network or no remote — the local tags below are then all there is.
   }
-  let released
   try {
-    released = execFileSync('git', ['tag', '--list', 'v*.*.*'], { cwd: ROOT, encoding: 'utf8' })
+    return execFileSync('git', ['tag', '--list', 'v*.*.*'], { cwd: ROOT, encoding: 'utf8' })
       .split('\n')
       .map((t) => t.trim().replace(/^v/, ''))
       .filter((t) => /^\d+\.\d+\.\d+$/.test(t))
   } catch {
     fail('changelog', 'could not list git tags, so no version could be cross-checked')
-    return
+    return null
   }
-  // No tags is the normal state of a package that has never been released, so
-  // the absence alone proves nothing. What must not pass quietly is a SHALLOW
-  // checkout, where the tags exist but were not fetched — there the check would
-  // find nothing and report success.
-  let shallow = false
+}
+
+/** Whether the checkout is shallow; false outside a git repository, where the tag list is just empty. */
+function isShallowCheckout() {
   try {
-    shallow =
+    return (
       execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
         cwd: ROOT,
         encoding: 'utf8'
       }).trim() === 'true'
+    )
   } catch {
-    // Not a git repository at all; the tag list below is simply empty.
+    // Not a git repository at all; the tag list is simply empty.
+    return false
   }
-  if (released.length === 0 && shallow) {
+}
+
+function checkChangelog() {
+  const notes = releaseNotes(PKG.version)
+  if (notes === null) {
+    fail(
+      'changelog',
+      `no "## [${PKG.version}]" heading — the release workflow would stop at its notes step`
+    )
+    return
+  }
+  if (notes.length < 40) {
+    fail(
+      'changelog',
+      `the "${PKG.version}" section is ${notes.length} characters — almost certainly an empty heading`
+    )
+  }
+  const headings = [...CHANGELOG.matchAll(/^## \[([^\]]+)\]/gm)].map((m) => m[1])
+  const documented = new Set(headings.filter((h) => /^\d+\.\d+\.\d+$/.test(h)))
+  checkSections(documented)
+
+  const released = releasedVersions()
+  if (released === null) return
+  // No tags is the normal state of a package that has never been released, so
+  // the absence alone proves nothing. What must not pass quietly is a SHALLOW
+  // checkout, where the tags exist but were not fetched — there the check would
+  // find nothing and report success.
+  if (released.length === 0 && isShallowCheckout()) {
     fail(
       'changelog',
       'the checkout is shallow and carries no tags, so the cross-check cannot run. ' +
