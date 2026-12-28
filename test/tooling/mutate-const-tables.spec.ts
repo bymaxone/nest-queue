@@ -362,6 +362,20 @@ describe('mutate-const-tables', () => {
     expect(seen(root).slice(1)).toHaveLength(4)
   })
 
+  // `as` and `const` may be separated by a comment or a line break and the assertion is still one.
+  it.each([
+    ['a comment', 'export const T = { a: 1 } as /* keep */ const\n'],
+    ['a line break', 'export const T = { a: 1 } as\nconst\n']
+  ])('should find a table with %s between as and const', (_label, source) => {
+    const root = repo({ 'src/table.ts': source }, [])
+
+    const result = run(root)
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('2 mutant(s) survived')
+    expect(seen(root)).toHaveLength(3)
+  })
+
   // The baseline is the command's verdict on each file, run with that file's path: a command that
   // passes on one file and fails on another stops at the second and names it. Every baseline runs before
   // any file is mutated, so only the two baselines were seen and the first file was never touched.
