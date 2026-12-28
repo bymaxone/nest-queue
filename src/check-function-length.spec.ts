@@ -477,8 +477,8 @@ describe('check-function-length', () => {
     const keyIn = (path: string, name: string): string => keyOf(path, [['fn', name]])
 
     /**
-     * The flag is the repository's choice, so a repository that has not made it must see the
-     * same result as before: scripts/ is not read at all.
+     * The flag is the repository's choice. Without it scripts/ is not read at all, so an oversized
+     * function there changes nothing in the result.
      */
     it('leaves scripts/ unread without the flag', () => {
       const files = Object.fromEntries(
@@ -570,8 +570,8 @@ describe('check-function-length', () => {
       expect(result.output).toContain('1 function-length problem(s).')
     })
 
-    /** A baseline of the earlier format is a path, then `::`, then a name; it is still refused. */
-    it('refuses an entry of the earlier key format under scripts/ the same way', () => {
+    /** A plain baseline key is a path, then `::`, then a name; under scripts/ it is refused too. */
+    it('refuses a plain path::name baseline entry under scripts/ the same way', () => {
       const root = repo({ 'src/a.ts': declaration('ok', 10) }, { 'scripts/tool.mjs::big': 60 })
 
       const result = run(root)
