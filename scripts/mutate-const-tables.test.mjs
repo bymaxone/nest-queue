@@ -136,6 +136,144 @@ test('a coloured summary is read like a plain one', async () => {
   assert.equal(await verdict(fixture(out, { code: 1 })), 'killed')
 })
 
+/**
+ * Runs `command` through the script's `judge` with a runner that records the arguments of every
+ * run it gets and ends without a test summary, which is a crash the script reruns when it can.
+ * Returns the verdict and one argument list per run.
+ */
+async function runsOf(makeCommand) {
+  const dir = mkdtempSync(join(tmpdir(), 'const-tables-runs-'))
+  const log = join(dir, 'runs.log')
+  const script = `require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(1)) + '\\n'); process.exit(1)`
+  try {
+    const result = await verdict(makeCommand(script, dir))
+    const lines = readFileSync(log, 'utf8').trim().split('\n')
+    return { result, runs: lines.map((line) => JSON.parse(line)) }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** The ways a jest command is spelled: a bare name, a path to its binary or script, node on it. */
+const JEST_FORMS = {
+  'a bare jest after a package manager': (script) => [
+    process.execPath,
+    '-e',
+    script,
+    '--',
+    'exec',
+    'jest',
+    '--coverage=false'
+  ],
+  'a path to bin/jest': (script) => [
+    process.execPath,
+    '-e',
+    script,
+    '--',
+    'node_modules/jest/bin/jest',
+    '--coverage=false'
+  ],
+  'a path to jest.js': (script) => [
+    process.execPath,
+    '-e',
+    script,
+    '--',
+    '/repo/node_modules/jest/bin/jest.js'
+  ],
+  'node running a jest.js file': (script, dir) => {
+    writeFileSync(join(dir, 'jest.js'), script)
+    return [process.execPath, join(dir, 'jest.js'), '--coverage=false']
+  }
+}
+
+for (const [form, makeCommand] of Object.entries(JEST_FORMS)) {
+  test(`${form} gets --forceExit, and its rerun runs in band`, async () => {
+    const { result, runs } = await runsOf(makeCommand)
+    assert.equal(result, 'crash')
+    assert.equal(runs.length, 2)
+    assert.ok(runs[0].includes('--forceExit') && !runs[0].includes('--runInBand'), String(runs[0]))
+    assert.ok(runs[1].includes('--forceExit') && runs[1].includes('--runInBand'), String(runs[1]))
+  })
+}
+
+test('a command that is not jest runs as given: no --forceExit, no --runInBand, no rerun', async () => {
+  const forms = [
+    (script) => [process.execPath, '-e', script, '--'],
+    (script) => [process.execPath, '-e', script, '--', 'vitest', 'run'],
+    (script) => [process.execPath, '-e', script, '--', 'node_modules/.bin/jester', 'jest-circus']
+  ]
+  for (const makeCommand of forms) {
+    const { result, runs } = await runsOf(makeCommand)
+    assert.equal(result, 'crash')
+    assert.equal(runs.length, 1, 'a command that cannot run in band is not run twice')
+    assert.ok(!runs[0].includes('--forceExit') && !runs[0].includes('--runInBand'), String(runs[0]))
+  }
+})
+
+/**
+ * Runs `pnpm <tail>` through `judge` in a repository whose package.json holds `scripts`, with a
+ * `pnpm` on the PATH that records its arguments and ends without a test summary. Returns the
+ * verdict and one argument list per run.
+ */
+async function pnpmRuns(scripts, tail) {
+  const root = mkdtempSync(join(tmpdir(), 'const-tables-pnpm-'))
+  const log = join(root, 'runs.log')
+  mkdirSync(join(root, 'bin'))
+  writeFileSync(
+    join(root, 'bin', 'pnpm'),
+    `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n')\nprocess.exit(1)\n`,
+    { mode: 0o755 }
+  )
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts }))
+  const path = process.env.PATH
+  process.env.PATH = `${join(root, 'bin')}:${path}`
+  try {
+    const result = await judge(root, ['pnpm', ...tail], 'src/x.ts')
+    const runs = readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    return { result, runs }
+  } finally {
+    process.env.PATH = path
+    rmSync(root, { recursive: true, force: true })
+  }
+}
+
+test('a pnpm script that starts jest is a jest command, with and without `run`', async () => {
+  for (const [scripts, tail] of [
+    [{ test: 'node node_modules/jest/bin/jest.js --ci' }, ['test', '--config', 'x.ts']],
+    [{ test: 'NODE_OPTIONS=--x jest' }, ['run', 'test']]
+  ]) {
+    const { result, runs } = await pnpmRuns(scripts, tail)
+    assert.equal(result, 'crash')
+    assert.equal(runs.length, 2, JSON.stringify(tail))
+    assert.ok(runs[0].includes('--forceExit') && !runs[0].includes('--runInBand'), String(runs[0]))
+    assert.ok(runs[1].includes('--forceExit') && runs[1].includes('--runInBand'), String(runs[1]))
+  }
+})
+
+test('the rerun of a pnpm script drops the worker count that follows the script name', async () => {
+  const { runs } = await pnpmRuns({ test: 'jest' }, ['test', '--maxWorkers=2', '--ci'])
+  assert.equal(runs.length, 2)
+  assert.ok(runs[1].includes('--runInBand'), String(runs[1]))
+  assert.ok(!runs[1].some((a) => a.startsWith('--maxWorkers')), String(runs[1]))
+  assert.ok(runs[1].includes('--ci'), 'the other arguments after the name stay')
+})
+
+test('a pnpm script that does not start jest, or that does not exist, is not a jest command', async () => {
+  for (const [scripts, tail] of [
+    [{ test: 'vitest run --config jest.mutants.config.ts' }, ['test']],
+    [{ test: 'jest' }, ['missing']],
+    [{ test: 'jest' }, ['--version']]
+  ]) {
+    const { result, runs } = await pnpmRuns(scripts, tail)
+    assert.equal(result, 'crash')
+    assert.equal(runs.length, 1, JSON.stringify(tail))
+    assert.ok(!runs[0].includes('--forceExit') && !runs[0].includes('--runInBand'), String(runs[0]))
+  }
+})
+
 test('a detached descendant that keeps the output open does not extend the limit', async () => {
   const script = `
     const { spawn } = require('node:child_process')
@@ -195,10 +333,7 @@ test("the in-band rerun keeps the package manager's own -w", async () => {
     process.stderr.write(kept ? 'Tests:       1 failed, 1 total\\n' : '')
     process.exit(1)
   `
-  for (const rest of [
-    ['-w', 'pkg', 'jest'],
-    ['-w', 'pkg']
-  ]) {
+  for (const rest of [['-w', 'pkg', 'jest']]) {
     const command = [process.execPath, '-e', script, '--', ...rest]
     assert.equal(await verdict(command), 'killed-after-rerun', rest.join(' '))
   }
@@ -237,7 +372,7 @@ test('the run is refused when the command fails in band on the unmutated file', 
       : fileURLToPath(new URL('./mutate-const-tables.mjs', import.meta.url))
     const run = spawnSync(
       process.execPath,
-      [path, '--root', root, '--', process.execPath, '-e', script, '--'],
+      [path, '--root', root, '--', process.execPath, '-e', script, '--', 'jest'],
       { encoding: 'utf8', env: ENV }
     )
     assert.equal(run.status, 2, run.stdout + run.stderr)
