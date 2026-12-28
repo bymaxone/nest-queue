@@ -229,10 +229,10 @@ importers:
         version: 1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1))
       '@bymax-one/nest-cache':
         specifier: 1.6.1
-        version: 1.6.1(@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@prometheus-io/client@0.16.1)(ioredis@6.1.1(supports-color@8.1.1))(reflect-metadata@0.2.2)
+        version: 1.6.1(@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@prometheus-io/client@0.16.1)(ioredis@6.1.1(supports-color@8.1.1))(reflect-metadata@0.2.2)
       '@bymax-one/nest-core':
         specifier: 1.9.0
-        version: 1.9.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 1.9.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@commitlint/cli':
         specifier: ^21.3.0
         version: 21.3.0(@typescript/typescript6@6.0.2)(conventional-commits-parser@7.1.3)
@@ -244,25 +244,25 @@ importers:
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       '@nestjs/apollo':
         specifier: ^14.2.2
-        version: 14.2.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(@as-integrations/express5@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1)))(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@nestjs/graphql@14.2.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2))(graphql@16.15.0)
+        version: 14.2.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(@as-integrations/express5@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1)))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@nestjs/graphql@14.2.2(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2))(graphql@16.15.0)
       '@nestjs/common':
         specifier: ^12.6.3
-        version: 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+        version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core':
         specifier: ^12.6.3
-        version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/graphql':
         specifier: ^14.2.2
-        version: 14.2.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)
+        version: 14.2.2(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)
       '@nestjs/platform-express':
         specifier: ^12.6.3
-        version: 12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)(supports-color@8.1.1)
+        version: 12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/platform-fastify':
         specifier: ^12.6.3
-        version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)
       '@nestjs/testing':
         specifier: ^12.6.3
-        version: 12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@nestjs/platform-express@12.6.3)
+        version: 12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.6.3)
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
@@ -355,13 +355,13 @@ importers:
         version: link:../..
       '@nestjs/common':
         specifier: ^12.6.0
-        version: 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+        version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core':
         specifier: ^12.6.0
-        version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-fastify':
         specifier: ^12.6.0
-        version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)
       bullmq:
         specifier: 6.7.13
         version: 6.7.13(bullmq-otel@2.0.1)(ioredis@6.1.1(supports-color@8.1.1))
@@ -1652,8 +1652,8 @@ packages:
       '@as-integrations/fastify':
         optional: true
 
-  '@nestjs/common@12.7.3':
-    resolution: {integrity: sha512-tCrm80KNTHXK06E9pbxdv3kK92+7JINoNvhWZKuxlo4aNeEARnWJGe2YjOdqvq8Ucq0h3PtaxZJX8wc9544Oqw==}
+  '@nestjs/common@12.7.6':
+    resolution: {integrity: sha512-axI2hJGeunoKLQl4NA2edD95sVsWueJF24IrWbXSzJ0qT96sAW/x3qutxds6DXDiQad/AKdRUg+QM+QAmgqIVw==}
     peerDependencies:
       class-transformer: '>=0.4.1'
       class-validator: '>=0.13.2'
@@ -1665,8 +1665,8 @@ packages:
       class-validator:
         optional: true
 
-  '@nestjs/core@12.7.3':
-    resolution: {integrity: sha512-qIKieCf+WU9uGtAeTYZiHlhAxnlSnqwbXsxhRSeBRtG9pU6OIf8cQ3trJaUdmzs/vKvD+8NS/lEfZmj2CpEOQA==}
+  '@nestjs/core@12.7.6':
+    resolution: {integrity: sha512-m3Qi5Gmfp9fean2IuhSUHeemxPpYpmcrmRIXF3LYRpCMynFaWytJVhuIAJHrp68FswR2eQLPx0za619s391zgg==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@nestjs/common': ^12.0.0
@@ -1728,8 +1728,8 @@ packages:
       '@nestjs/core': ^12.0.0
       rxjs: ^7.1.0
 
-  '@nestjs/platform-fastify@12.7.3':
-    resolution: {integrity: sha512-c7joGQE5u+eAUfRoY1IE4t4h1vNOabj7Bf4dNPC7i4HV5IQ2jldR29LzIm8ciS5syKYq9c3opKNx6X8v+dEQ9A==}
+  '@nestjs/platform-fastify@12.7.6':
+    resolution: {integrity: sha512-CdyTf25BCY81KcqvotAEVxPoKaZrwEG0ZvJ9zdkIAakkh5ZZ6C7wuJ8W3hPV/KAl6O0177fnE9FK5mdi44+lRQ==}
     peerDependencies:
       '@fastify/multipart': ^10.1.0
       '@fastify/static': ^10.1.10
@@ -4758,7 +4758,7 @@ packages:
       '@jest/transform': ^29.0.0 || ^30.0.0
       '@jest/types': ^29.0.0 || ^30.0.0
       babel-jest: ^29.0.0 || ^30.0.0
-      esbuild: ^0.28.1
+      esbuild: '*'
       jest: ^29.0.0 || ^30.0.0
       jest-util: ^29.0.0 || ^30.0.0
       typescript: '>=4.3 <7'
@@ -5617,20 +5617,20 @@ snapshots:
 
   '@braidai/lang@1.1.2': {}
 
-  '@bymax-one/nest-cache@1.6.1(@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@prometheus-io/client@0.16.1)(ioredis@6.1.1(supports-color@8.1.1))(reflect-metadata@0.2.2)':
+  '@bymax-one/nest-cache@1.6.1(@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@prometheus-io/client@0.16.1)(ioredis@6.1.1(supports-color@8.1.1))(reflect-metadata@0.2.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       ioredis: 6.1.1(supports-color@8.1.1)
       reflect-metadata: 0.2.2
     optionalDependencies:
-      '@bymax-one/nest-core': 1.9.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@bymax-one/nest-core': 1.9.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@prometheus-io/client': 0.16.1
 
-  '@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@bymax-one/nest-core@1.9.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@opentelemetry/api@1.10.0)(@prometheus-io/client@0.16.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
     optionalDependencies:
@@ -6432,12 +6432,12 @@ snapshots:
       '@tybys/wasm-util': 0.10.4
     optional: true
 
-  '@nestjs/apollo@14.2.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(@as-integrations/express5@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1)))(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@nestjs/graphql@14.2.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2))(graphql@16.15.0)':
+  '@nestjs/apollo@14.2.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(@as-integrations/express5@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1)))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@nestjs/graphql@14.2.2(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2))(graphql@16.15.0)':
     dependencies:
       '@apollo/server': 5.5.4(graphql@16.15.0)(supports-color@8.1.1)
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/graphql': 14.2.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/graphql': 14.2.2(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)
       graphql: 16.15.0
       iterall: 1.3.0
       lodash.omit: 4.18.0
@@ -6445,7 +6445,7 @@ snapshots:
     optionalDependencies:
       '@as-integrations/express5': 1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1))
 
-  '@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)':
+  '@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       file-type: 22.3.0(supports-color@8.1.1)
@@ -6458,9 +6458,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/core@12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/core@12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@standard-schema/spec': 1.1.0
       fast-safe-stringify: 2.1.1
       iterare: 1.2.1
@@ -6470,16 +6470,16 @@ snapshots:
       tslib: 2.9.1
       uid: 2.0.2
     optionalDependencies:
-      '@nestjs/platform-express': 12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/platform-express': 12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)(supports-color@8.1.1)
 
-  '@nestjs/graphql@14.2.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)':
+  '@nestjs/graphql@14.2.2(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@typescript/typescript6@6.0.2)(graphql@16.15.0)(reflect-metadata@0.2.2)':
     dependencies:
       '@graphql-tools/merge': 9.2.8(graphql@16.15.0)
       '@graphql-tools/schema': 10.1.5(graphql@16.15.0)
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/mapped-types': 12.0.1(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/mapped-types': 12.0.1(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)
       chokidar: 4.0.3
       es-toolkit: 1.53.2
       graphql: 16.15.0
@@ -6498,15 +6498,15 @@ snapshots:
       - crossws
       - utf-8-validate
 
-  '@nestjs/mapped-types@12.0.1(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)':
+  '@nestjs/mapped-types@12.0.1(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       reflect-metadata: 0.2.2
 
-  '@nestjs/platform-express@12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)(supports-color@8.1.1)':
+  '@nestjs/platform-express@12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)(supports-color@8.1.1)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       cors: 2.8.6
       express: 5.3.0(supports-color@8.1.1)
       multer: 2.5.0
@@ -6516,13 +6516,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/platform-fastify@12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)':
+  '@nestjs/platform-fastify@12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)':
     dependencies:
       '@fastify/cors': 11.4.3
       '@fastify/formbody': 9.0.2
       '@fastify/middie': 9.4.0
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       fast-querystring: 1.1.2
       fastify: 5.12.8
       find-my-way: 9.10.2
@@ -6531,13 +6531,13 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@nestjs/testing@12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(@nestjs/platform-express@12.6.3)':
+  '@nestjs/testing@12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.6.3)':
     dependencies:
-      '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       tslib: 2.9.1
     optionalDependencies:
-      '@nestjs/platform-express': 12.6.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.3)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/platform-express': 12.6.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.6)(rxjs@7.8.2)(supports-color@8.1.1)
 
   '@opentelemetry/api@1.10.0': {}
 
