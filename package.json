@@ -62,7 +62,7 @@
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
-    "check:function-length": "node scripts/check-function-length.mjs",
+    "check:function-length": "node scripts/check-function-length.mjs --scripts",
     "check:dist-fresh": "node scripts/check-dist-fresh.mjs",
     "check:published": "node scripts/check-published-surface.mjs",
     "clean": "rm -rf dist coverage",
