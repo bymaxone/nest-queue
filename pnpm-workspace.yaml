@@ -46,14 +46,12 @@ overrides:
   'bullmq': '6.7.13'
   'bullmq-otel': '2.0.1'
   'ioredis': '6.1.1'
-  # Scoped per major, like the js-yaml and undici pairs: unscoped, a 1.x or 2.x
-  # transitive would be forced onto 5.x, whose API minimatch cannot use. Each
-  # line carries its own fix for the DoS that bypasses the earlier mitigation.
-  # Each floor is the newest fix among the advisories on its line: GHSA-q2hr-2g5m-vwhr
-  # (CVSS 5.3, quadratic-time `{a},b}` rewrite) is fixed in 1.1.21, 2.1.7 and 5.0.12.
-  # Reaches the tree through minimatch under the jest and eslint toolchains.
+  # Scoped to the 2 line, like the js-yaml and undici pairs, so a transitive on another line is not
+  # forced onto an API it cannot use. Floor at the fix for GHSA-q2hr-2g5m-vwhr (CVSS 5.3,
+  # quadratic-time `{a},b}` rewrite), fixed in 2.1.7. The 5 line has no entry: the minimatch
+  # floor below asks for a brace-expansion above its fix. Reaches the tree through minimatch under
+  # the jest and eslint toolchains.
   'brace-expansion@2': '^2.1.7'
-  'brace-expansion@5': '^5.0.12'
   'esbuild': '^0.28.1'
   # Both reach the tree through the GraphQL packages of the boot spec, which pin
   # vulnerable releases exactly. Floors at the fixes for GHSA-c4qx-w738-7hr3 and
@@ -117,12 +115,12 @@ overrides:
   # onto an API it cannot use; drop each pair once its parents' own ranges are above the floor.
   'glob@10': '^14.0.2'
   'glob@13': '^14.0.2'
-  # GHSA-3924-r96c-gp9w (low, minimatch 11.0.6 to 11.0.9) raises the minimatch floor to 11.0.10.
-  # The 11 line needs its own entry: parents that ask for ^11 are not matched by the selectors for
-  # older majors.
-  'minimatch@9': '^11.0.10'
-  'minimatch@10': '^11.0.10'
-  'minimatch@11': '^11.0.10'
+  # Floor at the fix for GHSA-p9q2-3w37-w9wr (medium, CVSS 5.9, compile-time CPU DoS,
+  # `>= 11.0.0 < 11.0.25`). The 11 line needs its own entry: parents that ask for ^11 are not
+  # matched by the selectors for older majors.
+  'minimatch@9': '^11.0.25'
+  'minimatch@10': '^11.0.25'
+  'minimatch@11': '^11.0.25'
   # Floor at the fix for GHSA-m9gg-hp2v-232j (CVSS 7.4, `getAuthContext` can return
   # an unauthorised context) and GHSA-f596-whhp-79r4. Reaches the tree through
   # testcontainers -> dockerode; remove once dockerode's own range requires 1.14.5.
